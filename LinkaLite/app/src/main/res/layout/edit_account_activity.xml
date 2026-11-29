@@ -166,14 +166,17 @@
                     android:background="@drawable/bg_insta_input"
                     android:textSize="14sp"
                     android:singleLine="false" />
-                
             </LinearLayout>
+
+            <!-- Cartão do banner -->
             <LinearLayout
                 android:layout_width="fill_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:background="#FFFFFF"
-                android:padding="12dip">
+                android:padding="12dip"
+                android:layout_marginBottom="14dip">
+
                 <LinearLayout
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
@@ -190,25 +193,68 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Banner"
+                        android:text="Banner Color"
                         android:textColor="#11161C"
                         android:textSize="13sp"
                         android:textStyle="bold" />
                 </LinearLayout>
-                <EditText
-                    android:id="@+id/edtBanner"
+
+                <LinearLayout
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="top|left"
-                    android:padding="10dip"
-                    android:hint="E.g #fffff"
-                    android:textColor="#11161C"
-                    android:textColorHint="#6B7280"
-                    android:background="@drawable/bg_insta_input"
-                    android:textSize="14sp"
-                    android:singleLine="false" />
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <EditText
+                        android:id="@+id/edtBanner"
+                        android:layout_width="0dip"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginRight="8dip"
+                        android:gravity="center_vertical|left"
+                        android:padding="10dip"
+                        android:hint="E.g #FFFFFF"
+                        android:textColor="#11161C"
+                        android:textColorHint="#6B7280"
+                        android:background="@drawable/bg_insta_input"
+                        android:textSize="14sp"
+                        android:singleLine="true"
+                        android:focusable="false"
+                        android:clickable="true" />
+
+                    <FrameLayout
+                        android:layout_width="42dip"
+                        android:layout_height="42dip"
+                        android:background="#1E242B"
+                        android:padding="2dip">
+
+                        <View
+                            android:id="@+id/bannerPreview"
+                            android:layout_width="fill_parent"
+                            android:layout_height="fill_parent"
+                            android:background="#1E242B" />
+
+                        <ImageView
+                            android:layout_width="14dip"
+                            android:layout_height="14dip"
+                            android:layout_gravity="right|bottom"
+                            android:layout_marginRight="2dip"
+                            android:layout_marginBottom="2dip"
+                            android:scaleType="centerInside"
+                            android:src="@drawable/icon_post" />
+                    </FrameLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dip"
+                    android:text="Tap the field or color swatch to open color picker"
+                    android:textColor="#4B5563"
+                    android:textSize="11sp" />
             </LinearLayout>
-            
+
+            <!-- Cartão de dicas -->
             <LinearLayout
                 android:layout_width="fill_parent"
                 android:layout_height="wrap_content"

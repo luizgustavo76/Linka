@@ -2,8 +2,8 @@ package com.LinkaProject.linkaLite;
 
 import org.json.JSONObject;
 import org.json.JSONException;
-import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.AsyncTask;
 import android.os.Bundle;
@@ -20,7 +20,11 @@ public class EditAccount extends BaseActivity {
     private ImageButton btnChangePicture;
     private ImageButton btnHome;
     private EditText edtBiography;
+    private EditText edtBanner;
+    private View bannerPreview;
+    private LinkaColorPickerOverlay colorPickerOverlay;
     private String url = "";
+    private String biography = "";
     private static final int PICK_IMAGE_REQUEST = 1001;
     private String username = "";
 
@@ -28,7 +32,7 @@ public class EditAccount extends BaseActivity {
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.edit_account_activity);
-        
+
         try {
             config cfg = new config();
             JSONObject jsonCfg = new JSONObject(cfg.loadCfgAsJson(EditAccount.this, "config.cfg"));
@@ -39,10 +43,13 @@ public class EditAccount extends BaseActivity {
         } catch (JSONException e) {
             e.printStackTrace();
         }
+
         btnChangePicture = (ImageButton) findViewById(R.id.btnChangePicture);
         TextView txtEditUsername = (TextView) findViewById(R.id.txtEditUsername);
         ImageView imgProfile = (ImageView) findViewById(R.id.imgProfile);
         Button btnSend = (Button) findViewById(R.id.btnSend);
+        edtBanner = (EditText) findViewById(R.id.edtBanner);
+        bannerPreview = findViewById(R.id.bannerPreview);
 
         if (username != null && !username.isEmpty()) {
             txtEditUsername.setText("@" + username);
@@ -58,18 +65,111 @@ public class EditAccount extends BaseActivity {
             }
         });
 
+        String initialBanner = getIntent().getStringExtra("banner_color");
+        if (initialBanner == null || initialBanner.trim().isEmpty()) {
+            initialBanner = "#1E242B";
+        } else {
+            initialBanner = initialBanner.trim();
+            if (!initialBanner.startsWith("#")) {
+                initialBanner = "#" + initialBanner;
+            }
+        }
+
+        if (edtBanner != null) {
+            edtBanner.setText(initialBanner);
+            applyBannerPreview(initialBanner);
+
+            edtBanner.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    openColorPicker();
+                }
+            });
+        }
+
+        if (bannerPreview != null) {
+            bannerPreview.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    openColorPicker();
+                }
+            });
+        }
+
         btnSend.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                if (!biography.equals(edtBiography.getText().toString())){
+                    try{
+                        JSONObject jsonBio = new JSONObject();
+                        jsonBio.put("edit-mode", "bio");
+                        jsonBio.put("content", edtBiography.getText().toString());
+                        jsonBio.put("username", username);
+                        request.requestHTTP(url + "/edit", "post", jsonBio, EditAccount.this);
+                    }catch(JSONException e){
+                        e.printStackTrace();
+                    }
+                }
+                if (!edtBanner.getText().toString().equals(initialBanner)){
+                    try{
+                        JSONObject jsonBanner = new JSONObject();
+                        jsonBanner.put("username", username);
+                        jsonBanner.put("hex-color", edtBanner.getText().toString());
+                        request.requestHTTP(url + "/update-hex-color", "post", jsonBanner, EditAccount.this)
+                    }catch(JSONException e){
+                        e.printStackTrace();
+                    }
+                }
                 finish();
             }
         });
-        String biography = getIntent().getStringExtra("biography");
+
+        biography = getIntent().getStringExtra("biography");
         if (biography == null) {
             biography = "";
         }
         edtBiography = (EditText) findViewById(R.id.edtBiography);
         edtBiography.setText(biography);
+    }
+
+    private void openColorPicker() {
+        String currentHex = (edtBanner != null) ? edtBanner.getText().toString() : "#1E242B";
+
+        colorPickerOverlay = new LinkaColorPickerOverlay(
+                EditAccount.this,
+                currentHex,
+                new LinkaColorPickerOverlay.OnColorPickedListener() {
+                    @Override
+                    public void onColorPicked(String hexColor) {
+                        if (edtBanner != null) {
+                            edtBanner.setText(hexColor);
+                        }
+                        applyBannerPreview(hexColor);
+                    }
+                }
+        );
+        colorPickerOverlay.show();
+    }
+
+    private void applyBannerPreview(String hexColor) {
+        if (bannerPreview == null || hexColor == null) return;
+        String cleaned = hexColor.trim();
+        if (!cleaned.startsWith("#")) {
+            cleaned = "#" + cleaned;
+        }
+        try {
+            bannerPreview.setBackgroundColor(Color.parseColor(cleaned));
+        } catch (IllegalArgumentException ignored) {
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (colorPickerOverlay != null && colorPickerOverlay.isShowing()) {
+            colorPickerOverlay.dismiss();
+            return;
+        }
+        super.onBackPressed();
     }
 
     private void openGallery() {
@@ -92,7 +192,7 @@ public class EditAccount extends BaseActivity {
         @Override
         protected String doInBackground(Uri... uris) {
             Uri selectedImageUri = uris[0];
-            String fullUrl = url + "/upload-profile"; 
+            String fullUrl = url + "/upload-profile";
             return UploadTask.uploadProfilePicture(EditAccount.this, selectedImageUri, fullUrl, username);
         }
 
