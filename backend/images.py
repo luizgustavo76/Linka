@@ -3,17 +3,49 @@ import urllib.parse
 import uuid
 import boto3
 from botocore.config import Config
-import dotenv
-from flask import Blueprint, Response, jsonify, redirect, request
-import os
-import uuid
 import cloudinary
 import cloudinary.uploader
-from flask import Blueprint, request, jsonify
+import dotenv
+from flask import Blueprint, Response, jsonify, redirect, request
 
-upload_video_bp = Blueprint("upload_video", __name__)
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+env_path = os.path.join(BASE_DIR, "backend.env")
+if os.path.exists(env_path):
+    dotenv.load_dotenv(env_path)
 
-@upload_video_bp.route("/upload-video", methods=["POST"])
+B2_KEY_ID = os.getenv("B2_KEY_ID")
+B2_APPLICATION_KEY = os.getenv("B2_APPLICATION_KEY")
+B2_ENDPOINT = os.getenv("B2_ENDPOINT", "https://s3.us-east-005.backblazeb2.com").rstrip("/")
+BUCKET_NAME = os.getenv("B2_BUCKET", "linka-media")
+
+# Define a URL do proxy baseando-se no ambiente (Render ou local)
+MY_DOMINIO_PROXY = os.getenv("MY_DOMINIO_PROXY", "http://127.0.0.1:5000").rstrip("/")
+
+b2_config = Config(
+    signature_version="s3v4",
+    s3={
+        "addressing_style": "path",
+        "payload_signing_enabled": False,
+    },
+    retries={"max_attempts": 3, "mode": "standard"},
+)
+
+s3_client = boto3.client(
+    "s3",
+    endpoint_url=B2_ENDPOINT,
+    aws_access_key_id=B2_KEY_ID,
+    aws_secret_access_key=B2_APPLICATION_KEY,
+    config=b2_config,
+)
+
+image_bp = Blueprint("image_bp", __name__)
+
+
+def get_proxy_url(filename):
+    return f"{MY_DOMINIO_PROXY}/midia/{filename}"
+
+
+@image_bp.route("/upload-video", methods=["POST"])
 def upload_video():
     if "file" not in request.files and "image" not in request.files:
         return jsonify({"error": "No video file provided"}), 400
@@ -29,7 +61,7 @@ def upload_video():
             folder="linka_videos",
             public_id=f"vid_{uuid.uuid4().hex[:12]}",
             eager=[{"width": 480, "crop": "limit", "format": "mp4", "video_codec": "h264"}],
-            eager_async=False
+            eager_async=False,
         )
         video_url = res.get("eager", [{}])[0].get("secure_url") or res.get("secure_url")
         thumb_url = video_url.rsplit(".", 1)[0] + ".jpg" if video_url else ""
@@ -40,45 +72,10 @@ def upload_video():
             "media_url": video_url,
             "thumbnail_url": thumb_url,
             "width": res.get("width", ""),
-            "height": res.get("height", "")
+            "height": res.get("height", ""),
         }), 200
     except Exception as e:
         return jsonify({"error": str(e)}), 500
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-env_path = os.path.join(BASE_DIR, "backend.env")
-if os.path.exists(env_path):
-    dotenv.load_dotenv(env_path)
-
-B2_KEY_ID = os.getenv("B2_KEY_ID")
-B2_APPLICATION_KEY = os.getenv("B2_APPLICATION_KEY")
-B2_ENDPOINT = os.getenv("B2_ENDPOINT", "https://s3.us-east-005.backblazeb2.com").rstrip("/")
-BUCKET_NAME = os.getenv("B2_BUCKET", "linka-media")
-
-# Define a URL do proxy baseando-se no ambiente (Render ou local)
-MY_DOMINIO_PROXY = os.getenv("MY_DOMINIO_PROXY", "http://127.0.0.1:5000").rstrip("/")
-
-b2_config = Config(
-    signature_version='s3v4',
-    s3={
-        'addressing_style': 'path',
-        'payload_signing_enabled': False
-    },
-    retries={'max_attempts': 3, 'mode': 'standard'}
-)
-
-s3_client = boto3.client(
-    "s3",
-    endpoint_url=B2_ENDPOINT,
-    aws_access_key_id=B2_KEY_ID,
-    aws_secret_access_key=B2_APPLICATION_KEY,
-    config=b2_config
-)
-
-image_bp = Blueprint("image_bp", __name__)
-
-
-def get_proxy_url(filename):
-    return f"{MY_DOMINIO_PROXY}/midia/{filename}"
 
 
 @image_bp.route("/midia/<filename>", methods=["GET"])
@@ -149,7 +146,14 @@ def lite_render():
         return proxy_midia(filename)
 
     domain = get_domain(target_url)
-    allowed_domains = ["backblazeb2.com", "onrender.com", "pythonanywhere.com", "i.redd.it", "preview.redd.it", "redd.it"]
+    allowed_domains = [
+        "backblazeb2.com",
+        "onrender.com",
+        "pythonanywhere.com",
+        "i.redd.it",
+        "preview.redd.it",
+        "redd.it",
+    ]
     is_allowed = any(domain.endswith(d) or domain == d for d in allowed_domains)
 
     if not is_allowed:

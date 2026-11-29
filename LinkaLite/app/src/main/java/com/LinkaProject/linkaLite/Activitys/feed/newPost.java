@@ -218,9 +218,11 @@ public class newPost extends BaseActivity {
                 repostMediaWidth = Integer.parseInt(repostMediaWidthStr);
             }
         } catch (Exception ignored) {}
+
         if (isEdited && textPost != null && !textPost.equals("")) {
             editPostContent.setText(textPost);
         }
+
         if (repostPostId != -1 && containerRepostPreview != null) {
             containerRepostPreview.setVisibility(View.VISIBLE);
             if (txtRepostOriginalUser != null) txtRepostOriginalUser.setText(repostUser);
@@ -324,6 +326,7 @@ public class newPost extends BaseActivity {
                 btnVideo.setOnClickListener(new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
+                        Log.i(TAG, "btnVideo clicked -> opening video picker");
                         openVideoPicker();
                     }
                 });
@@ -333,7 +336,7 @@ public class newPost extends BaseActivity {
                 btnImage.setOnClickListener(new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
-                        if (btnVideo != null) {
+                        if (btnVideo != null && btnVideo.getVisibility() == View.VISIBLE) {
                             openImagePicker();
                         } else {
                             AlertDialog.Builder builder = new AlertDialog.Builder(newPost.this);
@@ -410,8 +413,12 @@ public class newPost extends BaseActivity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
 
+        Log.i(TAG, "onActivityResult requestCode=" + requestCode + " resultCode=" + resultCode + " data=" + data);
+
         if (resultCode == RESULT_OK && data != null && data.getData() != null) {
             Uri selectedUri = data.getData();
+            Log.i(TAG, "Selected URI: " + selectedUri.toString());
+
             if (requestCode == PICK_IMAGE_REQUEST) {
                 if (btnImage != null) btnImage.setEnabled(false);
                 if (btnVideo != null) btnVideo.setEnabled(false);
@@ -427,6 +434,7 @@ public class newPost extends BaseActivity {
 
     private class UploadMediaTask extends AsyncTask<Uri, Void, String> {
         private boolean isVideo;
+        private String targetEndpoint = "";
 
         public UploadMediaTask(boolean isVideo) {
             this.isVideo = isVideo;
@@ -447,9 +455,14 @@ public class newPost extends BaseActivity {
                 }
 
                 String route = isVideo ? "/upload-video" : "/upload-image";
-                return UploadTask.uploadProfilePicture(newPost.this, selectedUri, url + route);
+                targetEndpoint = url + route;
+                Log.i(TAG, "Uploading media (" + (isVideo ? "video" : "image") + ") to: " + targetEndpoint);
+
+                String response = UploadTask.uploadProfilePicture(newPost.this, selectedUri, targetEndpoint);
+                Log.i(TAG, "Upload response: " + response);
+                return response;
             } catch (Exception e) {
-                Log.e(TAG, "Exception during upload", e);
+                Log.e(TAG, "Exception during upload to " + targetEndpoint, e);
             }
             return null;
         }
@@ -458,41 +471,55 @@ public class newPost extends BaseActivity {
         protected void onPostExecute(String result) {
             if (btnImage != null) btnImage.setEnabled(true);
             if (btnVideo != null) btnVideo.setEnabled(true);
+
             if (result != null && result.length() > 0) {
                 try {
                     JSONObject jsonResponse = new JSONObject(result);
                     if (isVideo) {
                         uploadedMediaUrl = jsonResponse.optString("video_url", jsonResponse.optString("media_url", ""));
-                        uploadedMediaType = "video";
+                        if (uploadedMediaUrl.length() == 0) {
+                            uploadedMediaUrl = jsonResponse.optString("url", "");
+                        }
+                        uploadedMediaType = uploadedMediaUrl.length() > 0 ? "video" : "";
                     } else {
                         uploadedMediaUrl = jsonResponse.optString("image_url", jsonResponse.optString("media_url", ""));
-                        uploadedMediaType = "image";
+                        if (uploadedMediaUrl.length() == 0) {
+                            uploadedMediaUrl = jsonResponse.optString("url", "");
+                        }
+                        uploadedMediaType = uploadedMediaUrl.length() > 0 ? "image" : "";
                     }
+
+                    Log.i(TAG, "Parsed uploadedMediaType=" + uploadedMediaType + " url=" + uploadedMediaUrl);
 
                     if (uploadedMediaUrl.length() > 0) {
                         if (containerMediaPreview != null) containerMediaPreview.setVisibility(View.VISIBLE);
                         if (isVideo) {
                             Toast.makeText(newPost.this, "Video uploaded!", Toast.LENGTH_SHORT).show();
                             String thumbUrl = jsonResponse.optString("thumbnail_url", "");
-                            if (thumbUrl.length() > 0) {
+                            if (thumbUrl.length() > 0 && imgMediaPreview != null) {
                                 ImageLoader imageLoader = new ImageLoader();
                                 imageLoader.LoadImageUrl(thumbUrl, imgMediaPreview);
-                            } else {
+                            } else if (imgMediaPreview != null) {
                                 imgMediaPreview.setImageResource(android.R.drawable.ic_media_play);
                             }
                         } else {
                             Toast.makeText(newPost.this, "Image uploaded!", Toast.LENGTH_SHORT).show();
-                            ImageLoader imageLoader = new ImageLoader();
-                            imageLoader.LoadImageUrl(uploadedMediaUrl, imgMediaPreview);
+                            if (imgMediaPreview != null) {
+                                ImageLoader imageLoader = new ImageLoader();
+                                imageLoader.LoadImageUrl(uploadedMediaUrl, imgMediaPreview);
+                            }
                         }
                     } else {
-                        String serverError = jsonResponse.optString("error", "Upload failed");
+                        String serverError = jsonResponse.optString("error", jsonResponse.optString("message", "Upload failed"));
+                        Log.e(TAG, "Server returned no media url: " + result);
                         Toast.makeText(newPost.this, serverError, Toast.LENGTH_LONG).show();
                     }
                 } catch (Exception e) {
+                    Log.e(TAG, "Response parse error for: " + result, e);
                     Toast.makeText(newPost.this, "Response parse error", Toast.LENGTH_LONG).show();
                 }
             } else {
+                Log.e(TAG, "Upload returned null/empty for " + targetEndpoint);
                 Toast.makeText(newPost.this, "Upload error", Toast.LENGTH_LONG).show();
             }
         }
@@ -564,12 +591,16 @@ public class newPost extends BaseActivity {
                     if (pollPayload != null) {
                         jsonResponse.put("poll", pollPayload);
                     }
-                    if (isEdited){
+
+                    Log.i(TAG, "Sending post payload: " + jsonResponse.toString());
+
+                    if (isEdited) {
                         jsonResponse.put("post_id", postId);
-                        mainResult = request.requestHTTP(baseUrl + "/edit-post", "post", jsonResponse, newPost.this);                        
-                    }else{
+                        mainResult = request.requestHTTP(baseUrl + "/edit-post", "post", jsonResponse, newPost.this);
+                    } else {
                         mainResult = request.requestHTTP(baseUrl + "/new", "post", jsonResponse, newPost.this);
                     }
+                    Log.i(TAG, "Send post response: " + mainResult);
                 }
 
                 dispatchExternalNetwork(btnMastodon, "MASTODON", baseUrl, finalContent, jsonExt, cfg);
