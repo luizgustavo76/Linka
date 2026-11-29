@@ -9,17 +9,17 @@ import android.os.AsyncTask;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
+import android.widget.TextView;
+import android.widget.ImageView;
 import android.widget.ImageButton;
+import android.widget.EditText;
 import android.widget.Toast;
 
 public class EditAccount extends BaseActivity {
 
-    private Button btnChangePicture;
-    private Button btnChangeBiography;
+    private ImageButton btnChangePicture;
     private ImageButton btnHome;
-    private ImageButton btnChat;
-    private ImageButton btnOptions;
-    private ImageButton btnProfile;
+    private EditText edtBiography;
     private String url = "";
     private static final int PICK_IMAGE_REQUEST = 1001;
     private String username = "";
@@ -39,21 +39,17 @@ public class EditAccount extends BaseActivity {
         } catch (JSONException e) {
             e.printStackTrace();
         }
+        btnChangePicture = (ImageButton) findViewById(R.id.btnChangePicture);
+        TextView txtEditUsername = (TextView) findViewById(R.id.txtEditUsername);
+        ImageView imgProfile = (ImageView) findViewById(R.id.imgProfile);
+        Button btnSend = (Button) findViewById(R.id.btnSend);
 
-        btnChangeBiography = (Button) findViewById(R.id.btnChangeBiography);
-        btnChangePicture = (Button) findViewById(R.id.btnChangePicture);
-        btnHome = (ImageButton) findViewById(R.id.btnHome);
-        btnChat = (ImageButton) findViewById(R.id.btnChat);
-        btnOptions = (ImageButton) findViewById(R.id.btnOptions);
-        btnProfile = (ImageButton) findViewById(R.id.btnProfile);
+        if (username != null && !username.isEmpty()) {
+            txtEditUsername.setText("@" + username);
+        }
 
-        btnChangeBiography.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(EditAccount.this, ChangeBiography.class);
-                startActivity(intent);
-            }
-        });
+        ImageLoader imageLoader = new ImageLoader();
+        imageLoader.viewProfilePicture(EditAccount.this, username, imgProfile);
 
         btnChangePicture.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -62,37 +58,18 @@ public class EditAccount extends BaseActivity {
             }
         });
 
-        btnHome.setOnClickListener(new View.OnClickListener() {
+        btnSend.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Intent intent = new Intent(EditAccount.this, HomeActivity.class);
-                startActivity(intent);
+                finish();
             }
         });
-
-        btnOptions.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(EditAccount.this, optionActivity.class);
-                startActivity(intent);
-            }
-        });
-
-        btnProfile.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(EditAccount.this, profile.class);
-                startActivity(intent);
-            }
-        });
-
-        btnChat.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(EditAccount.this, chatActivity.class);
-                startActivity(intent);
-            }
-        });
+        String biography = getIntent().getStringExtra("biography");
+        if (biography == null) {
+            biography = "";
+        }
+        edtBiography = (EditText) findViewById(R.id.edtBiography);
+        edtBiography.setText(biography);
     }
 
     private void openGallery() {

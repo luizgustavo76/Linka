@@ -1,85 +1,213 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout 
+<LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="fill_parent"
     android:layout_height="fill_parent"
     android:orientation="vertical"
-    android:background="#282c37">
+    android:background="#E3E8EE">
 
-    <!-- ScrollView para conter o conteúdo do perfil -->
+    <!-- Barra superior com contraste forte -->
+    <LinearLayout
+        android:layout_width="fill_parent"
+        android:layout_height="48dip"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingLeft="14dip"
+        android:paddingRight="14dip"
+        android:background="#1E242B">
+
+        <TextView
+            android:id="@+id/txtEditTitle"
+            android:layout_width="0dip"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Edit Account"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnSend"
+            android:layout_width="wrap_content"
+            android:layout_height="34dip"
+            android:background="@android:color/transparent"
+            android:paddingLeft="8dip"
+            android:paddingRight="4dip"
+            android:text="Done"
+            android:textColor="#26C6DA"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
     <ScrollView
         android:layout_width="fill_parent"
-        android:layout_height="0dip"
-        android:layout_weight="1">
+        android:layout_height="fill_parent"
+        android:background="#E3E8EE">
 
         <LinearLayout
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:padding="14dip">
 
-            <ImageView
-                android:id="@+id/imgProfile"
-                android:layout_width="fill_parent"
-                android:layout_height="220dip"
-                android:scaleType="centerCrop" />
-
-            <Button
-                android:id="@+id/btnChangePicture"
+            <!-- Cartão do perfil -->
+            <LinearLayout
                 android:layout_width="fill_parent"
                 android:layout_height="wrap_content"
-                android:text="Change profile picture" />
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="#FFFFFF"
+                android:padding="12dip"
+                android:layout_marginBottom="14dip">
 
-            <Button
-                android:id="@+id/btnChangeBiography"
+                <FrameLayout
+                    android:layout_width="104dip"
+                    android:layout_height="104dip"
+                    android:background="#1E242B"
+                    android:padding="2dip">
+
+                    <ImageView
+                        android:id="@+id/imgProfile"
+                        android:layout_width="fill_parent"
+                        android:layout_height="fill_parent"
+                        android:background="#D0D7DE"
+                        android:scaleType="centerCrop" />
+
+                    <LinearLayout
+                        android:id="@+id/overlayLayout"
+                        android:layout_width="fill_parent"
+                        android:layout_height="28dip"
+                        android:layout_gravity="bottom"
+                        android:orientation="horizontal"
+                        android:gravity="right|center_vertical"
+                        android:paddingLeft="6dip"
+                        android:paddingRight="6dip"
+                        android:background="#B0000000">
+
+                        <ImageButton
+                            android:id="@+id/btnChangePicture"
+                            android:layout_width="20dip"
+                            android:layout_height="20dip"
+                            android:background="@null"
+                            android:scaleType="centerInside"
+                            android:src="@drawable/icon_post" />
+                    </LinearLayout>
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="0dip"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:paddingLeft="14dip">
+
+                    <TextView
+                        android:id="@+id/txtEditUsername"
+                        android:layout_width="fill_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@username"
+                        android:textColor="#11161C"
+                        android:textSize="18sp"
+                        android:textStyle="bold"
+                        android:singleLine="true" />
+
+                    <TextView
+                        android:layout_width="fill_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dip"
+                        android:text="Tap the photo to change avatar"
+                        android:textColor="#4B5563"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Cartão da biografia com acento lateral -->
+            <LinearLayout
                 android:layout_width="fill_parent"
                 android:layout_height="wrap_content"
-                android:text="Change Biography" /> 
+                android:orientation="vertical"
+                android:background="#FFFFFF"
+                android:padding="12dip"
+                android:layout_marginBottom="14dip">
+
+                <LinearLayout
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="8dip">
+
+                    <View
+                        android:layout_width="4dip"
+                        android:layout_height="14dip"
+                        android:background="#00BCD4"
+                        android:layout_marginRight="8dip" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Biography"
+                        android:textColor="#11161C"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <EditText
+                    android:id="@+id/edtBiography"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:minLines="4"
+                    android:maxLines="6"
+                    android:gravity="top|left"
+                    android:padding="10dip"
+                    android:hint="Write something about yourself..."
+                    android:textColor="#11161C"
+                    android:textColorHint="#6B7280"
+                    android:background="@drawable/bg_insta_input"
+                    android:textSize="14sp"
+                    android:singleLine="false" />
+            </LinearLayout>
+
+            <!-- Cartão de dicas -->
+            <LinearLayout
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="#FFFFFF"
+                android:padding="12dip">
+
+                <LinearLayout
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="6dip">
+
+                    <View
+                        android:layout_width="4dip"
+                        android:layout_height="14dip"
+                        android:background="#1E242B"
+                        android:layout_marginRight="8dip" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Profile Tips"
+                        android:textColor="#11161C"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:text="• Keep your bio short and clear.\n• Use a square image so it fits cleanly.\n• Tap Done to save your changes."
+                    android:textColor="#4B5563"
+                    android:textSize="12sp"
+                    android:lineSpacingExtra="3dip" />
+            </LinearLayout>
+
         </LinearLayout>
     </ScrollView>
 
-    <!-- Barra inferior fixa no rodapé -->
-    <LinearLayout 
-            android:layout_width="fill_parent"
-            android:layout_height="40dip" 
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:background="#11111b">
-
-            <ImageButton
-                android:id="@+id/btnHome"
-                android:layout_width="0dip"
-                android:layout_height="fill_parent"
-                android:layout_weight="1"
-                android:src="@drawable/home"
-                android:scaleType="centerInside"
-                android:background="@android:color/transparent" />
-
-            <ImageButton
-                android:id="@+id/btnChat"
-                android:layout_width="0dip"
-                android:layout_height="fill_parent"
-                android:layout_weight="1"
-                android:src="@drawable/chat"
-                android:scaleType="centerInside"
-                android:background="@android:color/transparent" />
-
-            <ImageButton
-                android:id="@+id/btnOptions"
-                android:layout_width="0dip"
-                android:layout_height="fill_parent"
-                android:layout_weight="1"
-                android:src="@drawable/options"
-                android:scaleType="centerInside"
-                android:background="@android:color/transparent" />
-
-            <ImageButton
-                android:id="@+id/btnProfile"
-                android:layout_width="0dip"
-                android:layout_height="fill_parent"
-                android:layout_weight="1"
-                android:src="@drawable/account"
-                android:scaleType="centerInside"
-                android:background="@android:color/transparent" />
-
-        </LinearLayout>
 </LinearLayout>
