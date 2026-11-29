@@ -40,6 +40,7 @@ public class profile extends BaseActivity {
     private Button btnEdit;
     private Button btnExit;
     private String usernameProfile = "";
+    private boolean isFirstResume = true;
 
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -66,23 +67,6 @@ public class profile extends BaseActivity {
             e.printStackTrace();
         }
 
-        try {
-            JSONObject jsonProfile = new JSONObject();
-            JSONObject response = new JSONObject(request.requestHTTP(url + "/view_profile/" + usernameProfile, "get", jsonProfile, profile.this));
-            biography = response.optString("bio", "");
-            bannerColor = response.optString("profile_banner_color", "#1E242B");
-            followersCount = response.optInt("followers_count", 0);
-            followingCount = response.optInt("following_count", 0);
-            if (response.has("followers")) {
-                followersArray = response.getJSONArray("followers");
-            }
-            if (response.has("following")) {
-                followingArray = response.getJSONArray("following");
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-
         headerColor = findViewById(R.id.headerColor);
         imgProfilePicture = (ImageView) findViewById(R.id.imgProfilePicture);
         txtUsername = (TextView) findViewById(R.id.txtUsername);
@@ -91,20 +75,10 @@ public class profile extends BaseActivity {
         txtFollowingCount = (TextView) findViewById(R.id.txtFollowingCount);
         postsContainer = (LinearLayout) findViewById(R.id.postsContainer);
         btnExit = (Button) findViewById(R.id.btnExit);
+        btnEdit = (Button) findViewById(R.id.btnEdit);
+        final TextView btnReadMore = (TextView) findViewById(R.id.btnReadMore);
 
-        txtUsername.setText(usernameProfile);
-        txtBio.setText(biography);
-        txtFollowersCount.setText(followersCount + " Followers");
-        txtFollowingCount.setText(followingCount + " Following");
-
-        try {
-            if (bannerColor != null && !bannerColor.startsWith("#")) {
-                bannerColor = "#" + bannerColor;
-            }
-            headerColor.setBackgroundColor(Color.parseColor(bannerColor));
-        } catch (Exception e) {
-            headerColor.setBackgroundColor(Color.parseColor("#1E242B"));
-        }
+        fetchAndBindProfileData(btnReadMore);
 
         txtFollowersCount.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -120,21 +94,6 @@ public class profile extends BaseActivity {
             }
         });
 
-        btnEdit = (Button) findViewById(R.id.btnEdit);
-        final TextView btnReadMore = (TextView) findViewById(R.id.btnReadMore);
-
-        txtBio.post(new Runnable() {
-            @Override
-            public void run() {
-                int lineCount = txtBio.getLineCount();
-                if (lineCount >= 5) {
-                    btnReadMore.setVisibility(View.VISIBLE);
-                } else {
-                    btnReadMore.setVisibility(View.GONE);
-                }
-            }
-        });
-
         btnReadMore.setOnClickListener(new View.OnClickListener() {
             boolean isExpanded = false;
             @Override
@@ -147,23 +106,6 @@ public class profile extends BaseActivity {
                     txtBio.setMaxLines(Integer.MAX_VALUE);
                     btnReadMore.setText("Show Less");
                     isExpanded = true;
-                }
-            }
-        });
-
-        ImageLoader imageLoader = new ImageLoader();
-        imageLoader.viewProfilePicture(profile.this, usernameProfile, imgProfilePicture);
-
-        imgProfilePicture.post(new Runnable() {
-            @Override
-            public void run() {
-                Drawable drawable = imgProfilePicture.getDrawable();
-                if (drawable instanceof BitmapDrawable) {
-                    Bitmap originalBitmap = ((BitmapDrawable) drawable).getBitmap();
-                    Bitmap circularBitmap = getCircularBitmap(originalBitmap);
-                    if (circularBitmap != null) {
-                        imgProfilePicture.setImageBitmap(circularBitmap);
-                    }
                 }
             }
         });
@@ -194,11 +136,102 @@ public class profile extends BaseActivity {
             public void onClick(View v) {
                 Intent intent = new Intent(profile.this, EditAccount.class);
                 intent.putExtra("biography", biography);
+                intent.putExtra("banner_color", bannerColor);
                 startActivity(intent);
             }
         });
 
         loadPosts(usernameProfile);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (isFirstResume) {
+            isFirstResume = false;
+            return;
+        }
+        TextView btnReadMore = (TextView) findViewById(R.id.btnReadMore);
+        fetchAndBindProfileData(btnReadMore);
+        loadPosts(usernameProfile);
+    }
+
+    private void fetchAndBindProfileData(final TextView btnReadMore) {
+        try {
+            JSONObject jsonProfile = new JSONObject();
+            JSONObject response = new JSONObject(request.requestHTTP(url + "/view_profile/" + usernameProfile, "get", jsonProfile, profile.this));
+            biography = response.optString("bio", "");
+            bannerColor = response.optString("profile_banner_color", "#1E242B");
+            followersCount = response.optInt("followers_count", 0);
+            followingCount = response.optInt("following_count", 0);
+            if (response.has("followers")) {
+                followersArray = response.getJSONArray("followers");
+            }
+            if (response.has("following")) {
+                followingArray = response.getJSONArray("following");
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        txtUsername.setText(usernameProfile);
+        txtBio.setText(biography);
+        txtFollowersCount.setText(followersCount + " Followers");
+        txtFollowingCount.setText(followingCount + " Following");
+
+        applyBannerColor(bannerColor);
+
+        if (btnReadMore != null) {
+            txtBio.post(new Runnable() {
+                @Override
+                public void run() {
+                    int lineCount = txtBio.getLineCount();
+                    if (lineCount >= 5) {
+                        btnReadMore.setVisibility(View.VISIBLE);
+                    } else {
+                        btnReadMore.setVisibility(View.GONE);
+                    }
+                }
+            });
+        }
+
+        ImageLoader imageLoader = new ImageLoader();
+        imageLoader.viewProfilePicture(profile.this, usernameProfile, imgProfilePicture);
+
+        imgProfilePicture.post(new Runnable() {
+            @Override
+            public void run() {
+                Drawable drawable = imgProfilePicture.getDrawable();
+                if (drawable instanceof BitmapDrawable) {
+                    Bitmap originalBitmap = ((BitmapDrawable) drawable).getBitmap();
+                    Bitmap circularBitmap = getCircularBitmap(originalBitmap);
+                    if (circularBitmap != null) {
+                        imgProfilePicture.setImageBitmap(circularBitmap);
+                    }
+                }
+            }
+        });
+    }
+
+    private void applyBannerColor(String rawColor) {
+        if (headerColor == null) return;
+        String safeHex = "#1E242B";
+        if (rawColor != null) {
+            String trimmed = rawColor.trim();
+            if (!trimmed.startsWith("#")) {
+                trimmed = "#" + trimmed;
+            }
+            if (trimmed.matches("^#[0-9A-Fa-f]{6}$")) {
+                safeHex = trimmed.toUpperCase();
+            }
+        }
+        bannerColor = safeHex;
+        try {
+            headerColor.setBackgroundColor(Color.parseColor(safeHex));
+        } catch (Exception e) {
+            bannerColor = "#1E242B";
+            headerColor.setBackgroundColor(Color.parseColor("#1E242B"));
+        }
     }
 
     private void showUsersDialog(String title, JSONArray list) {

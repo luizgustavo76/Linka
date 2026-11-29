@@ -25,6 +25,7 @@ public class EditAccount extends BaseActivity {
     private LinkaColorPickerOverlay colorPickerOverlay;
     private String url = "";
     private String biography = "";
+    private String initialBanner = "";
     private static final int PICK_IMAGE_REQUEST = 1001;
     private String username = "";
 
@@ -65,7 +66,7 @@ public class EditAccount extends BaseActivity {
             }
         });
 
-        String initialBanner = getIntent().getStringExtra("banner_color");
+        initialBanner = getIntent().getStringExtra("banner_color");
         if (initialBanner == null || initialBanner.trim().isEmpty()) {
             initialBanner = "#1E242B";
         } else {
@@ -114,8 +115,8 @@ public class EditAccount extends BaseActivity {
                     try{
                         JSONObject jsonBanner = new JSONObject();
                         jsonBanner.put("username", username);
-                        jsonBanner.put("hex-color", edtBanner.getText().toString());
-                        request.requestHTTP(url + "/update-hex-color", "post", jsonBanner, EditAccount.this)
+                        jsonBanner.put("hex_color", edtBanner.getText().toString());
+                        request.requestHTTP(url + "/update-hex-banner", "post", jsonBanner, EditAccount.this);
                     }catch(JSONException e){
                         e.printStackTrace();
                     }
