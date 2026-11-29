@@ -193,6 +193,7 @@ public class profile extends BaseActivity {
             @Override
             public void onClick(View v) {
                 Intent intent = new Intent(profile.this, EditAccount.class);
+                intent.putExtra("biography", biography);
                 startActivity(intent);
             }
         });
