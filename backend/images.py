@@ -54,30 +54,41 @@ def upload_video():
     if not video_file or video_file.filename == "":
         return jsonify({"error": "Empty filename"}), 400
 
+    raw_bytes = video_file.read()
+    if not raw_bytes:
+        return jsonify({"error": "File is empty"}), 400
+
+    ext = os.path.splitext(video_file.filename.lower())[1] or ".mp4"
+    content_types = {
+        ".mp4": "video/mp4",
+        ".mov": "video/quicktime",
+        ".webm": "video/webm",
+        ".mkv": "video/x-matroska",
+    }
+    ct = content_types.get(ext, video_file.content_type or "video/mp4")
+
     try:
-        res = cloudinary.uploader.upload(
-            video_file,
-            resource_type="video",
-            folder="linka_videos",
-            public_id=f"vid_{uuid.uuid4().hex[:12]}",
-            eager=[{"width": 480, "crop": "limit", "format": "mp4", "video_codec": "h264"}],
-            eager_async=False,
+        file_name = f"vid_{uuid.uuid4().hex[:12]}{ext}"
+
+        s3_client.put_object(
+            Bucket=BUCKET_NAME,
+            Key=file_name,
+            Body=raw_bytes,
+            ContentType=ct,
         )
-        video_url = res.get("eager", [{}])[0].get("secure_url") or res.get("secure_url")
-        thumb_url = video_url.rsplit(".", 1)[0] + ".jpg" if video_url else ""
+
+        video_url = get_proxy_url(file_name)
 
         return jsonify({
             "status": "ok",
             "video_url": video_url,
             "media_url": video_url,
-            "thumbnail_url": thumb_url,
-            "width": res.get("width", ""),
-            "height": res.get("height", ""),
+            "thumbnail_url": "",
+            "width": "",
+            "height": "",
         }), 200
     except Exception as e:
         return jsonify({"error": str(e)}), 500
-
-
 @image_bp.route("/midia/<filename>", methods=["GET"])
 def proxy_midia(filename):
     try:
