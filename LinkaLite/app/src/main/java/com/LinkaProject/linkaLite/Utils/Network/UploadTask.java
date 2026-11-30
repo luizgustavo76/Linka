@@ -3,7 +3,6 @@ package com.LinkaProject.linkaLite;
 import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
-import android.os.Build;
 import android.provider.OpenableColumns;
 import android.util.Log;
 
@@ -73,11 +72,11 @@ public class UploadTask {
         File tempCacheFile = null;
 
         try {
-            long fileSize = getFileSize(context, videoUri);
+            long reportedSize = getFileSize(context, videoUri);
             String ext = guessExtension(context, videoUri);
             String contentType = guessVideoMimeType(ext);
 
-            Log.d(TAG, "Solicitando presigned URL em: " + presignUrl + " | ext=" + ext + " | size=" + fileSize);
+            Log.d(TAG, "Solicitando presigned URL em: " + presignUrl + " | ext=" + ext + " | reportedSize=" + reportedSize);
 
             JSONObject bodyJson = new JSONObject();
             bodyJson.put("ext", ext);
@@ -135,27 +134,30 @@ public class UploadTask {
                 return makeJsonError("UploadTask", "Falha ao abrir InputStream do vídeo.");
             }
 
-            long realSize = fileSize;
-            if (realSize <= 0) {
-                tempCacheFile = File.createTempFile("upload_vid_", ext, context.getCacheDir());
-                FileOutputStream fos = null;
-                try {
-                    fos = new FileOutputStream(tempCacheFile);
-                    byte[] tmpBuf = new byte[8192];
-                    int r;
-                    while ((r = inputStream.read(tmpBuf)) != -1) {
-                        fos.write(tmpBuf, 0, r);
-                    }
-                    fos.flush();
-                } finally {
-                    if (fos != null) {
-                        try { fos.close(); } catch (Exception ignored) {}
-                    }
+            tempCacheFile = File.createTempFile("upload_vid_", ext, context.getCacheDir());
+            FileOutputStream fos = null;
+            try {
+                fos = new FileOutputStream(tempCacheFile);
+                byte[] tmpBuf = new byte[8192];
+                int r;
+                while ((r = inputStream.read(tmpBuf)) != -1) {
+                    fos.write(tmpBuf, 0, r);
                 }
-                inputStream.close();
-                realSize = tempCacheFile.length();
-                inputStream = new FileInputStream(tempCacheFile);
+                fos.flush();
+            } finally {
+                if (fos != null) {
+                    try { fos.close(); } catch (Exception ignored) {}
+                }
+                try { inputStream.close(); } catch (Exception ignored) {}
+                inputStream = null;
             }
+
+            final long realSize = tempCacheFile.length();
+            if (realSize <= 0) {
+                return makeJsonError("UploadTask", "Arquivo de vídeo vazio após leitura do stream.");
+            }
+
+            inputStream = new FileInputStream(tempCacheFile);
 
             Log.d(TAG, "Enviando vídeo direto via PUT para B2: " + fileName + " | realSize=" + realSize);
 
@@ -168,15 +170,16 @@ public class UploadTask {
             putConn.setConnectTimeout(20000);
             putConn.setReadTimeout(120000);
             putConn.setRequestProperty("Content-Type", signedContentType);
-            applyFixedLength(putConn, realSize);
+            putConn.setRequestProperty("Content-Length", String.valueOf(realSize));
 
             putOut = putConn.getOutputStream();
             byte[] buffer = new byte[8192];
             int bytesRead;
             long totalWritten = 0;
-            while ((bytesRead = inputStream.read(buffer)) != -1) {
-                putOut.write(buffer, 0, bytesRead);
-                totalWritten += bytesRead;
+            while (totalWritten < realSize && (bytesRead = inputStream.read(buffer)) != -1) {
+                int toWrite = (int) Math.min((long) bytesRead, realSize - totalWritten);
+                putOut.write(buffer, 0, toWrite);
+                totalWritten += toWrite;
             }
             putOut.flush();
             Log.d(TAG, "Total de bytes enviados no PUT: " + totalWritten);
@@ -214,17 +217,6 @@ public class UploadTask {
                 //noinspection ResultOfMethodCallIgnored
                 tempCacheFile.delete();
             }
-        }
-    }
-
-    private static void applyFixedLength(HttpURLConnection conn, long size) {
-        if (size <= 0) {
-            return;
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-            conn.setFixedLengthStreamingMode(size);
-        } else if (size <= Integer.MAX_VALUE) {
-            conn.setFixedLengthStreamingMode((int) size);
         }
     }
 
