@@ -75,6 +75,8 @@ import java.util.concurrent.TimeUnit;
 
 public class HomeActivity extends ActivityGroup {
 
+    private static final int REQUEST_NEW_POST = 1001;
+
     private static final Pattern MENTION_PATTERN = Pattern.compile("@([a-zA-Z0-9_]+(@[a-zA-Z0-9_.-]+)?)");
 
     private static final int MAX_AVATAR_CACHE_ENTRIES = 60;
@@ -207,7 +209,7 @@ public class HomeActivity extends ActivityGroup {
         ThemeManager.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_home);
-
+        refreshFeed();
         try {
             config cfg = new config();
             JSONObject jsonCfg = new JSONObject(cfg.loadCfgAsJson(HomeActivity.this, "config.cfg"));
@@ -428,7 +430,7 @@ public class HomeActivity extends ActivityGroup {
                 public void onClick(View v) {
                     Intent postIntent = new Intent(HomeActivity.this, newPost.class);
                     postIntent.putExtra("isGuest", isGuest);
-                    startActivity(postIntent);
+                    startActivityForResult(postIntent, REQUEST_NEW_POST);
                 }
             });
         }
@@ -539,6 +541,17 @@ public class HomeActivity extends ActivityGroup {
 
         updateNavSelection();
         startBackgroundSchedulers();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_NEW_POST && resultCode == RESULT_OK) {
+            if (listViewTimeline != null) {
+                listViewTimeline.setSelection(0);
+            }
+            refreshFeed();
+        }
     }
 
     private static class BubbleBackgroundDrawable extends Drawable {
@@ -1844,7 +1857,7 @@ public class HomeActivity extends ActivityGroup {
                                 intent.putExtra("isEdited", true);
                                 intent.putExtra("postId", id);
                                 intent.putExtra("textPost", textPost);
-                                startActivity(intent);
+                                startActivityForResult(intent, REQUEST_NEW_POST);
                             } else if ("Delete Post".equals(chosen)) {
                                 try {
                                     JSONObject jsonDelete = new JSONObject();
@@ -1952,7 +1965,7 @@ public class HomeActivity extends ActivityGroup {
                             }
                         }
 
-                        startActivity(intent);
+                        startActivityForResult(intent, REQUEST_NEW_POST);
                     }
                 });
 
