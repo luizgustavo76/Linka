@@ -2209,6 +2209,50 @@ public class HomeActivity extends ActivityGroup {
             return convertView;
         }
 
+        private void applyMediaDimensions(final ViewHolder holder, int widthPx, int heightPx, int fallbackWidth) {
+            if (widthPx <= 0 || heightPx <= 0) {
+                return;
+            }
+
+            int targetWidth = (holder.containerMedia != null && holder.containerMedia.getWidth() > 0)
+                    ? holder.containerMedia.getWidth()
+                    : fallbackWidth;
+
+            if (targetWidth <= 0) {
+                return;
+            }
+
+            int exactHeight = (int) ((long) targetWidth * heightPx / widthPx);
+
+            if (holder.containerMedia != null) {
+                ViewGroup.LayoutParams containerParams = holder.containerMedia.getLayoutParams();
+                if (containerParams != null) {
+                    containerParams.width = ViewGroup.LayoutParams.FILL_PARENT;
+                    containerParams.height = exactHeight;
+                    holder.containerMedia.setLayoutParams(containerParams);
+                }
+            }
+
+            if (holder.imgPost != null) {
+                ViewGroup.LayoutParams imgParams = holder.imgPost.getLayoutParams();
+                if (imgParams != null) {
+                    imgParams.width = ViewGroup.LayoutParams.FILL_PARENT;
+                    imgParams.height = exactHeight;
+                    holder.imgPost.setLayoutParams(imgParams);
+                }
+                holder.imgPost.setScaleType(ImageView.ScaleType.FIT_XY);
+            }
+
+            if (holder.videoPost != null) {
+                ViewGroup.LayoutParams videoParams = holder.videoPost.getLayoutParams();
+                if (videoParams != null) {
+                    videoParams.width = ViewGroup.LayoutParams.FILL_PARENT;
+                    videoParams.height = exactHeight;
+                    holder.videoPost.setLayoutParams(videoParams);
+                }
+            }
+        }
+
         private void renderMediaItem(final ViewHolder holder, final ArrayList<JSONObject> mediaItems, final int index) {
             JSONObject mediaObj = mediaItems.get(index);
             final String rawUrl = mediaObj.optString("media_url", mediaObj.optString("url", ""));
@@ -2235,8 +2279,7 @@ public class HomeActivity extends ActivityGroup {
 
             int resolvedHeight;
             if (parsedW > 0 && parsedH > 0) {
-                int calculatedHeight = (targetWidth * parsedH) / parsedW;
-                resolvedHeight = Math.min(calculatedHeight, (int) (targetWidth * 1.35f));
+                resolvedHeight = (int) ((long) targetWidth * parsedH / parsedW);
             } else {
                 resolvedHeight = (targetWidth * 9) / 16;
             }
@@ -2254,7 +2297,7 @@ public class HomeActivity extends ActivityGroup {
             params.width = ViewGroup.LayoutParams.FILL_PARENT;
             params.height = resolvedHeight;
             holder.imgPost.setLayoutParams(params);
-            holder.imgPost.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            holder.imgPost.setScaleType(parsedW > 0 && parsedH > 0 ? ImageView.ScaleType.FIT_XY : ImageView.ScaleType.FIT_CENTER);
 
             String lowerUrl = rawUrl.toLowerCase();
             boolean isVideo = "video".equalsIgnoreCase(mediaType)
@@ -2311,6 +2354,7 @@ public class HomeActivity extends ActivityGroup {
 
                             if (initialVideoW > 0 && initialVideoH > 0) {
                                 holder.videoPost.setVideoSize(initialVideoW, initialVideoH);
+                                applyMediaDimensions(holder, initialVideoW, initialVideoH, screenWidth);
                             } else {
                                 holder.videoPost.setVideoSize(16, 9);
                             }
@@ -2329,6 +2373,11 @@ public class HomeActivity extends ActivityGroup {
                                     int realH = mp.getVideoHeight();
                                     if (realW > 0 && realH > 0) {
                                         holder.videoPost.setVideoSize(realW, realH);
+                                        applyMediaDimensions(holder, realW, realH, screenWidth);
+                                        holder.videoPost.requestLayout();
+                                        if (holder.containerMedia != null) {
+                                            holder.containerMedia.requestLayout();
+                                        }
                                     }
                                     mp.setLooping(false);
                                     mp.start();
