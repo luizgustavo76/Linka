@@ -36,6 +36,13 @@ s3_client = boto3.client(
 
 image_bp = Blueprint("image_bp", __name__)
 
+ALLOWED_VIDEO_FORMATS = {
+    ".mp4": "video/mp4",
+    ".mov": "video/quicktime",
+    ".webm": "video/webm",
+    ".mkv": "video/x-matroska",
+}
+
 
 def get_proxy_url(filename):
     return f"{MY_DOMINIO_PROXY}/midia/{filename}"
@@ -69,6 +76,43 @@ def detect_video_format(raw_bytes: bytes, filename: str = "", content_type: str 
         return "video/x-matroska", ".mkv"
 
     return None, None
+
+
+@image_bp.route("/presign-video", methods=["POST"])
+def presign_video():
+    data = request.get_json(silent=True) or {}
+    ext = (data.get("ext") or ".mp4").lower()
+    if not ext.startswith("."):
+        ext = "." + ext
+
+    if ext not in ALLOWED_VIDEO_FORMATS:
+        return jsonify({"error": "Unsupported video extension (expected .mp4, .mov, .webm, .mkv)"}), 400
+
+    content_type = ALLOWED_VIDEO_FORMATS[ext]
+    video_id = uuid.uuid4().hex[:12]
+    file_name = f"vid_{video_id}{ext}"
+
+    try:
+        upload_url = s3_client.generate_presigned_url(
+            ClientMethod="put_object",
+            Params={
+                "Bucket": BUCKET_NAME,
+                "Key": file_name,
+                "ContentType": content_type,
+            },
+            ExpiresIn=300,
+        )
+        proxy_url = get_proxy_url(file_name)
+        return jsonify({
+            "status": "ok",
+            "upload_url": upload_url,
+            "file_name": file_name,
+            "content_type": content_type,
+            "video_url": proxy_url,
+            "media_url": proxy_url,
+        }), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
 
 
 @image_bp.route("/upload-video", methods=["POST"])
@@ -136,6 +180,7 @@ def upload_video():
         }), 200
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+
 
 @image_bp.route("/midia/<filename>", methods=["GET"])
 def proxy_midia(filename):
