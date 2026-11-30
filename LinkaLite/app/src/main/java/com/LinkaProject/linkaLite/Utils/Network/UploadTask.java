@@ -3,6 +3,7 @@ package com.LinkaProject.linkaLite;
 import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
 import android.provider.OpenableColumns;
 import android.util.Log;
 
@@ -10,6 +11,9 @@ import org.json.JSONObject;
 
 import java.io.BufferedReader;
 import java.io.DataOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -66,6 +70,7 @@ public class UploadTask {
         HttpURLConnection putConn = null;
         InputStream inputStream = null;
         OutputStream putOut = null;
+        File tempCacheFile = null;
 
         try {
             long fileSize = getFileSize(context, videoUri);
@@ -130,7 +135,29 @@ public class UploadTask {
                 return makeJsonError("UploadTask", "Falha ao abrir InputStream do vídeo.");
             }
 
-            Log.d(TAG, "Enviando vídeo direto via PUT para B2: " + fileName);
+            long realSize = fileSize;
+            if (realSize <= 0) {
+                tempCacheFile = File.createTempFile("upload_vid_", ext, context.getCacheDir());
+                FileOutputStream fos = null;
+                try {
+                    fos = new FileOutputStream(tempCacheFile);
+                    byte[] tmpBuf = new byte[8192];
+                    int r;
+                    while ((r = inputStream.read(tmpBuf)) != -1) {
+                        fos.write(tmpBuf, 0, r);
+                    }
+                    fos.flush();
+                } finally {
+                    if (fos != null) {
+                        try { fos.close(); } catch (Exception ignored) {}
+                    }
+                }
+                inputStream.close();
+                realSize = tempCacheFile.length();
+                inputStream = new FileInputStream(tempCacheFile);
+            }
+
+            Log.d(TAG, "Enviando vídeo direto via PUT para B2: " + fileName + " | realSize=" + realSize);
 
             URL putUrl = new URL(uploadUrl);
             putConn = (HttpURLConnection) putUrl.openConnection();
@@ -141,19 +168,18 @@ public class UploadTask {
             putConn.setConnectTimeout(20000);
             putConn.setReadTimeout(120000);
             putConn.setRequestProperty("Content-Type", signedContentType);
-            if (fileSize > 0) {
-                putConn.setFixedLengthStreamingMode(fileSize);
-            } else {
-                putConn.setChunkedStreamingMode(8192);
-            }
+            applyFixedLength(putConn, realSize);
 
             putOut = putConn.getOutputStream();
             byte[] buffer = new byte[8192];
             int bytesRead;
+            long totalWritten = 0;
             while ((bytesRead = inputStream.read(buffer)) != -1) {
                 putOut.write(buffer, 0, bytesRead);
+                totalWritten += bytesRead;
             }
             putOut.flush();
+            Log.d(TAG, "Total de bytes enviados no PUT: " + totalWritten);
 
             int putStatus = putConn.getResponseCode();
             Log.d(TAG, "PUT B2 HTTP Response Code: " + putStatus);
@@ -184,6 +210,21 @@ public class UploadTask {
             if (putOut != null) { try { putOut.close(); } catch (Exception ignored) {} }
             if (putConn != null) { putConn.disconnect(); }
             if (presignConn != null) { presignConn.disconnect(); }
+            if (tempCacheFile != null && tempCacheFile.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                tempCacheFile.delete();
+            }
+        }
+    }
+
+    private static void applyFixedLength(HttpURLConnection conn, long size) {
+        if (size <= 0) {
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
+            conn.setFixedLengthStreamingMode(size);
+        } else if (size <= Integer.MAX_VALUE) {
+            conn.setFixedLengthStreamingMode((int) size);
         }
     }
 
@@ -399,13 +440,16 @@ public class UploadTask {
     private static String readStreamToString(InputStream stream) throws Exception {
         if (stream == null) return "";
         BufferedReader reader = new BufferedReader(new InputStreamReader(stream, "UTF-8"));
-        StringBuilder sb = new StringBuilder();
-        String line;
-        while ((line = reader.readLine()) != null) {
-            sb.append(line);
+        try {
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) {
+                sb.append(line);
+            }
+            return sb.toString();
+        } finally {
+            try { reader.close(); } catch (Exception ignored) {}
         }
-        reader.close();
-        return sb.toString();
     }
 
     private static String makeJsonError(String source, String message) {
