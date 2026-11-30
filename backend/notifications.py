@@ -63,13 +63,15 @@ def notifications():
         notifications_list = []
         for row in result:
             notifications_list.append({
-                "id": row["id"],
-                "receiver": row["receiver"],
-                "from_user": row["from_user"],
-                "datetime": str(row["datetime"]) if row["datetime"] else None,
-                "type": row["type"],
-                "content": row["content"],
-                "read": bool(row["read"])
+                "notifications":{
+                    "id": row["id"],
+                    "receiver": row["receiver"],
+                    "from_user": row["from_user"],
+                    "datetime": str(row["datetime"]) if row["datetime"] else None,
+                    "type": row["type"],
+                    "content": row["content"],
+                    "read": bool(row["read"])
+                }
             })
 
         return jsonify(notifications_list), 200
