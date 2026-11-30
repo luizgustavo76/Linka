@@ -27,11 +27,56 @@ public class UploadTask {
     }
 
     public static String uploadProfilePicture(Context context, Uri imageUri, String requestUrl, String username, String tokenSession) {
-        if (context == null || imageUri == null || requestUrl == null || requestUrl.trim().length() == 0) {
+        return uploadMultipartFile(
+                context,
+                imageUri,
+                requestUrl,
+                username,
+                tokenSession,
+                "image",
+                "profile.jpg",
+                "image/jpeg",
+                20000
+        );
+    }
+
+    public static String uploadVideo(Context context, Uri videoUri, String requestUrl) {
+        return uploadVideo(context, videoUri, requestUrl, null, null);
+    }
+
+    public static String uploadVideo(Context context, Uri videoUri, String requestUrl, String username) {
+        return uploadVideo(context, videoUri, requestUrl, username, null);
+    }
+
+    public static String uploadVideo(Context context, Uri videoUri, String requestUrl, String username, String tokenSession) {
+        return uploadMultipartFile(
+                context,
+                videoUri,
+                requestUrl,
+                username,
+                tokenSession,
+                "file",
+                "video.mp4",
+                "video/mp4",
+                60000
+        );
+    }
+
+    private static String uploadMultipartFile(
+            Context context,
+            Uri fileUri,
+            String requestUrl,
+            String username,
+            String tokenSession,
+            String fieldName,
+            String fileName,
+            String mimeType,
+            int timeoutMs
+    ) {
+        if (context == null || fileUri == null || requestUrl == null || requestUrl.trim().length() == 0) {
             return makeJsonError("UploadTask", "Parâmetros de entrada inválidos.");
         }
 
-        // Se o token não foi passado por parâmetro, busca direto do config.cfg -> [FAST_LOGIN] -> token_session
         if (tokenSession == null || tokenSession.trim().isEmpty()) {
             try {
                 config cfg = new config();
@@ -57,7 +102,7 @@ public class UploadTask {
         InputStream inputStream = null;
 
         try {
-            Log.d(TAG, "Iniciando upload para: " + requestUrl + " | user=" + username + " | hasToken=" + (tokenSession != null && !tokenSession.isEmpty()));
+            Log.d(TAG, "Iniciando upload para: " + requestUrl + " | file=" + fileName + " | mime=" + mimeType);
 
             URL url = new URL(requestUrl);
             conn = (HttpURLConnection) url.openConnection();
@@ -66,11 +111,10 @@ public class UploadTask {
             conn.setUseCaches(false);
             conn.setRequestMethod("POST");
             conn.setConnectTimeout(20000);
-            conn.setReadTimeout(20000);
+            conn.setReadTimeout(timeoutMs);
             conn.setRequestProperty("Connection", "Keep-Alive");
             conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
 
-            // Envia o token no header Authorization (e X-Session-Token por garantia)
             if (tokenSession != null && !tokenSession.isEmpty()) {
                 String authHeader = tokenSession.startsWith("Bearer ") ? tokenSession : "Bearer " + tokenSession;
                 conn.setRequestProperty("Authorization", authHeader);
@@ -83,7 +127,6 @@ public class UploadTask {
             }
             dos = new DataOutputStream(outStream);
 
-            // 1. Campo 'username' no Multipart Form-Data
             if (username != null && username.length() > 0) {
                 String userPart = twoHyphens + boundary + lineEnd +
                         "Content-Disposition: form-data; name=\"username\"" + lineEnd + lineEnd +
@@ -91,7 +134,6 @@ public class UploadTask {
                 dos.write(userPart.getBytes("UTF-8"));
             }
 
-            // 2. Campo 'token_session' no form também (caso o backend leia do form)
             if (tokenSession != null && !tokenSession.isEmpty()) {
                 String tokenPart = twoHyphens + boundary + lineEnd +
                         "Content-Disposition: form-data; name=\"token_session\"" + lineEnd + lineEnd +
@@ -99,25 +141,22 @@ public class UploadTask {
                 dos.write(tokenPart.getBytes("UTF-8"));
             }
 
-            // 3. Cabeçalhos da Imagem
             String fileHeader = twoHyphens + boundary + lineEnd +
-                    "Content-Disposition: form-data; name=\"image\"; filename=\"profile.jpg\"" + lineEnd +
-                    "Content-Type: image/jpeg" + lineEnd + lineEnd;
+                    "Content-Disposition: form-data; name=\"" + fieldName + "\"; filename=\"" + fileName + "\"" + lineEnd +
+                    "Content-Type: " + mimeType + lineEnd + lineEnd;
             dos.write(fileHeader.getBytes("UTF-8"));
 
-            // 4. Leitura e escrita dos bytes da imagem
-            inputStream = context.getContentResolver().openInputStream(imageUri);
+            inputStream = context.getContentResolver().openInputStream(fileUri);
             if (inputStream == null) {
-                return makeJsonError("UploadTask", "Falha ao abrir InputStream da imagem.");
+                return makeJsonError("UploadTask", "Falha ao abrir InputStream do arquivo.");
             }
 
-            byte[] buffer = new byte[4096];
+            byte[] buffer = new byte[8192];
             int bytesRead;
             while ((bytesRead = inputStream.read(buffer)) != -1) {
                 dos.write(buffer, 0, bytesRead);
             }
 
-            // 5. Fechamento das boundaries do Multipart
             dos.write(lineEnd.getBytes("UTF-8"));
             String endBoundary = twoHyphens + boundary + twoHyphens + lineEnd;
             dos.write(endBoundary.getBytes("UTF-8"));
@@ -146,7 +185,7 @@ public class UploadTask {
             return response.toString();
 
         } catch (Exception e) {
-            Log.e(TAG, "Erro no upload da imagem", e);
+            Log.e(TAG, "Erro no upload", e);
             return makeJsonError("UploadTask", e.getClass().getSimpleName() + ": " + e.getMessage());
         } finally {
             if (inputStream != null) { try { inputStream.close(); } catch (Exception ignored) {} }

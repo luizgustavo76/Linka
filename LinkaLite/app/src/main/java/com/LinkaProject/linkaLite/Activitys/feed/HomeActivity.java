@@ -2200,7 +2200,7 @@ public class HomeActivity extends ActivityGroup {
             JSONObject mediaObj = mediaItems.get(index);
             final String rawUrl = mediaObj.optString("media_url", mediaObj.optString("url", ""));
             String mediaType = mediaObj.optString("media_type", "").toLowerCase();
-            String thumbUrl = mediaObj.optString("thumbnail_url", "");
+            String thumbUrl = mediaObj.optString("thumbnail_url", mediaObj.optString("thumbnail", ""));
 
             String width = mediaObj.optString("width", "");
             String height = mediaObj.optString("height", mediaObj.optString("heigth", ""));
@@ -2216,19 +2216,40 @@ public class HomeActivity extends ActivityGroup {
                 }
             } catch (Exception ignored) {}
 
+            int targetWidth = (holder.containerMedia != null && holder.containerMedia.getWidth() > 0)
+                    ? holder.containerMedia.getWidth()
+                    : screenWidth;
+
+            int resolvedHeight;
+            if (parsedW > 0 && parsedH > 0) {
+                int calculatedHeight = (targetWidth * parsedH) / parsedW;
+                resolvedHeight = Math.min(calculatedHeight, (int) (targetWidth * 1.35f));
+            } else {
+                resolvedHeight = (targetWidth * 9) / 16;
+            }
+
+            if (holder.containerMedia != null) {
+                ViewGroup.LayoutParams containerParams = holder.containerMedia.getLayoutParams();
+                if (containerParams != null) {
+                    containerParams.width = ViewGroup.LayoutParams.FILL_PARENT;
+                    containerParams.height = resolvedHeight;
+                    holder.containerMedia.setLayoutParams(containerParams);
+                }
+            }
+
             ViewGroup.LayoutParams params = holder.imgPost.getLayoutParams();
             params.width = ViewGroup.LayoutParams.FILL_PARENT;
-
-            if (parsedW > 0 && parsedH > 0) {
-                int calculatedHeight = (screenWidth * parsedH) / parsedW;
-                params.height = Math.min(calculatedHeight, (int) (screenWidth * 1.35f));
-            } else {
-                params.height = (screenWidth * 9) / 16;
-            }
+            params.height = resolvedHeight;
             holder.imgPost.setLayoutParams(params);
             holder.imgPost.setScaleType(ImageView.ScaleType.FIT_CENTER);
 
-            boolean isVideo = "video".equalsIgnoreCase(mediaType) || rawUrl.endsWith(".mp4") || rawUrl.contains("video.twimg.com");
+            String lowerUrl = rawUrl.toLowerCase();
+            boolean isVideo = "video".equalsIgnoreCase(mediaType)
+                    || lowerUrl.endsWith(".mp4")
+                    || lowerUrl.endsWith(".mov")
+                    || lowerUrl.endsWith(".webm")
+                    || lowerUrl.endsWith(".mkv")
+                    || lowerUrl.contains("video.twimg.com");
 
             final int initialVideoW = parsedW;
             final int initialVideoH = parsedH;
@@ -2238,17 +2259,30 @@ public class HomeActivity extends ActivityGroup {
                     holder.btnPlayVideo.setVisibility(View.VISIBLE);
                     holder.btnPlayVideo.bringToFront();
                 }
-                if (holder.videoPost != null) holder.videoPost.setVisibility(View.GONE);
+                if (holder.videoPost != null) {
+                    holder.videoPost.setVisibility(View.GONE);
+                    ViewGroup.LayoutParams videoParams = holder.videoPost.getLayoutParams();
+                    if (videoParams != null) {
+                        videoParams.width = ViewGroup.LayoutParams.FILL_PARENT;
+                        videoParams.height = resolvedHeight;
+                        holder.videoPost.setLayoutParams(videoParams);
+                    }
+                }
                 holder.imgPost.setVisibility(View.VISIBLE);
 
-                String previewUrl = (thumbUrl.length() > 0 && !thumbUrl.endsWith(".mp4")) ? thumbUrl : "";
-                if (previewUrl.length() > 0) {
-                    holder.imgPost.setTag(previewUrl);
-                    imageLoader.LoadImageUrl(previewUrl, holder.imgPost);
-                } else if (!rawUrl.endsWith(".mp4")) {
-                    holder.imgPost.setTag(rawUrl);
-                    imageLoader.LoadImageUrl(rawUrl, holder.imgPost);
+                String lowerThumb = thumbUrl.toLowerCase();
+                boolean hasValidThumb = thumbUrl.length() > 0
+                        && !"null".equalsIgnoreCase(thumbUrl)
+                        && !thumbUrl.equals(rawUrl)
+                        && !lowerThumb.endsWith(".mp4")
+                        && !lowerThumb.endsWith(".mov")
+                        && !lowerThumb.endsWith(".webm");
+
+                if (hasValidThumb) {
+                    holder.imgPost.setTag(thumbUrl);
+                    imageLoader.LoadImageUrl(thumbUrl, holder.imgPost);
                 } else {
+                    holder.imgPost.setTag(null);
                     holder.imgPost.setImageResource(android.R.drawable.ic_media_play);
                 }
 

@@ -3,8 +3,6 @@ import urllib.parse
 import uuid
 import boto3
 from botocore.config import Config
-import cloudinary
-import cloudinary.uploader
 import dotenv
 from flask import Blueprint, Response, jsonify, redirect, request
 
@@ -17,8 +15,6 @@ B2_KEY_ID = os.getenv("B2_KEY_ID")
 B2_APPLICATION_KEY = os.getenv("B2_APPLICATION_KEY")
 B2_ENDPOINT = os.getenv("B2_ENDPOINT", "https://s3.us-east-005.backblazeb2.com").rstrip("/")
 BUCKET_NAME = os.getenv("B2_BUCKET", "linka-media")
-
-# Define a URL do proxy baseando-se no ambiente (Render ou local)
 MY_DOMINIO_PROXY = os.getenv("MY_DOMINIO_PROXY", "http://127.0.0.1:5000").rstrip("/")
 
 b2_config = Config(
@@ -45,30 +41,67 @@ def get_proxy_url(filename):
     return f"{MY_DOMINIO_PROXY}/midia/{filename}"
 
 
+def detect_video_format(raw_bytes: bytes, filename: str = "", content_type: str = ""):
+    ext = os.path.splitext((filename or "").lower())[1]
+    ct_lower = (content_type or "").lower()
+
+    # Magic bytes: MP4 / MOV / 3GP usam 'ftyp' a partir do byte 4
+    if len(raw_bytes) >= 12 and raw_bytes[4:8] == b"ftyp":
+        brand = raw_bytes[8:12]
+        if brand in (b"qt  ", b"MSNV", b"mmp4"):
+            return "video/quicktime", ".mov"
+        return "video/mp4", ".mp4"
+
+    # Magic bytes: WebM / Matroska (EBML header)
+    if len(raw_bytes) >= 4 and raw_bytes[:4] == b"\x1a\x45\xdf\xa3":
+        if ext == ".mkv" or "matroska" in ct_lower:
+            return "video/x-matroska", ".mkv"
+        return "video/webm", ".webm"
+
+    # Fallback pela extensão / content-type caso o header seja atípico
+    if ext == ".mp4" or "mp4" in ct_lower:
+        return "video/mp4", ".mp4"
+    if ext == ".mov" or "quicktime" in ct_lower:
+        return "video/quicktime", ".mov"
+    if ext == ".webm" or "webm" in ct_lower:
+        return "video/webm", ".webm"
+    if ext == ".mkv" or "matroska" in ct_lower:
+        return "video/x-matroska", ".mkv"
+
+    return None, None
+
+
 @image_bp.route("/upload-video", methods=["POST"])
 def upload_video():
-    if "file" not in request.files and "image" not in request.files:
+    if "file" not in request.files and "video" not in request.files and "image" not in request.files:
         return jsonify({"error": "No video file provided"}), 400
 
-    video_file = request.files.get("file") or request.files.get("image")
-    if not video_file or video_file.filename == "":
-        return jsonify({"error": "Empty filename"}), 400
+    video_file = (
+        request.files.get("file")
+        or request.files.get("video")
+        or request.files.get("image")
+    )
+    if not video_file:
+        return jsonify({"error": "Empty file"}), 400
 
     raw_bytes = video_file.read()
     if not raw_bytes:
         return jsonify({"error": "File is empty"}), 400
 
-    ext = os.path.splitext(video_file.filename.lower())[1] or ".mp4"
-    content_types = {
-        ".mp4": "video/mp4",
-        ".mov": "video/quicktime",
-        ".webm": "video/webm",
-        ".mkv": "video/x-matroska",
-    }
-    ct = content_types.get(ext, video_file.content_type or "video/mp4")
+    ct, ext = detect_video_format(
+        raw_bytes,
+        filename=video_file.filename or "video.mp4",
+        content_type=video_file.content_type or "",
+    )
+    if not ct or not ext:
+        return jsonify({"error": "Unsupported or invalid video format (expected MP4/MOV/WebM/MKV)"}), 400
+
+    width = request.form.get("width", "")
+    height = request.form.get("height", "")
 
     try:
-        file_name = f"vid_{uuid.uuid4().hex[:12]}{ext}"
+        video_id = uuid.uuid4().hex[:12]
+        file_name = f"vid_{video_id}{ext}"
 
         s3_client.put_object(
             Bucket=BUCKET_NAME,
@@ -78,25 +111,38 @@ def upload_video():
         )
 
         video_url = get_proxy_url(file_name)
+        thumb_url = ""
+
+        thumb_file = request.files.get("thumbnail")
+        if thumb_file:
+            thumb_bytes = thumb_file.read()
+            if thumb_bytes:
+                thumb_name = f"thumb_{video_id}.jpg"
+                s3_client.put_object(
+                    Bucket=BUCKET_NAME,
+                    Key=thumb_name,
+                    Body=thumb_bytes,
+                    ContentType="image/jpeg",
+                )
+                thumb_url = get_proxy_url(thumb_name)
 
         return jsonify({
             "status": "ok",
             "video_url": video_url,
             "media_url": video_url,
-            "thumbnail_url": "",
-            "width": "",
-            "height": "",
+            "thumbnail_url": thumb_url,
+            "width": width,
+            "height": height,
         }), 200
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+
 @image_bp.route("/midia/<filename>", methods=["GET"])
 def proxy_midia(filename):
     try:
-        # Busca o objeto direto no B2
         s3_file = s3_client.get_object(Bucket=BUCKET_NAME, Key=filename)
-        content_type = s3_file.get("ContentType", "image/jpeg")
+        content_type = s3_file.get("ContentType", "application/octet-stream")
 
-        # Função geradora para transmitir por chunks em vez de carregar tudo na RAM
         def generate():
             for chunk in s3_file["Body"].iter_chunks(chunk_size=8192):
                 yield chunk
@@ -151,7 +197,6 @@ def lite_render():
     target_url = normalize_url(target_url)
     target_url = clean_reddit_url(target_url)
 
-    # Se a URL for do próprio proxy (/midia/), serve os bytes direto
     if "/midia/" in target_url:
         filename = target_url.split("/midia/")[-1]
         return proxy_midia(filename)

@@ -57,6 +57,9 @@ public class newPost extends BaseActivity {
     private boolean isEdited;
     private String uploadedMediaUrl = "";
     private String uploadedMediaType = "";
+    private String uploadedThumbnailUrl = "";
+    private int uploadedMediaWidth = 0;
+    private int uploadedMediaHeight = 0;
     private int repostPostId = -1;
     private String repostUser = "";
     private String repostText = "";
@@ -131,6 +134,32 @@ public class newPost extends BaseActivity {
             e.printStackTrace();
         }
         return pollObj;
+    }
+
+    private void applyPreviewBoxDimensions(final View targetBox, final int mediaW, final int mediaH) {
+        if (targetBox == null || mediaW <= 0 || mediaH <= 0) return;
+
+        targetBox.post(new Runnable() {
+            @Override
+            public void run() {
+                int availW = targetBox.getWidth();
+                if (availW <= 0) {
+                    availW = getResources().getDisplayMetrics().widthPixels;
+                }
+                int calcH = Math.round((float) availW * ((float) mediaH / (float) mediaW));
+                int maxH = Math.round(availW * 1.35f);
+                if (calcH > maxH) {
+                    calcH = maxH;
+                }
+
+                ViewGroup.LayoutParams params = targetBox.getLayoutParams();
+                if (params != null) {
+                    params.width = availW;
+                    params.height = calcH;
+                    targetBox.setLayoutParams(params);
+                }
+            }
+        });
     }
 
     @Override
@@ -265,6 +294,9 @@ public class newPost extends BaseActivity {
                 public void onClick(View v) {
                     uploadedMediaUrl = "";
                     uploadedMediaType = "";
+                    uploadedThumbnailUrl = "";
+                    uploadedMediaWidth = 0;
+                    uploadedMediaHeight = 0;
                     if (containerMediaPreview != null) containerMediaPreview.setVisibility(View.GONE);
                 }
             });
@@ -458,7 +490,9 @@ public class newPost extends BaseActivity {
                 targetEndpoint = url + route;
                 Log.i(TAG, "Uploading media (" + (isVideo ? "video" : "image") + ") to: " + targetEndpoint);
 
-                String response = UploadTask.uploadProfilePicture(newPost.this, selectedUri, targetEndpoint);
+                String response = isVideo
+                        ? UploadTask.uploadVideo(newPost.this, selectedUri, targetEndpoint)
+                        : UploadTask.uploadProfilePicture(newPost.this, selectedUri, targetEndpoint);
                 Log.i(TAG, "Upload response: " + response);
                 return response;
             } catch (Exception e) {
@@ -481,24 +515,35 @@ public class newPost extends BaseActivity {
                             uploadedMediaUrl = jsonResponse.optString("url", "");
                         }
                         uploadedMediaType = uploadedMediaUrl.length() > 0 ? "video" : "";
+                        uploadedThumbnailUrl = jsonResponse.optString("thumbnail_url", "");
+                        uploadedMediaWidth = jsonResponse.optInt("width", 0);
+                        uploadedMediaHeight = jsonResponse.optInt("height", 0);
                     } else {
                         uploadedMediaUrl = jsonResponse.optString("image_url", jsonResponse.optString("media_url", ""));
                         if (uploadedMediaUrl.length() == 0) {
                             uploadedMediaUrl = jsonResponse.optString("url", "");
                         }
                         uploadedMediaType = uploadedMediaUrl.length() > 0 ? "image" : "";
+                        uploadedThumbnailUrl = "";
+                        uploadedMediaWidth = jsonResponse.optInt("width", 0);
+                        uploadedMediaHeight = jsonResponse.optInt("height", 0);
                     }
 
-                    Log.i(TAG, "Parsed uploadedMediaType=" + uploadedMediaType + " url=" + uploadedMediaUrl);
+                    Log.i(TAG, "Parsed uploadedMediaType=" + uploadedMediaType + " url=" + uploadedMediaUrl + " w=" + uploadedMediaWidth + " h=" + uploadedMediaHeight);
 
                     if (uploadedMediaUrl.length() > 0) {
                         if (containerMediaPreview != null) containerMediaPreview.setVisibility(View.VISIBLE);
+                        if (uploadedMediaWidth > 0 && uploadedMediaHeight > 0) {
+                            applyPreviewBoxDimensions(containerMediaPreview, uploadedMediaWidth, uploadedMediaHeight);
+                            applyPreviewBoxDimensions(imgMediaPreview, uploadedMediaWidth, uploadedMediaHeight);
+                        }
+
                         if (isVideo) {
                             Toast.makeText(newPost.this, "Video uploaded!", Toast.LENGTH_SHORT).show();
-                            String thumbUrl = jsonResponse.optString("thumbnail_url", "");
-                            if (thumbUrl.length() > 0 && imgMediaPreview != null) {
+                            if (uploadedThumbnailUrl.length() > 0 && imgMediaPreview != null) {
                                 ImageLoader imageLoader = new ImageLoader();
-                                imageLoader.LoadImageUrl(thumbUrl, imgMediaPreview);
+                                imgMediaPreview.setTag(uploadedThumbnailUrl);
+                                imageLoader.LoadImageUrl(uploadedThumbnailUrl, imgMediaPreview);
                             } else if (imgMediaPreview != null) {
                                 imgMediaPreview.setImageResource(android.R.drawable.ic_media_play);
                             }
@@ -506,6 +551,7 @@ public class newPost extends BaseActivity {
                             Toast.makeText(newPost.this, "Image uploaded!", Toast.LENGTH_SHORT).show();
                             if (imgMediaPreview != null) {
                                 ImageLoader imageLoader = new ImageLoader();
+                                imgMediaPreview.setTag(uploadedMediaUrl);
                                 imageLoader.LoadImageUrl(uploadedMediaUrl, imgMediaPreview);
                             }
                         }
@@ -569,6 +615,13 @@ public class newPost extends BaseActivity {
                     if (uploadedMediaUrl.length() > 0) {
                         jsonResponse.put("media", uploadedMediaUrl);
                         jsonResponse.put("media_type", uploadedMediaType);
+                        if (uploadedThumbnailUrl.length() > 0) {
+                            jsonResponse.put("thumbnail_url", uploadedThumbnailUrl);
+                        }
+                        if (uploadedMediaWidth > 0 && uploadedMediaHeight > 0) {
+                            jsonResponse.put("width", uploadedMediaWidth);
+                            jsonResponse.put("height", uploadedMediaHeight);
+                        }
                     }
 
                     if (repostPostId != -1) {
