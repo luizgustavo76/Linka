@@ -58,6 +58,16 @@ def create_db():
                 pass
 
 
+def _parse_read_flag(val):
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, (int, float)):
+        return val != 0
+    if val is None:
+        return False
+    return str(val).strip().lower() in ("true", "1", "t", "yes")
+
+
 @notifications_blueprint.route("/notifications", methods=["POST"])
 def notifications():
     data = request.get_json(silent=True) or {}
@@ -79,7 +89,11 @@ def notifications():
             """
             SELECT id, receiver, from_user, datetime, type, content, read
             FROM notifications
-            WHERE receiver = %s AND (read = FALSE OR read IS NULL)
+            WHERE receiver = %s
+              AND (
+                  read IS NULL
+                  OR LOWER(read::text) IN ('false', '0', 'f', 'no', '')
+              )
             ORDER BY id DESC
             """,
             (username,)
@@ -96,7 +110,7 @@ def notifications():
                     "datetime": str(row["datetime"]) if row["datetime"] else None,
                     "type": row["type"],
                     "content": row["content"],
-                    "read": bool(row["read"])
+                    "read": _parse_read_flag(row["read"])
                 }
             })
 
@@ -140,7 +154,7 @@ def set_read():
     try:
         conn = get_db()
         cur = conn.cursor()
-        cur.execute("UPDATE notifications SET read = TRUE WHERE id = %s", (id_notif,))
+        cur.execute("UPDATE notifications SET read = 'true' WHERE id = %s", (id_notif,))
         conn.commit()
         return jsonify({"status": "success"}), 200
     except Exception as e:
