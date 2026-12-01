@@ -43,6 +43,7 @@
                     android:id="@+id/imgBanner"
                     android:layout_width="fill_parent"
                     android:layout_height="120dip"
+                    android:background="#d6d6d6"
                     android:scaleType="centerCrop" />
 
                 <LinearLayout
@@ -60,6 +61,7 @@
                         android:id="@+id/imgIcon"
                         android:layout_width="48dip"
                         android:layout_height="48dip"
+                        android:background="#d6d6d6"
                         android:layout_marginRight="10dip"
                         android:scaleType="centerCrop" />
 
@@ -68,6 +70,7 @@
                         android:layout_width="0dip"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
+                        android:text="Insert community name"
                         android:textColor="#181818"
                         android:textSize="16sp"
                         android:textStyle="bold" />
@@ -80,6 +83,7 @@
                     android:paddingLeft="12dip"
                     android:paddingRight="12dip"
                     android:paddingBottom="10dip"
+                    android:text="Insert community description"
                     android:textColor="#282828"
                     android:textSize="13sp" />
             </LinearLayout>
@@ -118,7 +122,7 @@
                     android:layout_marginBottom="4dip" />
 
                 <EditText
-                    android:id="@+id/referenceName"
+                    android:id="@+id/edtReferenceName"
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
                     android:hint="e.g RetroDevelopers"
@@ -156,16 +160,62 @@
                     android:textSize="12sp"
                     android:layout_marginBottom="4dip" />
 
-                <EditText
-                    android:id="@+id/edtIconUrl"
+                <LinearLayout
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
-                    android:hint="icon url"
-                    android:textColor="#282828"
-                    android:textColorHint="#777777"
-                    android:textSize="14sp"
-                    android:singleLine="true"
-                    android:layout_marginBottom="20dip" />
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:background="#ececec"
+                    android:padding="10dip"
+                    android:layout_marginBottom="20dip">
+
+                    <ImageView
+                        android:id="@+id/imgIconPreview"
+                        android:layout_width="48dip"
+                        android:layout_height="48dip"
+                        android:layout_marginRight="10dip"
+                        android:background="#dcdcdc"
+                        android:scaleType="centerCrop" />
+
+                    <EditText
+                        android:id="@+id/edtIconUrl"
+                        android:layout_width="0dip"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:hint="Icon url"
+                        android:textColor="#282828"
+                        android:textColorHint="#777777"
+                        android:textSize="14sp"
+                        android:singleLine="true"
+                        android:visibility="gone" />
+
+                    <Button
+                        android:id="@+id/btnUploadIcon"
+                        android:layout_width="wrap_content"
+                        android:layout_height="42dip"
+                        android:minWidth="84dip"
+                        android:paddingLeft="14dip"
+                        android:paddingRight="14dip"
+                        android:layout_marginRight="8dip"
+                        android:background="@drawable/bg_btn_classic_blue"
+                        android:text="Upload"
+                        android:textColor="#ffffff"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnUrlIcon"
+                        android:layout_width="wrap_content"
+                        android:layout_height="42dip"
+                        android:minWidth="92dip"
+                        android:paddingLeft="14dip"
+                        android:paddingRight="14dip"
+                        android:background="@drawable/bg_btn_classic_blue"
+                        android:text="Manual url"
+                        android:textColor="#ffffff"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
 
                 <TextView
                     android:layout_width="fill_parent"
@@ -175,16 +225,62 @@
                     android:textSize="12sp"
                     android:layout_marginBottom="4dip" />
 
-                <EditText
-                    android:id="@+id/edtBannerUrl"
+                <LinearLayout
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Banner url"
-                    android:textColor="#282828"
-                    android:textColorHint="#777777"
-                    android:textSize="14sp"
-                    android:singleLine="true"
-                    android:layout_marginBottom="24dip" />
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:background="#ececec"
+                    android:padding="10dip"
+                    android:layout_marginBottom="20dip">
+
+                    <ImageView
+                        android:id="@+id/imgBannerPreview"
+                        android:layout_width="72dip"
+                        android:layout_height="42dip"
+                        android:layout_marginRight="10dip"
+                        android:background="#dcdcdc"
+                        android:scaleType="centerCrop" />
+
+                    <EditText
+                        android:id="@+id/edtBannerUrl"
+                        android:layout_width="0dip"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:hint="Banner Url"
+                        android:textColor="#282828"
+                        android:textColorHint="#777777"
+                        android:textSize="14sp"
+                        android:singleLine="true"
+                        android:visibility="gone" />
+
+                    <Button
+                        android:id="@+id/btnUploadBanner"
+                        android:layout_width="wrap_content"
+                        android:layout_height="42dip"
+                        android:minWidth="84dip"
+                        android:paddingLeft="14dip"
+                        android:paddingRight="14dip"
+                        android:layout_marginRight="8dip"
+                        android:background="@drawable/bg_btn_classic_blue"
+                        android:text="Upload"
+                        android:textColor="#ffffff"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnUrlBanner"
+                        android:layout_width="wrap_content"
+                        android:layout_height="42dip"
+                        android:minWidth="92dip"
+                        android:paddingLeft="14dip"
+                        android:paddingRight="14dip"
+                        android:background="@drawable/bg_btn_classic_blue"
+                        android:text="Manual url"
+                        android:textColor="#ffffff"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
 
                 <Button
                     android:id="@+id/btnCreateCommunity"

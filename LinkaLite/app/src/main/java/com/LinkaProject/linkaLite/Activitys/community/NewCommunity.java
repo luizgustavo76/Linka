@@ -13,7 +13,7 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
-
+import android.widget.Button;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -35,10 +35,13 @@ public class NewCommunity extends BaseActivity {
     private ImageView imgIcon;
     private TextView txtCommunityName;
     private TextView txtCommunityDesc;
-
+    private EditText edtReferenceName;
+    private Button btnUrlIcon;
+    private Button btnUrlBanner;
     private String lastLoadedIconUrl = "";
     private String lastLoadedBannerUrl = "";
-
+    private boolean iconToggled = false;
+    private boolean bannerToggled = false;
     @Override
     public void onCreate(Bundle savedInstanceState) {
         try {
@@ -60,16 +63,40 @@ public class NewCommunity extends BaseActivity {
         imgIcon = (ImageView) findViewById(R.id.imgIcon);
         txtCommunityName = (TextView) findViewById(R.id.txtCommunityName);
         txtCommunityDesc = (TextView) findViewById(R.id.txtCommunityDesc);
-
+        edtReferenceName = (EditText) findViewById(R.id.edtReferenceName);
         edtBannerUrl = (EditText) findViewById(R.id.edtBannerUrl);
         edtIconUrl = (EditText) findViewById(R.id.edtIconUrl);
         edtName = (EditText) findViewById(R.id.edtName);
         edtDescription = (EditText) findViewById(R.id.edtDescription);
         btnCreateCommunity = (Button) findViewById(R.id.btnCreateCommunity);
-
+        btnUrlBanner = (Button) findViewById(R.id.btnUrlBanner);
+        btnUrlIcon = (Button) findViewById(R.id.btnUrlIcon);
         setupLiveTextPreview();
         setupImageUrlPreview();
-
+        btnUrlBanner.setOnClickListener(new View.OnClickListener(){
+            public void onClick(View v){
+                if(!bannerToggled){
+                    edtBannerUrl.setVisibility(View.GONE);
+                    bannerToggled = true;
+                }else{
+                    edtBannerUrl.setVisibility(View.VISIBLE);
+                    bannerToggled = false;
+                    btnUrlBanner.setText("close");
+                }
+            }
+        });
+        btnUrlIcon.setOnClickListener(new View.OnClickListener(){
+            public void onClick(View v){
+                if(!bannerToggled){
+                    edtIconUrl.setVisibility(View.GONE);
+                    iconToggled = true;
+                }else{
+                    edtIconUrl.setVisibility(View.VISIBLE);
+                    iconToggled = false;
+                    btnUrlIcon.setText("close");
+                }
+            }
+        });
         btnCreateCommunity.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -77,13 +104,13 @@ public class NewCommunity extends BaseActivity {
                 String description = edtDescription.getText().toString().trim();
                 String iconUrl = edtIconUrl.getText().toString().trim();
                 String bannerUrl = edtBannerUrl.getText().toString().trim();
-
+                String referenceName = edtReferenceName.getText().toString().trim();
                 if (name.length() == 0) {
                     Toast.makeText(NewCommunity.this, "Please enter a community name", Toast.LENGTH_SHORT).show();
                     return;
                 }
 
-                createCommunity(name, description, iconUrl, bannerUrl);
+                createCommunity(name, description, iconUrl, bannerUrl, referenceName);
             }
         });
     }
@@ -263,13 +290,14 @@ public class NewCommunity extends BaseActivity {
         return Bitmap.createScaledBitmap(bitmap, newWidth, newHeight, true);
     }
 
-    private void createCommunity(String name, String description, String iconUrl, String bannerUrl) {
+    private void createCommunity(String name, String description, String iconUrl, String bannerUrl, String referenceName) {
         try {
             JSONObject jsonCommunity = new JSONObject();
             jsonCommunity.put("username", username);
             jsonCommunity.put("community_name", name);
             jsonCommunity.put("description", description);
             jsonCommunity.put("icon_image", iconUrl);
+            jsonCommunity.put("reference_name", referenceName);
             jsonCommunity.put("banner_image", bannerUrl);
             request.requestHTTP(url + "/new-community", "post", jsonCommunity, NewCommunity.this);
         } catch (JSONException e) {

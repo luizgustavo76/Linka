@@ -24,7 +24,7 @@ def create_db():
             description TEXT,
             banner_image TEXT,
             icon_image TEXT,
-            reference_name TEXT,
+            reference_name TEXT UNIQUE,
             owner TEXT NOT NULL,
             members INTEGER DEFAULT 1,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
