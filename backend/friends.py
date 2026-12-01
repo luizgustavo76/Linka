@@ -173,18 +173,72 @@ def inbox():
         conn = get_db()
         cur = conn.cursor()
         try:
-            cur.execute("SELECT receiver, remittee, message FROM inbox WHERE receiver = %s", (username,))
+            cur.execute(
+                "SELECT id, receiver, remittee, message FROM inbox WHERE receiver = %s ORDER BY id DESC",
+                (username,)
+            )
             select_inbox = cur.fetchall()
-            if not select_inbox:
+
+            # Busca notificações não lidas do usuário (com cast seguro caso 'read' seja TEXT ou BOOLEAN)
+            cur.execute(
+                """
+                SELECT id, receiver, from_user, datetime, type, content
+                FROM notifications
+                WHERE receiver = %s
+                  AND (
+                      read IS NULL
+                      OR LOWER(read::text) IN ('false', '0', 'f', 'no', '')
+                  )
+                ORDER BY id DESC
+                """,
+                (username,)
+            )
+            select_notifications = cur.fetchall()
+
+            if not select_inbox and not select_notifications:
                 return jsonify({"status": "your inbox is empty"}), 200
-            
-            formatted_inbox = [[row["receiver"], row["remittee"], row["message"]] for row in select_inbox]
-            return jsonify({"inbox": formatted_inbox}), 200
+
+            formatted_inbox = []
+            detailed_items = []
+
+            for row in select_inbox:
+                sender = row["remittee"] or ""
+                msg = row["message"] or ""
+                formatted_inbox.append([row["receiver"], sender, msg])
+                detailed_items.append({
+                    "kind": "inbox",
+                    "id": row["id"],
+                    "receiver": row["receiver"],
+                    "sender": sender,
+                    "message": msg,
+                    "type": "friend_request",
+                    "datetime": None
+                })
+
+            for row in select_notifications:
+                sender = row["from_user"] or "LinkaLite"
+                msg = row["content"] or ""
+                formatted_inbox.append([row["receiver"], sender, msg])
+                detailed_items.append({
+                    "kind": "notification",
+                    "id": row["id"],
+                    "receiver": row["receiver"],
+                    "sender": sender,
+                    "message": msg,
+                    "type": row["type"] or "notification",
+                    "datetime": str(row["datetime"]) if row["datetime"] else None
+                })
+
+            return jsonify({
+                "inbox": formatted_inbox,
+                "items": detailed_items
+            }), 200
+        except Exception as e:
+            return jsonify({"status": "error in the server side", "message": str(e)}), 500
         finally:
             cur.close()
             conn.close()
     return jsonify({"status": "forbidden"}), 403
-
 @friends_bp.route("/accept", methods=["POST"])
 def accept():
     data = request.get_json(silent=True) or {}

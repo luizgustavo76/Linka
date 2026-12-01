@@ -61,11 +61,11 @@ public class InboxActivity extends BaseActivity {
             JSONObject payload = new JSONObject();
             payload.put("username", username);
 
-            // 1. Solicitações (/inbox) -> retorna {"inbox": [[id, sender, message], ...]}
+            // 1. Solicitações (/inbox) -> retorna {"inbox": [[receiver, remittee, message], ...]}
             String responseInbox = request.requestHTTP(url + "/inbox", "post", payload, InboxActivity.this);
             parseInboxRequests(responseInbox);
 
-            // 2. Notificações (/notifications) -> retorna JSONArray [{"id": 1, "from_user": "...", "type": "...", "content": "..."}]
+            // 2. Notificações (/notifications) -> retorna [{"notifications": {"id": ..., "from_user": ..., "type": ..., "content": ...}}]
             String responseNotifications = request.requestHTTP(url + "/notifications", "post", payload, InboxActivity.this);
             parseNotifications(responseNotifications);
 
@@ -141,11 +141,11 @@ public class InboxActivity extends BaseActivity {
             for (int i = 0; i < inboxArray.length(); i++) {
                 JSONArray subArray = inboxArray.optJSONArray(i);
                 if (subArray != null && subArray.length() >= 2) {
-                    int reqId = subArray.optInt(0, -1);
+                    // Backend retorna [receiver, remittee, message]
                     String sender = subArray.optString(1, "");
                     String message = subArray.length() >= 3 ? subArray.optString(2, "") : "";
-                    if (sender != null && sender.trim().length() > 0 && !"null".equalsIgnoreCase(sender)) {
-                        itemList.add(new InboxItem(reqId, sender.trim(), message, "REQUEST", InboxItem.TYPE_REQUEST));
+                    if (sender != null && sender.trim().length() > 0 && !"null".equalsIgnoreCase(sender.trim())) {
+                        itemList.add(new InboxItem(-1, sender.trim(), message, "REQUEST", InboxItem.TYPE_REQUEST));
                     }
                 }
             }
@@ -170,15 +170,20 @@ public class InboxActivity extends BaseActivity {
             if (notifArray == null) return;
 
             for (int i = 0; i < notifArray.length(); i++) {
-                JSONObject row = notifArray.optJSONObject(i);
-                if (row == null) continue;
+                JSONObject itemObj = notifArray.optJSONObject(i);
+                if (itemObj == null) continue;
+
+                // Desembrulha {"notifications": {...}} se vier nesse formato; senão lê direto do item
+                JSONObject row = (itemObj.has("notifications") && !itemObj.isNull("notifications") && itemObj.optJSONObject("notifications") != null)
+                        ? itemObj.optJSONObject("notifications")
+                        : itemObj;
 
                 int notifId = row.optInt("id", -1);
                 String fromUser = row.optString("from_user", "");
                 String notifType = row.optString("type", "NOTIFY");
                 String content = row.optString("content", "");
 
-                if (fromUser == null || fromUser.trim().length() == 0 || "null".equalsIgnoreCase(fromUser)) {
+                if (fromUser == null || fromUser.trim().length() == 0 || "null".equalsIgnoreCase(fromUser.trim())) {
                     fromUser = "Linka";
                 }
 
