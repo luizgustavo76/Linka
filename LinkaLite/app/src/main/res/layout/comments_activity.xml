@@ -33,15 +33,24 @@
         <EditText
             android:id="@+id/commentEdt"
             android:layout_width="0dip"
-            android:layout_height="wrap_content"
+            android:layout_height="38dip"
             android:layout_weight="1"
-            android:hint="Comment..."
-            android:singleLine="true" />
+            android:background="@drawable/bg_insta_input"
+            android:hint="Write a Comment..."
+            android:textColorHint="#999999"
+            android:paddingLeft="14dip"
+            android:paddingRight="14dip"
+            android:textColor="#262626"
+            android:textSize="14sp"
+            android:inputType="textCapSentences|textMultiLine"
+            android:maxLines="4" />
 
         <Button
             android:id="@+id/btnSend"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:background="@android:color/transparent"
+            android:textColor="#23b6df"
             android:text="Send" />
     </LinearLayout>
 
@@ -59,7 +68,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Faça login para comentar."
+            android:text="You need be logged to comment"
             android:textColor="#666666"
             android:textSize="13sp" />
     </LinearLayout>
