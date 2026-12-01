@@ -8,13 +8,15 @@ community_bp = Blueprint("community_bp", __name__)
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 
+
 def get_db():
     return psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
+
 
 def create_db():
     conn = get_db()
     cur = conn.cursor()
-    
+
     cur.execute("""
         CREATE TABLE IF NOT EXISTS community_index (
             id SERIAL PRIMARY KEY,
@@ -72,22 +74,23 @@ def create_db():
             community_id INTEGER
         )
     """)
-    
+
     conn.commit()
     cur.close()
     conn.close()
+
 
 @community_bp.route("/new-message-community", methods=["POST"])
 def new_message():
     data = request.get_json(silent=True) or {}
     username = data.get("username")
-    
+
     if username == getattr(g, "username", None):
         text_message = data.get("text_message")
         community_id = data.get("community_id")
         media_attachment = data.get("media_attachment")
         media_type = data.get("media_type")
-        
+
         if not community_id:
             return jsonify({"status": "missing group_id"}), 400
 
@@ -109,6 +112,7 @@ def new_message():
             conn.commit()
             return jsonify({"status": "message was sent"}), 200
         except Exception as e:
+            conn.rollback()
             return jsonify({"status": "error", "message": str(e)}), 500
         finally:
             cur.close()
@@ -116,11 +120,12 @@ def new_message():
 
     return jsonify({"status": "forbidden"}), 403
 
+
 @community_bp.route("/view-chat-community", methods=["POST"])
 def view_chat():
     data = request.get_json(silent=True) or {}
     username = data.get("username")
-    
+
     if username == getattr(g, "username", None):
         community_id = data.get("community_id")
         if not community_id:
@@ -145,7 +150,7 @@ def view_chat():
                 ORDER BY datetime ASC
             """, (community_id,))
             result = cur.fetchall()
-            
+
             json_return = []
             for row in result:
                 json_return.append({
@@ -162,6 +167,7 @@ def view_chat():
 
     return jsonify({"status": "forbidden"}), 403
 
+
 @community_bp.route("/new-community", methods=["POST"])
 def new_community():
     data = request.get_json(silent=True) or {}
@@ -171,20 +177,31 @@ def new_community():
         description = data.get("description")
         banner_image = data.get("banner_image")
         icon_image = data.get("icon_image")
-        
+
         if None in (community_name, description):
             return jsonify({"status": "missing data"}), 400
-            
+
         conn = get_db()
         cur = conn.cursor()
         try:
             cur.execute(
-                "INSERT INTO community_index(name, description, banner_image, icon_image, owner) VALUES(%s, %s, %s, %s, %s)", 
+                """
+                INSERT INTO community_index(name, description, banner_image, icon_image, owner, members)
+                VALUES(%s, %s, %s, %s, %s, 1)
+                RETURNING id
+                """,
                 (community_name, description, banner_image, icon_image, username)
             )
+            community_id = cur.fetchone()["id"]
+
+            cur.execute(
+                "INSERT INTO members(username, community_id) VALUES(%s, %s)",
+                (username, community_id)
+            )
             conn.commit()
-            return jsonify({"status": "community created"}), 200
+            return jsonify({"status": "community created", "community_id": community_id}), 200
         except Exception as e:
+            conn.rollback()
             return jsonify({"status": "error", "message": str(e)}), 500
         finally:
             cur.close()
@@ -192,14 +209,118 @@ def new_community():
 
     return jsonify({"status": "forbidden"}), 403
 
+
+@community_bp.route("/join-community", methods=["POST"])
+def join_community():
+    data = request.get_json(silent=True) or {}
+    username = data.get("username")
+    if username != getattr(g, "username", None):
+        return jsonify({"status": "forbidden"}), 403
+
+    community_id = data.get("community_id")
+    if not community_id:
+        return jsonify({"status": "missing community_id"}), 400
+
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute("SELECT id FROM community_index WHERE id = %s", (community_id,))
+        if not cur.fetchone():
+            return jsonify({"status": "community not found"}), 404
+
+        cur.execute(
+            "SELECT 1 FROM members WHERE username = %s AND community_id = %s",
+            (username, community_id)
+        )
+        if cur.fetchone():
+            return jsonify({"status": "already a member"}), 200
+
+        cur.execute(
+            "INSERT INTO members(username, community_id) VALUES(%s, %s)",
+            (username, community_id)
+        )
+        cur.execute(
+            "UPDATE community_index SET members = COALESCE(members, 0) + 1 WHERE id = %s",
+            (community_id,)
+        )
+        conn.commit()
+        return jsonify({"status": "joined community"}), 200
+    except Exception as e:
+        conn.rollback()
+        return jsonify({"status": "error", "message": str(e)}), 500
+    finally:
+        cur.close()
+        conn.close()
+
+
+@community_bp.route("/leave-community", methods=["POST"])
+def leave_community():
+    data = request.get_json(silent=True) or {}
+    username = data.get("username")
+    if username != getattr(g, "username", None):
+        return jsonify({"status": "forbidden"}), 403
+
+    community_id = data.get("community_id")
+    if not community_id:
+        return jsonify({"status": "missing community_id"}), 400
+
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            "DELETE FROM members WHERE username = %s AND community_id = %s RETURNING 1",
+            (username, community_id)
+        )
+        deleted = cur.fetchone()
+        if deleted:
+            cur.execute(
+                """
+                UPDATE community_index
+                SET members = GREATEST(COALESCE(members, 1) - 1, 0)
+                WHERE id = %s
+                """,
+                (community_id,)
+            )
+        conn.commit()
+        return jsonify({"status": "left community"}), 200
+    except Exception as e:
+        conn.rollback()
+        return jsonify({"status": "error", "message": str(e)}), 500
+    finally:
+        cur.close()
+        conn.close()
+
+
 @community_bp.route("/view-communities", methods=["GET"])
 def view_communities():
     conn = get_db()
     cur = conn.cursor()
+    username = (request.args.get("username") or "").strip()
     try:
-        cur.execute("SELECT id, name, description, banner_image, icon_image, owner, members, created_at FROM community_index")
+        cur.execute("""
+            SELECT
+                ci.id,
+                ci.name,
+                ci.description,
+                ci.banner_image,
+                ci.icon_image,
+                ci.owner,
+                ci.members,
+                ci.created_at,
+                CASE
+                    WHEN %s = '' THEN FALSE
+                    ELSE EXISTS (
+                        SELECT 1
+                        FROM members m
+                        WHERE m.community_id = ci.id
+                          AND m.username = %s
+                    )
+                END AS is_member
+            FROM community_index ci
+            ORDER BY ci.id DESC
+        """, (username, username))
         result = cur.fetchall()
-        
+
         json_return = []
         for comm in result:
             json_return.append({
@@ -209,6 +330,7 @@ def view_communities():
                 "banner_image": comm["banner_image"],
                 "icon_image": comm["icon_image"],
                 "owner": comm["owner"],
+                "is_member": bool(comm["is_member"]),
                 "members": comm["members"],
                 "created_at": str(comm["created_at"]) if comm["created_at"] else None
             })
@@ -216,6 +338,7 @@ def view_communities():
     finally:
         cur.close()
         conn.close()
+
 
 @community_bp.route("/new-post-community", methods=["POST"])
 def new_post():
@@ -226,22 +349,23 @@ def new_post():
         community_id = data.get("community_id")
         parent_id = data.get("parent_id")  # Suporte a replies encadeados
         media_attachments = data.get("media_attachments", [])
-        
+
         if not community_id or (not text_post and not media_attachments):
             return jsonify({"status": "missing data"}), 400
-            
+
         media_attachments_json = json.dumps(media_attachments)
         conn = get_db()
         cur = conn.cursor()
         try:
             cur.execute(
                 """INSERT INTO community_posts(community_id, username, media_attachments, text_post, parent_id) 
-                   VALUES(%s, %s, %s, %s, %s)""", 
+                   VALUES(%s, %s, %s, %s, %s)""",
                 (community_id, username, media_attachments_json, text_post, parent_id)
             )
             conn.commit()
             return jsonify({"status": "post created"}), 200
         except Exception as e:
+            conn.rollback()
             return jsonify({"status": "error", "message": str(e)}), 500
         finally:
             cur.close()
@@ -249,13 +373,14 @@ def new_post():
 
     return jsonify({"status": "forbidden"}), 403
 
+
 @community_bp.route("/view-posts", methods=["POST"])
 def view_posts():
     data = request.get_json(silent=True) or {}
     community_id = data.get("community_id")
     if not community_id:
         return jsonify({"status": "missing data"}), 400
-        
+
     conn = get_db()
     cur = conn.cursor()
     try:
@@ -266,7 +391,7 @@ def view_posts():
             ORDER BY datetime DESC
         """, (community_id,))
         result = cur.fetchall()
-        
+
         json_return = []
         for post in result:
             media_att = []
@@ -275,7 +400,7 @@ def view_posts():
                     media_att = json.loads(post["media_attachments"])
                 except Exception:
                     media_att = []
-                    
+
             media_tp = []
             if post["media_type"]:
                 try:
@@ -298,6 +423,7 @@ def view_posts():
         cur.close()
         conn.close()
 
+
 @community_bp.route("/new-comment", methods=["POST"])
 def new_comment():
     data = request.get_json(silent=True) or {}
@@ -308,10 +434,10 @@ def new_comment():
         parent_comment = data.get("parent_comment")
         comments_level = data.get("comments_level", 0)
         media_attachments = data.get("media_attachments", [])
-        
+
         if not post_id or (not text_comment and not media_attachments):
             return jsonify({"status": "missing data"}), 400
-            
+
         media_attachments_json = json.dumps(media_attachments)
         conn = get_db()
         cur = conn.cursor()
@@ -319,18 +445,21 @@ def new_comment():
             cur.execute(
                 """INSERT INTO community_post_comments
                    (post_id, username, media_attachments, text_comment, comments_level, parent_comment) 
-                   VALUES(%s, %s, %s, %s, %s, %s)""", 
+                   VALUES(%s, %s, %s, %s, %s, %s)""",
                 (post_id, username, media_attachments_json, text_comment, comments_level, parent_comment)
             )
             conn.commit()
             return jsonify({"status": "comment created"}), 200
         except Exception as e:
+            conn.rollback()
             return jsonify({"status": "error", "message": str(e)}), 500
         finally:
             cur.close()
             conn.close()
 
     return jsonify({"status": "forbidden"}), 403
+
+
 @community_bp.route("/view-comments", methods=["GET", "POST"])
 def view_comments():
     data = request.get_json(silent=True) or {}
