@@ -75,9 +75,7 @@ public class CommunityAdapter extends BaseAdapter {
         if (holder.txtName != null) {
             holder.txtName.setText(item.getName());
         }
-        if (item.getIsMember()){
-            holder.btnMember.setVisibility(View.GONE);
-        }
+
         if (holder.txtDescription != null) {
             holder.txtDescription.setText(item.getDescription());
         }
@@ -97,6 +95,12 @@ public class CommunityAdapter extends BaseAdapter {
         }
 
         if (holder.btnMember != null) {
+            if (item.getIsMember()) {
+                holder.btnMember.setVisibility(View.GONE);
+            } else {
+                holder.btnMember.setVisibility(View.VISIBLE);
+            }
+
             holder.btnMember.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -109,8 +113,8 @@ public class CommunityAdapter extends BaseAdapter {
             holder.btnView.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    String id = item.getId(); // Corrigido de int para String
-                    Intent intent = new Intent(context, CommunityFeedActivity.class); // Usa 'context' em vez de 'CommunityAdapter.this'
+                    String id = item.getId();
+                    Intent intent = new Intent(context, CommunityFeedActivity.class);
                     intent.putExtra("community_id", id);
                     intent.putExtra("banner_url", item.getBannerUrl());
                     intent.putExtra("icon_url", item.getIconUrl());

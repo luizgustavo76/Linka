@@ -24,6 +24,7 @@ def create_db():
             description TEXT,
             banner_image TEXT,
             icon_image TEXT,
+            reference_name TEXT,
             owner TEXT NOT NULL,
             members INTEGER DEFAULT 1,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -177,6 +178,7 @@ def new_community():
         description = data.get("description")
         banner_image = data.get("banner_image")
         icon_image = data.get("icon_image")
+        reference_name = data.get("reference_name")
 
         if None in (community_name, description):
             return jsonify({"status": "missing data"}), 400
@@ -186,11 +188,11 @@ def new_community():
         try:
             cur.execute(
                 """
-                INSERT INTO community_index(name, description, banner_image, icon_image, owner, members)
-                VALUES(%s, %s, %s, %s, %s, 1)
+                INSERT INTO community_index(name, description, banner_image, icon_image, owner, members, reference_name)
+                VALUES(%s, %s, %s, %s, %s, 1, %s)
                 RETURNING id
                 """,
-                (community_name, description, banner_image, icon_image, username)
+                (community_name, description, banner_image, icon_image, username, reference_name)
             )
             community_id = cur.fetchone()["id"]
 

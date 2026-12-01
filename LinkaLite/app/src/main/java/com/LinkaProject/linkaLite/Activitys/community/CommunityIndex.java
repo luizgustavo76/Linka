@@ -27,7 +27,7 @@ public class CommunityIndex extends BaseActivity {
     private Button btnNew;
     private EditText editSearch;
     private ImageButton btnBack, btnRefreshCommunities, btnProfile;
-
+    private String username = "";
     @Override
     public void onCreate(Bundle savedInstanceState) {
         ThemeManager.applyTheme(this);
@@ -83,6 +83,8 @@ public class CommunityIndex extends BaseActivity {
             if (raw != null && raw.length() > 0) {
                 JSONObject jsonCfg = new JSONObject(raw);
                 JSONObject server = jsonCfg.optJSONObject("SERVER");
+                JSONObject fastLogin = jsonCfg.optJSONObject("FAST_LOGIN");
+                username = fastLogin.optString("username", "");
                 if (server != null) {
                     String cfgUrl = server.optString("url", "").trim();
                     if (cfgUrl.length() > 0) {
@@ -146,7 +148,7 @@ public class CommunityIndex extends BaseActivity {
             while (baseUrl.endsWith("/")) {
                 baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
             }
-            return request.requestHTTP(baseUrl + "/view-communities", "GET", new JSONObject(), CommunityIndex.this);
+            return request.requestHTTP(baseUrl + "/view-communities" + "?username=" + username, "GET", new JSONObject(), CommunityIndex.this);
         }
 
         @Override
