@@ -1541,23 +1541,31 @@ def new_feed():
 
 @post_bp.route("/friends-feed", methods=["POST"])
 def friends_feed():
-    data = request.get_json() or {}
-    has_page_param = 'page' in request.args
-    has_limit_param = 'limit' in request.args
+    data = request.get_json(silent=True) or {}
+    username = data.get("username")
+    current_user = getattr(g, "username", None)
+
+    if not username or username != current_user:
+        return jsonify({"error": "Unauthorized or invalid user"}), 401
+
+    has_page_param = "page" in request.args
+    has_limit_param = "limit" in request.args
 
     if has_page_param or has_limit_param:
-        page = request.args.get('page', default=1, type=int)
-        limit = request.args.get('limit', default=20, type=int)
-        if page < 1: page = 1
-        if limit < 1: limit = 20
+        page = request.args.get("page", default=1, type=int)
+        limit = request.args.get("limit", default=20, type=int)
+        if page < 1:
+            page = 1
+        if limit < 1:
+            limit = 20
         offset = (page - 1) * limit
-        cache_key = f"feed:home:page_{page}_limit_{limit}"
+        cache_key = f"feed:friends_following:{username}:page_{page}_limit_{limit}"
         sql_pagination = " LIMIT %s OFFSET %s"
-        query_params = (limit, offset)
+        query_params = (username, username, username, username, limit, offset)
     else:
-        cache_key = "feed:home:all"
+        cache_key = f"feed:friends_following:{username}:all"
         sql_pagination = ""
-        query_params = ()
+        query_params = (username, username, username, username)
 
     if root_flags.get("redis") and r:
         try:
@@ -1567,114 +1575,169 @@ def friends_feed():
         except Exception:
             pass
 
-    username = data.get("username")
-    if username == g.username:
-        conn = get_db()
-        cur = conn.cursor()
-        try:
-            query = f"""
-                SELECT 
-                    p.id, 
-                    p.username, 
-                    p.text_post, 
-                    p.datetime, 
-                    p.media,
-                    p.media_type,
-                    p.width,
-                    p.heigth,
-                    p.repost_id,
-                    p.repost_username,
-                    p.repost_text,
-                    p.repost_datetime,
-                    p.repost_media_url,
-                    p.repost_media_width,
-                    p.repost_media_height,
-                    rm."ProfilePicture" AS repost_avatar_url,
-                    COUNT(DISTINCT c.id) AS comment_count 
-                FROM posts p
-                LEFT JOIN profile rm ON p.repost_username = rm.username
-                LEFT JOIN comments c ON c.post_id = p.id
-                LEFT JOIN friends f ON (f.receiver = p.username OR f.remittee = p.username)
-                GROUP BY p.id, p.username, p.text_post, p.datetime, p.media, p.media_type, p.width, p.heigth,
-                         p.repost_id, p.repost_username, p.repost_text, p.repost_datetime,
-                         p.repost_media_url, p.repost_media_width, p.repost_media_height, rm."ProfilePicture"
-                ORDER BY p.id DESC
-                {sql_pagination}
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        query = f"""
+            WITH connected_users AS (
+                SELECT DISTINCT other_user AS target_username
+                FROM (
+                    SELECT CASE
+                        WHEN f.receiver = %s THEN f.remittee
+                        ELSE f.receiver
+                    END AS other_user
+                    FROM friends f
+                    WHERE f.receiver = %s OR f.remittee = %s
+
+                    UNION
+
+                    SELECT fl.follow_username AS other_user
+                    FROM followers fl
+                    WHERE fl.username = %s
+                ) sub
+                WHERE other_user IS NOT NULL AND other_user != ''
+            )
+            SELECT
+                p.id,
+                p.username,
+                p.text_post,
+                p.datetime,
+                p.media,
+                p.media_type,
+                p.width,
+                p.heigth,
+                p.thumbnail,
+                p.repost_id,
+                p.repost_username,
+                p.repost_text,
+                p.repost_datetime,
+                p.repost_media_url,
+                p.repost_media_width,
+                p.repost_media_height,
+                rm."ProfilePicture" AS repost_avatar_url,
+                m."ProfilePicture" AS avatar_url,
+                COUNT(DISTINCT c.id) AS comment_count
+            FROM posts p
+            INNER JOIN connected_users cu ON p.username = cu.target_username
+            LEFT JOIN profile m ON p.username = m.username
+            LEFT JOIN profile rm ON p.repost_username = rm.username
+            LEFT JOIN comments c ON c.post_id = p.id
+            GROUP BY
+                p.id, p.username, p.text_post, p.datetime, p.media, p.media_type,
+                p.width, p.heigth, p.thumbnail, p.repost_id, p.repost_username,
+                p.repost_text, p.repost_datetime, p.repost_media_url,
+                p.repost_media_width, p.repost_media_height,
+                rm."ProfilePicture", m."ProfilePicture"
+            ORDER BY p.id DESC
+            {sql_pagination}
+        """
+        cur.execute(query, query_params)
+        posts = cur.fetchall()
+
+        if not posts:
+            empty_json = json.dumps([])
+            if root_flags.get("redis") and r:
+                try:
+                    r.setex(cache_key, 60, empty_json)
+                except Exception:
+                    pass
+            return empty_json, 200, {"Content-Type": "application/json"}
+
+        post_ids = [p["id"] for p in posts]
+        cur.execute(
             """
-            cur.execute(query, query_params)
-            posts = cur.fetchall()
+            SELECT id, post_id, media_url, media_type, width, heigth, thumbnail
+            FROM post_media
+            WHERE post_id = ANY(%s)
+            ORDER BY id ASC
+            """,
+            (post_ids,)
+        )
+        all_media_rows = cur.fetchall()
 
-            lista_posts = []
+        media_by_post = {}
+        for row in all_media_rows:
+            pid = row["post_id"]
+            if pid not in media_by_post:
+                media_by_post[pid] = []
+            media_by_post[pid].append({
+                "media_url": row["media_url"],
+                "media_type": row["media_type"] or "image",
+                "width": row["width"] or "",
+                "heigth": row["heigth"] or "",
+                "thumbnail": row["thumbnail"] or ""
+            })
 
-            for post in posts:
-                post_id = post["id"]
-                text_content = post["text_post"] or ""
-                match = re.search(r'\[IMAGE\]\s*(.*)', text_content)
-                
-                media_url = match.group(1).strip() if match else post["media"]
-                media_type = "image" if match else post["media_type"]
+        lista_posts = []
 
-                main_width = post["width"] or ""
-                main_heigth = post["heigth"] or ""
+        for post in posts:
+            post_id = post["id"]
+            text_content = post["text_post"] or ""
+            match = re.search(r"\[IMAGE\]\s*(.*)", text_content)
 
-                cur.execute("SELECT id, media_url, media_type, width, heigth FROM post_media WHERE post_id = %s", (post_id,))
-                media_rows = cur.fetchall()
+            media_url = match.group(1).strip() if match else post["media"]
+            media_type = "image" if match else post["media_type"]
+            avatar_url = post["avatar_url"] or ""
 
-                media_list = []
-                if media_rows:
-                    for row in media_rows:
-                        media_list.append({
-                            "media_url": row["media_url"],
-                            "media_type": row["media_type"] or "image",
-                            "width": row["width"] or "",
-                            "heigth": row["heigth"] or ""
-                        })
-                else:
-                    media_list = parse_media_list(media_url, media_type, main_width, main_heigth)
+            main_width = post["width"] or ""
+            main_heigth = post["heigth"] or ""
+            main_thumbnail = post["thumbnail"] or ""
 
-                has_media = len(media_list) > 0 and bool(media_list[0].get("media_url"))
-                embed_obj = build_post_embed(text_content, has_media)
-                repost_obj = build_repost_payload(post)
+            if post_id in media_by_post:
+                media_list = media_by_post[post_id]
+            else:
+                media_list = parse_media_list(media_url, media_type, main_width, main_heigth)
 
-                dt_val = str(post["datetime"]) if post["datetime"] else ""
+            has_media = len(media_list) > 0 and bool(media_list[0].get("media_url"))
+            embed_obj = build_post_embed(text_content, has_media)
+            repost_obj = build_repost_payload(post)
 
-                lista_posts.append({
-                    "id": post["id"],
-                    "username": post["username"],
-                    "text_post": text_content,
-                    "datetime": dt_val,
-                    "relative_datetime": get_relative_time(post["datetime"]),
-                    "comment_count": post["comment_count"],
-                    "embed": embed_obj,
-                    "repost": repost_obj,
-                    "repost_id": post.get("repost_id"),
-                    "repost_username": post.get("repost_username") or "",
-                    "repost_text": post.get("repost_text") or "",
-                    "repost_datetime": post.get("repost_datetime") or "",
-                    "repost_media_url": post.get("repost_media_url") or "",
-                    "repost_media_width": post.get("repost_media_width") or "",
-                    "repost_media_height": post.get("repost_media_height") or "",
-                    "repost_avatar_url": post.get("repost_avatar_url") or "",
-                    "media": {
-                        "media_url": media_url or "",
-                        "media_type": media_type or "image",
-                        "width": main_width,
-                        "heigth": main_heigth
-                    },
-                    "media_list": media_list,
-                    "media_attachments": media_list,
-                    "platform": "linka",
-                    "origin_server": root_flags.get("url-server", "")
-                })
+            dt_val = str(post["datetime"]) if post["datetime"] else ""
 
-            return jsonify(lista_posts), 200
-        finally:
-            cur.close()
-            conn.close()
+            lista_posts.append({
+                "id": post["id"],
+                "username": post["username"],
+                "text_post": text_content,
+                "datetime": dt_val,
+                "avatar_url": avatar_url,
+                "relative_datetime": get_relative_time(post["datetime"]),
+                "comment_count": post["comment_count"],
+                "embed": embed_obj,
+                "repost": repost_obj,
+                "repost_id": post.get("repost_id"),
+                "repost_username": post.get("repost_username") or "",
+                "repost_text": post.get("repost_text") or "",
+                "repost_datetime": post.get("repost_datetime") or "",
+                "repost_media_url": post.get("repost_media_url") or "",
+                "repost_media_width": post.get("repost_media_width") or "",
+                "repost_media_height": post.get("repost_media_height") or "",
+                "repost_avatar_url": post.get("repost_avatar_url") or "",
+                "is_following": True,
+                "media": {
+                    "media_url": media_url or "",
+                    "media_type": media_type or "image",
+                    "width": main_width,
+                    "heigth": main_heigth,
+                    "thumbnail": main_thumbnail
+                },
+                "media_list": media_list,
+                "media_attachments": media_list,
+                "platform": "linka",
+                "origin_server": root_flags.get("url-server", "")
+            })
 
-    return jsonify({"error": "Unauthorized or invalid user"}), 401
+        payload_json = json.dumps(lista_posts, default=str)
 
+        if root_flags.get("redis") and r:
+            try:
+                r.setex(cache_key, 60, payload_json)
+            except Exception:
+                pass
 
+        return payload_json, 200, {"Content-Type": "application/json"}
+    finally:
+        cur.close()
+        conn.close()
 @post_bp.route("/has-star", methods=["POST"])
 def has_star():
     data = request.get_json(silent=True) or {}
