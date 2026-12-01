@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout 
+<LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="fill_parent"
     android:layout_height="fill_parent"
     android:orientation="vertical"
     android:background="#ffffff">
 
-    <!-- Top Bar Simples e Leve -->
     <RelativeLayout
         android:layout_width="fill_parent"
         android:layout_height="48dip"
@@ -19,12 +18,11 @@
             android:layout_height="wrap_content"
             android:layout_centerVertical="true"
             android:text="New Community"
-            android:textColor="#262626"
+            android:textColor="#FFFFFF"
             android:textSize="16sp"
             android:textStyle="bold" />
     </RelativeLayout>
 
-    <!-- Formulário do Criador -->
     <ScrollView
         android:layout_width="fill_parent"
         android:layout_height="fill_parent"
@@ -33,77 +31,170 @@
         <LinearLayout
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="16dip">
+            android:orientation="vertical">
 
-            <TextView
+            <LinearLayout
                 android:layout_width="fill_parent"
                 android:layout_height="wrap_content"
-                android:text="Name"
-                android:textColor="#282828"
-                android:textSize="12sp"
-                android:layout_marginBottom="4dip" />
+                android:orientation="vertical"
+                android:background="#ececec">
 
-            <EditText
-                android:id="@+id/edtName"
-                android:layout_width="fill_parent"
-                android:layout_height="wrap_content"
-                android:hint="e.g. Retro Developers"
-                android:textColor="#282828"
-                android:textColorHint="#282828"
-                android:textSize="14sp"
-                android:singleLine="true"
-                android:layout_marginBottom="16dip" />
+                <ImageView
+                    android:id="@+id/imgBanner"
+                    android:layout_width="fill_parent"
+                    android:layout_height="120dip"
+                    android:scaleType="centerCrop" />
 
-            <TextView
-                android:layout_width="fill_parent"
-                android:layout_height="wrap_content"
-                android:text="Description"
-                android:textColor="#AAAAAA"
-                android:textSize="12sp"
-                android:layout_marginBottom="4dip" />
+                <LinearLayout
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingLeft="12dip"
+                    android:paddingRight="12dip"
+                    android:background="#ffffff"
+                    android:paddingTop="8dip"
+                    android:paddingBottom="8dip">
 
-            <EditText
-                android:id="@+id/edtDescription"
-                android:layout_width="fill_parent"
-                android:layout_height="wrap_content"
-                android:hint="What is this community about?"
-                android:textColor="#282828"
-                android:textColorHint="#555555"
-                android:textSize="14sp"
-                android:lines="4"
-                android:gravity="top"
-                android:layout_marginBottom="24dip" />
-            <EditText
-                android:id="@+id/edtIconUrl"
-                android:layout_width="fill_parent"
-                android:layout_height="wrap_content"
-                android:hint="icon url"
-                android:textColor="#282828"
-                android:textColorHint="#555555"
-                android:textSize="14sp"
-                android:lines="4"
-                android:gravity="top"
-                android:layout_marginBottom="24dip" />
-            <EditText
-                android:id="@+id/edtBannerUrl"
-                android:layout_width="fill_parent"
-                android:layout_height="wrap_content"
-                android:hint="Banner url"
-                android:textColor="#282828"
-                android:textColorHint="#555555"
-                android:textSize="14sp"
-                android:lines="4"
-                android:gravity="top"
-                android:layout_marginBottom="24dip" />
-            <Button
-                android:id="@+id/btnCreateCommunity"
-                android:layout_width="fill_parent"
-                android:layout_height="44dip"
-                android:text="Create Community"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                    <ImageView
+                        android:id="@+id/imgIcon"
+                        android:layout_width="48dip"
+                        android:layout_height="48dip"
+                        android:layout_marginRight="10dip"
+                        android:scaleType="centerCrop" />
 
+                    <TextView
+                        android:id="@+id/txtCommunityName"
+                        android:layout_width="0dip"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:textColor="#181818"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/txtCommunityDesc"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingLeft="12dip"
+                    android:paddingRight="12dip"
+                    android:paddingBottom="10dip"
+                    android:textColor="#282828"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dip">
+
+                <TextView
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Name"
+                    android:textColor="#282828"
+                    android:textSize="12sp"
+                    android:layout_marginBottom="4dip" />
+
+                <EditText
+                    android:id="@+id/edtName"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="e.g. Retro Developers"
+                    android:textColor="#282828"
+                    android:textColorHint="#777777"
+                    android:textSize="14sp"
+                    android:singleLine="true"
+                    android:layout_marginBottom="16dip" />
+
+                <TextView
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:text="It is the name of the community, which can be mentioned in posts/comments; there should be no spaces."
+                    android:textColor="#282828"
+                    android:textSize="12sp"
+                    android:layout_marginBottom="4dip" />
+
+                <EditText
+                    android:id="@+id/referenceName"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="e.g RetroDevelopers"
+                    android:textColor="#282828"
+                    android:textColorHint="#777777"
+                    android:textSize="14sp"
+                    android:singleLine="true"
+                    android:layout_marginBottom="16dip" />
+
+                <TextView
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Description"
+                    android:textColor="#282828"
+                    android:textSize="12sp"
+                    android:layout_marginBottom="4dip" />
+
+                <EditText
+                    android:id="@+id/edtDescription"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="What is this community about?"
+                    android:textColor="#282828"
+                    android:textColorHint="#777777"
+                    android:textSize="14sp"
+                    android:lines="4"
+                    android:gravity="top"
+                    android:layout_marginBottom="20dip" />
+
+                <TextView
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Icon URL"
+                    android:textColor="#282828"
+                    android:textSize="12sp"
+                    android:layout_marginBottom="4dip" />
+
+                <EditText
+                    android:id="@+id/edtIconUrl"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="icon url"
+                    android:textColor="#282828"
+                    android:textColorHint="#777777"
+                    android:textSize="14sp"
+                    android:singleLine="true"
+                    android:layout_marginBottom="20dip" />
+
+                <TextView
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Banner URL"
+                    android:textColor="#282828"
+                    android:textSize="12sp"
+                    android:layout_marginBottom="4dip" />
+
+                <EditText
+                    android:id="@+id/edtBannerUrl"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="Banner url"
+                    android:textColor="#282828"
+                    android:textColorHint="#777777"
+                    android:textSize="14sp"
+                    android:singleLine="true"
+                    android:layout_marginBottom="24dip" />
+
+                <Button
+                    android:id="@+id/btnCreateCommunity"
+                    android:layout_width="fill_parent"
+                    android:layout_height="44dip"
+                    android:text="Create Community"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 
