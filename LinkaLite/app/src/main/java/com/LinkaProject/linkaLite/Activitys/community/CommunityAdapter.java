@@ -75,7 +75,9 @@ public class CommunityAdapter extends BaseAdapter {
         if (holder.txtName != null) {
             holder.txtName.setText(item.getName());
         }
-
+        if (item.getIsMember()){
+            holder.btnMember.setVisibility(View.GONE);
+        }
         if (holder.txtDescription != null) {
             holder.txtDescription.setText(item.getDescription());
         }

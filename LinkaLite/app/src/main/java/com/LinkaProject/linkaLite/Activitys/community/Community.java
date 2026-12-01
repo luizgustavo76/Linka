@@ -6,13 +6,14 @@ public class Community {
     private String bannerUrl;
     private String id;
     private String iconUrl;
-
-    public Community(String name, String description, String bannerUrl, String iconUrl, String id) {
+    private boolean isMember;
+    public Community(String name, String description, String bannerUrl, String iconUrl, String id, boolean isMember) {
         this.name = name;
         this.description = description;
         this.bannerUrl = bannerUrl;
         this.iconUrl = iconUrl;
         this.id = id;
+        this.isMember = isMember;
     }
 
     public String getName() { return name; }
@@ -20,4 +21,5 @@ public class Community {
     public String getBannerUrl() { return bannerUrl; }
     public String getIconUrl() { return iconUrl; }
     public String getId() { return id; }
+    public boolean getIsMember() {return isMember;}
 }

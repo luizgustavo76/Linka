@@ -162,9 +162,10 @@ public class CommunityIndex extends BaseActivity {
                         String description = obj.optString("description", "");
                         String bannerUrl = obj.optString("banner_image", "");
                         String iconUrl = obj.optString("icon_image", "");
+                        boolean isMember = obj.optBoolean("is_member");
                         String id = obj.optString("id", "");
 
-                        allCommunities.add(new Community(name, description, bannerUrl, iconUrl, id));
+                        allCommunities.add(new Community(name, description, bannerUrl, iconUrl, id, isMember));
                     }
                     String currentSearch = editSearch != null ? editSearch.getText().toString() : "";
                     filterCommunities(currentSearch);

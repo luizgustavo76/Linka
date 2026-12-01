@@ -305,20 +305,23 @@ def view_communities():
                 ci.banner_image,
                 ci.icon_image,
                 ci.owner,
-                ci.members,
+                COALESCE(ci.members, 0) AS members,
                 ci.created_at,
                 CASE
                     WHEN %s = '' THEN FALSE
-                    ELSE EXISTS (
-                        SELECT 1
-                        FROM members m
-                        WHERE m.community_id = ci.id
-                          AND m.username = %s
+                    ELSE (
+                        ci.owner = %s
+                        OR EXISTS (
+                            SELECT 1
+                            FROM members m
+                            WHERE m.community_id = ci.id
+                              AND m.username = %s
+                        )
                     )
                 END AS is_member
             FROM community_index ci
             ORDER BY ci.id DESC
-        """, (username, username))
+        """, (username, username, username))
         result = cur.fetchall()
 
         json_return = []
