@@ -80,7 +80,70 @@ def create_db():
     cur.close()
     conn.close()
 
+@community_bp.route("/check-reference-name", methods=["POST"])
+def check_reference():
+    data = request.get_json(silent=True) or {}
+    reference_name = (data.get("reference_name") or "").strip()
 
+    if not reference_name:
+        return jsonify({
+            "exists": False,
+            "error": "reference_name is required"
+        }), 400
+
+    conn = None
+    cur = None
+    try:
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute(
+            """
+            SELECT id, name, description, banner_image, icon_image,
+                   reference_name, owner, members, created_at
+            FROM community_index
+            WHERE LOWER(reference_name) = LOWER(%s)
+            """,
+            (reference_name,)
+        )
+        result = cur.fetchone()
+
+        if result:
+            # Se o cursor retornar tupla em vez de dict, descomente a linha abaixo:
+            # cols = ["id", "name", "description", "banner_image", "icon_image", "reference_name", "owner", "members", "created_at"]
+            # result = dict(zip(cols, result))
+
+            created_at = result.get("created_at")
+            json_comm = {
+                "id": result.get("id"),
+                "name": result.get("name"),
+                "description": result.get("description"),
+                "banner_image": result.get("banner_image"),
+                "icon_image": result.get("icon_image"),
+                "reference_name": result.get("reference_name"),
+                "owner": result.get("owner"),
+                "members": result.get("members"),
+                "created_at": created_at.isoformat() if created_at else None,
+            }
+            return jsonify({
+                "exists": True,
+                "community": json_comm
+            }), 200
+
+        return jsonify({
+            "exists": False,
+            "reference_name": reference_name
+        }), 200
+
+    except Exception as e:
+        return jsonify({
+            "exists": False,
+            "error": str(e)
+        }), 500
+    finally:
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()      
 @community_bp.route("/new-message-community", methods=["POST"])
 def new_message():
     data = request.get_json(silent=True) or {}
