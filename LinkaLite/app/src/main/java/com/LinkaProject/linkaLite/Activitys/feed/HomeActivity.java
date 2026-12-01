@@ -76,7 +76,7 @@ import java.util.concurrent.TimeUnit;
 public class HomeActivity extends ActivityGroup {
 
     private static final int REQUEST_NEW_POST = 1001;
-
+    private static final Pattern COMMUNITY_PATTERN = Pattern.compile("l/([a-zA-Z0-9_]+(@[a-zA-Z0-9_.-]+)?)");
     private static final Pattern MENTION_PATTERN = Pattern.compile("@([a-zA-Z0-9_]+(@[a-zA-Z0-9_.-]+)?)");
 
     private static final int MAX_AVATAR_CACHE_ENTRIES = 60;
@@ -155,7 +155,37 @@ public class HomeActivity extends ActivityGroup {
         textView.setText(spannableString);
         textView.setMovementMethod(LinkMovementMethod.getInstance());
     }
+    private void highlightCommunities(final Context context, TextView textView, String text) {
+        SpannableString spannableString = new SpannableString(text);
+        Matcher matcher = COMMUNITY_PATTERN.matcher(text);
 
+        while (matcher.find()) {
+            final String mention = matcher.group();
+            int start = matcher.start();
+            int end = matcher.end();
+
+            ClickableSpan clickableSpan = new ClickableSpan() {
+                @Override
+                public void onClick(View widget) {
+                    Intent intent = new Intent(context, ViewProfile.class);
+                    intent.putExtra("usernameProfile", mention);
+                    context.startActivity(intent);
+                }
+
+                @Override
+                public void updateDrawState(TextPaint ds) {
+                    super.updateDrawState(ds);
+                    ds.setColor(Color.parseColor("#0066CC"));
+                    ds.setUnderlineText(false);
+                }
+            };
+
+            spannableString.setSpan(clickableSpan, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+
+        textView.setText(spannableString);
+        textView.setMovementMethod(LinkMovementMethod.getInstance());
+    }
     public void personalizeTimeline(View view) {
         Intent intent = new Intent(HomeActivity.this, MainEditTimeline.class);
         startActivity(intent);
@@ -2191,6 +2221,7 @@ public class HomeActivity extends ActivityGroup {
                 } else {
                     holder.tvText.setVisibility(View.VISIBLE);
                     highlightMentions(context, holder.tvText, cleanText);
+                    highlightCommunities(context, holder.tvText, cleanText);
                 }
 
                 JSONObject pollObj = post.optJSONObject("poll");
