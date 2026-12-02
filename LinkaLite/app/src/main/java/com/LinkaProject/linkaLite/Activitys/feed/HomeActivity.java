@@ -29,6 +29,7 @@ import android.view.Window;
 import android.widget.AbsListView;
 import android.widget.BaseAdapter;
 import android.widget.Button;
+import com.LinkaProject.linkaLite.Activitys.community.CommunityRedirect;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.RelativeLayout;
@@ -156,19 +157,24 @@ public class HomeActivity extends ActivityGroup {
         textView.setMovementMethod(LinkMovementMethod.getInstance());
     }
     private void highlightCommunities(final Context context, TextView textView, String text) {
+        if (text == null) {
+            textView.setText("");
+            return;
+        }
+
         SpannableString spannableString = new SpannableString(text);
         Matcher matcher = COMMUNITY_PATTERN.matcher(text);
 
         while (matcher.find()) {
-            final String mention = matcher.group();
+            final String communityName = matcher.group(1);
             int start = matcher.start();
             int end = matcher.end();
 
             ClickableSpan clickableSpan = new ClickableSpan() {
                 @Override
                 public void onClick(View widget) {
-                    Intent intent = new Intent(context, ViewProfile.class);
-                    intent.putExtra("usernameProfile", mention);
+                    Intent intent = new Intent(context, CommunityRedirect.class);
+                    intent.putExtra("reference_name", communityName);
                     context.startActivity(intent);
                 }
 

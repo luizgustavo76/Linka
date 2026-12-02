@@ -28,6 +28,9 @@
         <activity android:name=".NewCommunity" android:label="New" />
         <activity android:name=".NewPostCommunity"/>
         <activity android:name=".CommunityFeedActivity"/>
+        <activity
+            android:name=".Activitys.community.CommunityRedirect"
+            android:exported="false" />
         <activity android:name=".CommunityIndex" android:label="community" />
         <activity android:name=".ExternalLogin" android:label="External Login" />
         <activity android:name=".SignupActivity" android:label="Register" />
