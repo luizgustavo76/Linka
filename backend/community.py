@@ -75,11 +75,85 @@ def create_db():
             community_id INTEGER
         )
     """)
+    cur.execute("""CREATE EXTENSION IF NOT EXISTS pg_trgm
+        CREATE EXTENSION IF NOT EXISTS unaccent
 
+        CREATE INDEX IF NOT EXISTS idx_community_name_trgm
+            ON community_index USING gin (name gin_trgm_ops)
+
+        CREATE INDEX IF NOT EXISTS idx_community_ref_trgm
+    ON community_index USING gin (reference_name gin_trgm_ops)""")
     conn.commit()
     cur.close()
     conn.close()
 
+@community_bp.route("search-community", methods=["POST"])
+def search_community():
+    data = request.get_json(silent=True) or {}
+    q = (data.get("query") or data.get("q") or "").strip()
+
+    if not q:
+        return jsonify({"results": []}), 200
+
+    # Termos muito curtos (1-2 chars) geram ruído alto em similaridade de trigrama
+    threshold = 0.15 if len(q) <= 3 else 0.25
+
+    sql = """
+        WITH scored AS (
+            SELECT
+                id,
+                name,
+                description,
+                banner_image,
+                icon_image,
+                reference_name,
+                owner,
+                members,
+                created_at,
+                GREATEST(
+                    similarity(unaccent(lower(COALESCE(name, ''))), unaccent(lower(%s))),
+                    similarity(unaccent(lower(COALESCE(reference_name, ''))), unaccent(lower(%s)))
+                ) AS sim_score,
+                CASE
+                    WHEN unaccent(lower(COALESCE(name, ''))) LIKE unaccent(lower(%s)) || '%%'
+                      OR unaccent(lower(COALESCE(reference_name, ''))) LIKE unaccent(lower(%s)) || '%%'
+                    THEN 1 ELSE 0
+                END AS is_prefix
+            FROM community_index
+        )
+        SELECT
+            id,
+            name,
+            description,
+            banner_image,
+            icon_image,
+            reference_name,
+            owner,
+            members,
+            created_at
+        FROM scored
+        WHERE sim_score >= %s
+           OR is_prefix = 1
+        ORDER BY
+            is_prefix DESC,
+            sim_score DESC,
+            members DESC
+        LIMIT 30
+    """
+
+    params = (q, q, q, q, threshold)
+
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute(sql, params)
+        rows = cur.fetchall()
+        columns = [desc[0] for desc in cur.description]
+        results = [dict(zip(columns, row)) for row in rows]
+        return jsonify({"results": results}), 200
+    finally:
+        cur.close()
+        conn.close()
 @community_bp.route("/check-reference-name", methods=["POST"])
 def check_reference():
     data = request.get_json(silent=True) or {}
