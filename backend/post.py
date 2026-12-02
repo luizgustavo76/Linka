@@ -1631,6 +1631,7 @@ def friends_feed():
             ORDER BY p.id DESC
             {sql_pagination}
         """
+        
         cur.execute(query, query_params)
         posts = cur.fetchall()
 
