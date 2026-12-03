@@ -215,6 +215,8 @@ public class HomeActivity extends ActivityGroup {
     private DrawerLayout drawerLayout;
     private ImageView logo;
     private int feedPageTimeline = 1;
+    private LinearLayout searchContainer;
+    private ImageButton btnTopSearch;
     private boolean isLoading = false;
     private String actualFeed = "Linka";
     private int lastValidSpinnerPos = 0;
@@ -432,7 +434,14 @@ public class HomeActivity extends ActivityGroup {
         btnProfile = (ImageButton) findViewById(R.id.btnProfile);
         btnClose = (Button) findViewById(R.id.btnClose);
         btnLogin = (Button) findViewById(R.id.btnLogin);
-
+        btnTopSearch = (ImageButton) findViewById(R.id.btnTopSearch);
+        searchContainer = (LinearLayout) findViewById(R.id.searchContainer);
+        btnTopSearch.setOnClickListener(new View.OnClickListener(){
+            @Override
+            public void onClick(View v){
+                searchContainer.setVisibility(View.VISIBLE);
+            }
+        });
         if (navHome != null) {
             navHome.setOnClickListener(new View.OnClickListener() {
                 @Override
