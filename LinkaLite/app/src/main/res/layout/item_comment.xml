@@ -44,6 +44,60 @@
             android:layout_marginTop="2dip"
             android:lineSpacingExtra="2dip"
             android:autoLink="web|email" />
+
+        <LinearLayout
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dip"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/txtReply"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:layout_marginRight="12dip"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:text="Reply"
+                android:textColor="#2b95ff" />
+
+            <ImageButton
+                android:id="@+id/btnComments"
+                android:layout_width="22dip"
+                android:layout_height="22dip"
+                android:layout_gravity="center_vertical"
+                android:padding="2dip"
+                android:background="@android:color/transparent"
+                android:scaleType="fitCenter"
+                android:src="@drawable/icon_comments" />
+
+            <TextView
+                android:id="@+id/txtCommentCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:layout_marginLeft="4dip"
+                android:layout_marginRight="16dip"
+                android:textColor="#666057"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:singleLine="true"
+                android:text="0" />
+
+            <ImageButton
+                android:id="@+id/btnReply"
+                android:layout_width="22dip"
+                android:layout_height="22dip"
+                android:layout_gravity="center_vertical"
+                android:padding="2dip"
+                android:background="@android:color/transparent"
+                android:scaleType="fitCenter"
+                android:src="@drawable/reply" />
+
+        </LinearLayout>
+
     </LinearLayout>
 
 </LinearLayout>
