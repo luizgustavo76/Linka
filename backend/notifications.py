@@ -103,7 +103,8 @@ def notifications():
         notifications_list = []
         for row in result:
             notifications_list.append({
-                "notifications": {
+                #removed notifications for now
+                "s": {
                     "id": row["id"],
                     "receiver": row["receiver"],
                     "from_user": row["from_user"],
