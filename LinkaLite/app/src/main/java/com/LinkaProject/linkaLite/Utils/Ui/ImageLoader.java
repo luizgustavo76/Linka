@@ -27,6 +27,7 @@ import java.util.concurrent.Executors;
 public class ImageLoader {
 
     private static final String TAG = "ImageLoader";
+    public static final String B2_WORKER_BASE_URL = "https://b2-linka.luizsgustavo76.workers.dev";
     private static final Handler mainHandler = new Handler(Looper.getMainLooper());
     private static final ExecutorService executor = Executors.newFixedThreadPool(4);
     private static final HashMap<String, SoftReference<Bitmap>> memoryCache = new HashMap<String, SoftReference<Bitmap>>();
@@ -34,6 +35,24 @@ public class ImageLoader {
     private static String cachedBaseUrl = null;
 
     public ImageLoader() {
+    }
+
+    public static String resolveMediaUrl(String rawMedia) {
+        if (rawMedia == null) return "";
+        String value = rawMedia.trim();
+        if (value.length() == 0 || "null".equalsIgnoreCase(value)) return "";
+
+        if (value.startsWith("b2://")) {
+            String path = value.substring("b2://".length()).replaceAll("^/+", "");
+            return B2_WORKER_BASE_URL + "/" + path;
+        }
+
+        if (value.startsWith("http://") || value.startsWith("https://")) {
+            return value;
+        }
+
+        String cleanPath = value.replaceAll("^/+", "");
+        return B2_WORKER_BASE_URL + "/" + cleanPath;
     }
 
     private static synchronized String getBaseUrl(Context appContext) {
@@ -62,7 +81,7 @@ public class ImageLoader {
     private String cleanAndPrepareUrl(String rawUrl, int targetWidth, Integer targetHeight, int quality) {
         if (rawUrl == null || rawUrl.trim().length() == 0) return "";
 
-        String cleanUrl = rawUrl.trim();
+        String cleanUrl = resolveMediaUrl(rawUrl);
 
         while (cleanUrl.contains("wsrv.nl/?url=")) {
             try {
@@ -77,6 +96,12 @@ public class ImageLoader {
             } catch (Exception e) {
                 break;
             }
+        }
+
+        cleanUrl = resolveMediaUrl(cleanUrl);
+
+        if (cleanUrl.contains(B2_WORKER_BASE_URL)) {
+            return cleanUrl;
         }
 
         if (cleanUrl.toLowerCase().contains(".gif")) {
@@ -218,10 +243,11 @@ public class ImageLoader {
             return;
         }
 
-        targetView.setTag(imageUrl);
+        final String resolvedInputUrl = resolveMediaUrl(imageUrl);
+        targetView.setTag(resolvedInputUrl);
 
-        if (memoryCache.containsKey(imageUrl)) {
-            SoftReference<Bitmap> ref = memoryCache.get(imageUrl);
+        if (memoryCache.containsKey(resolvedInputUrl)) {
+            SoftReference<Bitmap> ref = memoryCache.get(resolvedInputUrl);
             if (ref != null) {
                 Bitmap cachedBitmap = ref.get();
                 if (cachedBitmap != null && !cachedBitmap.isRecycled()) {
@@ -237,11 +263,11 @@ public class ImageLoader {
         executor.submit(new Runnable() {
             @Override
             public void run() {
-                if (!imageUrl.equals(targetView.getTag())) return;
+                if (!resolvedInputUrl.equals(targetView.getTag())) return;
 
                 try {
                     int targetWidth = getTargetWidth(appContext);
-                    String fetchUrl = cleanAndPrepareUrl(imageUrl, targetWidth, null, 75);
+                    String fetchUrl = cleanAndPrepareUrl(resolvedInputUrl, targetWidth, null, 75);
 
                     byte[] rawBytes = readFromDiskCache(appContext, fetchUrl);
                     if (rawBytes == null || rawBytes.length == 0) {
@@ -252,9 +278,9 @@ public class ImageLoader {
                     }
 
                     if (rawBytes != null && rawBytes.length > 0) {
-                        if (!imageUrl.equals(targetView.getTag())) return;
+                        if (!resolvedInputUrl.equals(targetView.getTag())) return;
 
-                        if (isGif(imageUrl, rawBytes) && targetView instanceof GifImageView) {
+                        if (isGif(resolvedInputUrl, rawBytes) && targetView instanceof GifImageView) {
                             final GifImageView gifTarget = (GifImageView) targetView;
                             InputStream is = new ByteArrayInputStream(rawBytes);
                             final Movie gifMovie = Movie.decodeStream(is);
@@ -263,7 +289,7 @@ public class ImageLoader {
                                 mainHandler.post(new Runnable() {
                                     @Override
                                     public void run() {
-                                        if (imageUrl.equals(targetView.getTag())) {
+                                        if (resolvedInputUrl.equals(targetView.getTag())) {
                                             gifTarget.setMovie(gifMovie);
                                         }
                                     }
@@ -275,11 +301,11 @@ public class ImageLoader {
                         final Bitmap decodedBitmap = decodeSampledBitmap(rawBytes, targetWidth);
 
                         if (decodedBitmap != null) {
-                            memoryCache.put(imageUrl, new SoftReference<Bitmap>(decodedBitmap));
+                            memoryCache.put(resolvedInputUrl, new SoftReference<Bitmap>(decodedBitmap));
                             mainHandler.post(new Runnable() {
                                 @Override
                                 public void run() {
-                                    if (imageUrl.equals(targetView.getTag())) {
+                                    if (resolvedInputUrl.equals(targetView.getTag())) {
                                         targetView.setImageBitmap(decodedBitmap);
                                     }
                                 }
@@ -362,7 +388,7 @@ public class ImageLoader {
                         if (jsonResponse != null && jsonResponse.trim().length() > 0) {
                             JSONObject responseData = new JSONObject(jsonResponse);
                             if (!responseData.isNull("profile-picture")) {
-                                avatarUrl = responseData.optString("profile-picture", "");
+                                avatarUrl = resolveMediaUrl(responseData.optString("profile-picture", ""));
                                 if (avatarUrl.length() > 0 && !avatarUrl.equals("null")) {
                                     avatarUrlCache.put(username, avatarUrl);
                                 }
