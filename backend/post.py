@@ -239,6 +239,8 @@ def create_db():
                 id SERIAL PRIMARY KEY,
                 text_comment TEXT,
                 post_id INTEGER,
+                level_comment INTEGER,
+                replied_comment TEXT,
                 username TEXT
             )
         """)
@@ -541,7 +543,8 @@ def new_comment():
     if username and username == current_user:
         text_comment = data.get("text_comment") or data.get("text_post")
         post_id = data.get("post_id")
-
+        level_comment = data.get("level_comment")
+        replied_comment = data.get("replied_comment")
         if not text_comment or not post_id:
             return jsonify({"status": "the informations is empty"}), 400
 
@@ -549,8 +552,8 @@ def new_comment():
         cur = conn.cursor()
         try:
             cur.execute(
-                "INSERT INTO comments (text_comment, username, post_id) VALUES (%s, %s, %s)", 
-                (text_comment, username, post_id)
+                "INSERT INTO comments (text_comment, username, post_id, level_comment, replied_comment) VALUES (%s, %s, %s, %s,%s)", 
+                (text_comment, username, post_id, level_comment, replied_comment)
             )
             cur.execute("SELECT username FROM posts WHERE id = %s", (post_id,))
             op = cur.fetchone()
@@ -646,7 +649,7 @@ def view_comments():
     conn = get_db()
     cur = conn.cursor()
     try:
-        cur.execute("SELECT id, username, text_comment, post_id FROM comments WHERE post_id = %s", (post_id,))      
+        cur.execute("SELECT id, username, text_comment, post_id, level_comment, replied_comment FROM comments WHERE post_id = %s", (post_id,))      
         rows = cur.fetchall()
 
         comments = []
@@ -655,6 +658,8 @@ def view_comments():
                 "username": row["username"],
                 "text_comment": row["text_comment"],
                 "post_id": row["post_id"],
+                "replied_comment":row["replied_comment"],
+                "level_comment":row["level_comment"],
                 "comment_id": row["id"]
             })
         return jsonify({"comments": comments}), 200
