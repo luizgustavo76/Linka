@@ -676,7 +676,15 @@ def view_comments():
     conn = get_db()
     cur = conn.cursor()
     try:
-        cur.execute("SELECT id, username, text_comment, post_id, level_comment, replied_comment FROM comments WHERE post_id = %s", (post_id,))      
+        cur.execute(
+            """
+            SELECT id, username, text_comment, post_id, level_comment, replied_comment, image, width, height
+            FROM comments
+            WHERE post_id = %s
+            ORDER BY id ASC
+            """,
+            (post_id,)
+        )
         rows = cur.fetchall()
 
         comments = []
@@ -685,18 +693,17 @@ def view_comments():
                 "username": row["username"],
                 "text_comment": row["text_comment"],
                 "post_id": row["post_id"],
-                "replied_comment":row["replied_comment"],
-                "level_comment":row["level_comment"],
+                "replied_comment": row["replied_comment"],
+                "level_comment": row["level_comment"],
                 "comment_id": row["id"],
-                "image":row["image"],
-                "width":row["width"],
-                "height":row["height"]
+                "image": row["image"] or "",
+                "width": row["width"] or "",
+                "height": row["height"] or ""
             })
         return jsonify({"comments": comments}), 200
     finally:
         cur.close()
         conn.close()
-
 
 def get_internal_feed_posts():
     conn = get_db()
