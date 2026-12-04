@@ -23,6 +23,59 @@
         android:divider="#EEEEEE"
         android:dividerHeight="1dip" />
     <LinearLayout
+        android:id="@+id/layoutReply"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:visibility="gone"
+        android:padding="6dip"
+        android:background="#F5F5F5">
+        <ImageView
+            android:id="@+id/imgCommentAvatar"
+            android:layout_width="32dip"
+            android:layout_height="32dip"
+            android:layout_marginRight="10dip"
+            android:background="#b2b2b2"
+            android:layout_marginTop="2dip"
+            android:scaleType="centerCrop"
+            android:src="@drawable/account" />
+        <LinearLayout
+            android:layout_width="0dip"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/commentUsername"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:textColor="#111111"
+                android:singleLine="true"
+                android:ellipsize="end" />
+
+            <TextView
+                android:id="@+id/textComment"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:textSize="14sp"
+                android:textColor="#222222"
+                android:layout_marginTop="2dip"
+                android:lineSpacingExtra="2dip"
+                android:autoLink="web|email" />
+        </LinearLayout>
+        <ImageButton
+                android:id="@+id/btnCloseSearch"
+                android:layout_width="24dip"
+                android:layout_height="24dip"
+                android:layout_marginLeft="6dip"
+                android:layout_gravity="center_vertical"
+                android:background="@android:color/transparent"
+                android:scaleType="fitCenter"
+                android:src="@android:drawable/ic_menu_close_clear_cancel" />
+    </LinearLayout>
+    <LinearLayout
         android:id="@+id/layoutComment"
         android:layout_width="fill_parent"
         android:layout_height="wrap_content"

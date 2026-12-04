@@ -5,6 +5,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 import java.util.List;
@@ -13,25 +14,36 @@ public class CommentAdapter extends ArrayAdapter<Comment> {
     private static final int TYPE_EMPTY = 0;
     private static final int TYPE_COMMENT = 1;
 
+    public interface OnCommentActionListener {
+        void onReplyClick(Comment comment, int position);
+        void onCommentsClick(Comment comment, int position);
+    }
+
     private Context context;
     private List<Comment> comments;
     private boolean isExternal;
     private String externalUrl;
     private ImageLoader imageLoader;
+    private OnCommentActionListener listener;
 
-    public CommentAdapter(Context context, List<Comment> comments, boolean isExternal, String externalUrl) {
+    public CommentAdapter(Context context, List<Comment> comments, boolean isExternal, String externalUrl, OnCommentActionListener listener) {
         super(context, R.layout.item_comment, comments);
         this.context = context;
         this.comments = comments;
         this.isExternal = isExternal;
         this.externalUrl = externalUrl;
         this.imageLoader = new ImageLoader();
+        this.listener = listener;
     }
 
     static class ViewHolder {
         ImageView imgAvatar;
         TextView tvUsername;
         TextView tvText;
+        TextView txtReply;
+        ImageButton btnComments;
+        ImageButton btnReply;
+        TextView txtCommentCount;
     }
 
     @Override
@@ -55,7 +67,7 @@ public class CommentAdapter extends ArrayAdapter<Comment> {
     }
 
     @Override
-    public View getView(int position, View convertView, ViewGroup parent) {
+    public View getView(final int position, View convertView, ViewGroup parent) {
         if (getItemViewType(position) == TYPE_EMPTY) {
             if (convertView == null) {
                 convertView = LayoutInflater.from(context).inflate(R.layout.no_comments, parent, false);
@@ -73,21 +85,25 @@ public class CommentAdapter extends ArrayAdapter<Comment> {
             holder.imgAvatar = (ImageView) convertView.findViewById(R.id.imgCommentAvatar);
             holder.tvUsername = (TextView) convertView.findViewById(R.id.commentUsername);
             holder.tvText = (TextView) convertView.findViewById(R.id.textComment);
-
+            holder.txtReply = (TextView) convertView.findViewById(R.id.txtReply);
+            holder.btnComments = (ImageButton) convertView.findViewById(R.id.btnComments);
+            holder.btnReply = (ImageButton) convertView.findViewById(R.id.btnReply);
+            holder.txtCommentCount = (TextView) convertView.findViewById(R.id.txtCommentCount);
             convertView.setTag(holder);
         } else {
             holder = (ViewHolder) convertView.getTag();
         }
 
-        Comment comment = comments.get(position);
+        final Comment comment = comments.get(position);
 
         String user = comment.getUsername();
+        String formattedUser;
         if (user != null && user.startsWith("@")) {
-            holder.tvUsername.setText(user);
+            formattedUser = user;
         } else {
-            holder.tvUsername.setText("@" + (user != null ? user : "Anonimo"));
+            formattedUser = "@" + (user != null ? user : "Anonimo");
         }
-
+        holder.tvUsername.setText(formattedUser);
         holder.tvText.setText(comment.getTextComment());
 
         if (!isExternal) {
@@ -95,6 +111,33 @@ public class CommentAdapter extends ArrayAdapter<Comment> {
         } else {
             String avatarUrl = externalUrl + "/profile-picture?username=" + comment.getUsername();
             imageLoader.LoadImageUrl(avatarUrl, holder.imgAvatar);
+        }
+
+        View.OnClickListener replyListener = new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (listener != null) {
+                    listener.onReplyClick(comment, position);
+                }
+            }
+        };
+
+        if (holder.txtReply != null) {
+            holder.txtReply.setOnClickListener(replyListener);
+        }
+        if (holder.btnReply != null) {
+            holder.btnReply.setOnClickListener(replyListener);
+        }
+
+        if (holder.btnComments != null) {
+            holder.btnComments.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (listener != null) {
+                        listener.onCommentsClick(comment, position);
+                    }
+                }
+            });
         }
 
         return convertView;

@@ -1,10 +1,10 @@
 package com.LinkaProject.linkaLite;
-import android.view.View;
-import android.view.ViewGroup;
+
 import android.content.Intent;
 import android.os.AsyncTask;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
@@ -41,13 +41,24 @@ public class comments_activity extends BaseActivity {
     private TextView txtCommunity;
     private TextView postDate;
     private TextView postText;
+    private TextView txtReply;
     private TextView txtCommentCount;
+    private ImageButton itemComments;
+    private TextView itemCommentCount;
+    private LinearLayout layoutReply;
+    private ImageButton btnCloseReply;
     private ImageView imgPost;
     private View containerMedia;
+    private ImageView imgCommentAvatar;
+    private TextView commentUsername;
+    private TextView textComment;
+    private ImageLoader imageLoader;
+    private int replyToCommentId = -1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        imageLoader = new ImageLoader();
 
         Intent intent = getIntent();
         if (intent != null) {
@@ -84,6 +95,20 @@ public class comments_activity extends BaseActivity {
         layoutComment = (LinearLayout) findViewById(R.id.layoutComment);
         layoutGuest = (LinearLayout) findViewById(R.id.layoutGuest);
         btnSend = (Button) findViewById(R.id.btnSend);
+        imgCommentAvatar = (ImageView) findViewById(R.id.imgCommentAvatar);
+        commentUsername = (TextView) findViewById(R.id.commentUsername);
+        textComment = (TextView) findViewById(R.id.textComment);
+        layoutReply = (LinearLayout) findViewById(R.id.layoutReply);
+        btnCloseReply = (ImageButton) findViewById(R.id.btnCloseSearch);
+
+        if (btnCloseReply != null) {
+            btnCloseReply.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    clearReplyBox();
+                }
+            });
+        }
 
         View fixedHeader = findViewById(R.id.postHeader);
         if (fixedHeader != null && lvComments != null) {
@@ -111,7 +136,7 @@ public class comments_activity extends BaseActivity {
         btnSend.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                String textComment = commentEdt.getText().toString().trim();
+                String textCommentStr = commentEdt.getText().toString().trim();
 
                 if (username == null || username.trim().length() == 0) {
                     Toast.makeText(comments_activity.this, "Erro: user not registered!", Toast.LENGTH_SHORT).show();
@@ -127,7 +152,7 @@ public class comments_activity extends BaseActivity {
                     return;
                 }
 
-                if (textComment.length() == 0) {
+                if (textCommentStr.length() == 0) {
                     Toast.makeText(comments_activity.this, "Escreva um comentário!", Toast.LENGTH_SHORT).show();
                     return;
                 }
@@ -135,7 +160,10 @@ public class comments_activity extends BaseActivity {
                 try {
                     JSONObject commentJson = new JSONObject();
                     commentJson.put("username", username);
-                    commentJson.put("text_comment", textComment);
+                    commentJson.put("text_comment", textCommentStr);
+                    if (replyToCommentId != -1) {
+                        commentJson.put("parent_id", replyToCommentId);
+                    }
 
                     if (isExternal) {
                         commentJson.put("post_id", uniqueId);
@@ -160,6 +188,54 @@ public class comments_activity extends BaseActivity {
             new FetchCommentsTask().execute(uniqueId);
         } else if (postId != null && postId.trim().length() > 0) {
             new FetchCommentsTask().execute(postId);
+        }
+    }
+
+    private void showReplyBox(Comment comment) {
+        if (comment == null) return;
+        replyToCommentId = comment.getCommentId();
+
+        String rawUser = comment.getUsername();
+        String formattedUser = (rawUser != null && rawUser.startsWith("@"))
+                ? rawUser
+                : "@" + (rawUser != null ? rawUser : "Anonimo");
+
+        if (commentUsername != null) {
+            commentUsername.setText(formattedUser);
+        }
+        if (textComment != null) {
+            textComment.setText(comment.getTextComment());
+        }
+        if (imgCommentAvatar != null && imageLoader != null) {
+            imgCommentAvatar.setImageResource(R.drawable.account);
+            if (!isExternal) {
+                imageLoader.viewProfilePicture(comments_activity.this, rawUser, imgCommentAvatar);
+            } else {
+                String avatarUrl = externalUrl + "/profile-picture?username=" + rawUser;
+                imageLoader.LoadImageUrl(avatarUrl, imgCommentAvatar);
+            }
+        }
+        if (layoutReply != null) {
+            layoutReply.setVisibility(View.VISIBLE);
+        }
+        if (commentEdt != null) {
+            commentEdt.requestFocus();
+        }
+    }
+
+    private void clearReplyBox() {
+        replyToCommentId = -1;
+        if (layoutReply != null) {
+            layoutReply.setVisibility(View.GONE);
+        }
+        if (commentUsername != null) {
+            commentUsername.setText("");
+        }
+        if (textComment != null) {
+            textComment.setText("");
+        }
+        if (imgCommentAvatar != null) {
+            imgCommentAvatar.setImageResource(R.drawable.account);
         }
     }
 
@@ -202,12 +278,10 @@ public class comments_activity extends BaseActivity {
                     containerMedia.setVisibility(View.VISIBLE);
                 }
                 imgPost.setVisibility(View.VISIBLE);
-                ImageLoader imageLoader = new ImageLoader();
                 imageLoader.LoadImageUrl(urlImage, imgPost);
             }
             if (avatarUrl == null) avatarUrl = "";
             if (!avatarUrl.equals("")) {
-                ImageLoader imageLoader = new ImageLoader();
                 imageLoader.LoadImageUrl(avatarUrl, postAvatar);
             }
             if (postUsername != null) {
@@ -268,6 +342,7 @@ public class comments_activity extends BaseActivity {
         protected void onPostExecute(String response) {
             if (response != null && (response.contains("sucess") || response.contains("success"))) {
                 commentEdt.setText("");
+                clearReplyBox();
                 Toast.makeText(comments_activity.this, "Commented with sucess!", Toast.LENGTH_SHORT).show();
 
                 String target = isExternal ? uniqueId : postId;
@@ -303,7 +378,7 @@ public class comments_activity extends BaseActivity {
 
                     String rawCommentId = commentObj.optString("comment_id", String.valueOf(i));
                     String commentUsername = commentObj.optString("username", "Anonimo");
-                    String textComment = commentObj.optString("text_comment", "");
+                    String textCommentStr = commentObj.optString("text_comment", "");
 
                     int commentId = i;
                     int pId = 0;
@@ -313,13 +388,13 @@ public class comments_activity extends BaseActivity {
                         commentId = i;
                     }
 
-                    if (textComment == null || textComment.trim().length() == 0) {
-                        textComment = "[No content]";
-                    } else if (textComment.contains("<") && textComment.contains(">")) {
-                        textComment = android.text.Html.fromHtml(textComment).toString().trim();
+                    if (textCommentStr == null || textCommentStr.trim().length() == 0) {
+                        textCommentStr = "[No content]";
+                    } else if (textCommentStr.contains("<") && textCommentStr.contains(">")) {
+                        textCommentStr = android.text.Html.fromHtml(textCommentStr).toString().trim();
                     }
 
-                    Comment comment = new Comment(commentId, pId, commentUsername, textComment);
+                    Comment comment = new Comment(commentId, pId, commentUsername, textCommentStr);
                     commentsList.add(comment);
                 }
             }
@@ -341,7 +416,22 @@ public class comments_activity extends BaseActivity {
             comments_activity.this,
             comments,
             isExternal,
-            externalUrl
+            externalUrl,
+            new CommentAdapter.OnCommentActionListener() {
+                @Override
+                public void onReplyClick(Comment comment, int position) {
+                    showReplyBox(comment);
+                }
+
+                @Override
+                public void onCommentsClick(Comment comment, int position) {
+                    Toast.makeText(
+                        comments_activity.this,
+                        "Ver respostas do comentario #" + comment.getCommentId() + " (@" + comment.getUsername() + "): " + comment.getTextComment(),
+                        Toast.LENGTH_SHORT
+                    ).show();
+                }
+            }
         );
 
         if (lvComments != null) {
