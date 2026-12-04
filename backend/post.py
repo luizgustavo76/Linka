@@ -543,8 +543,20 @@ def new_comment():
     if username and username == current_user:
         text_comment = data.get("text_comment") or data.get("text_post")
         post_id = data.get("post_id")
-        level_comment = data.get("level_comment")
         replied_comment = data.get("replied_comment")
+        level_comment = data.get("level_comment")
+
+        if replied_comment is not None and str(replied_comment).strip() != "":
+            try:
+                replied_comment = int(replied_comment)
+                level_comment = 1 if level_comment is None else int(level_comment)
+            except (ValueError, TypeError):
+                replied_comment = None
+                level_comment = 0
+        else:
+            replied_comment = None
+            level_comment = 0 if level_comment is None else int(level_comment)
+
         if not text_comment or not post_id:
             return jsonify({"status": "the informations is empty"}), 400
 
@@ -552,7 +564,7 @@ def new_comment():
         cur = conn.cursor()
         try:
             cur.execute(
-                "INSERT INTO comments (text_comment, username, post_id, level_comment, replied_comment) VALUES (%s, %s, %s, %s,%s)", 
+                "INSERT INTO comments (text_comment, username, post_id, level_comment, replied_comment) VALUES (%s, %s, %s, %s, %s)",
                 (text_comment, username, post_id, level_comment, replied_comment)
             )
             cur.execute("SELECT username FROM posts WHERE id = %s", (post_id,))
@@ -560,7 +572,7 @@ def new_comment():
             conn.commit()
 
             linkosModule.add_linkos(username, 2)
-            post_owner = op["username"] if op else None        
+            post_owner = op["username"] if op else None
             date = datetime.now()
             if post_owner:
                 notificationsModule.CreateNotification(username, post_owner, date, "comment", text_comment)
@@ -580,7 +592,6 @@ def new_comment():
             conn.close()
     else:
         return jsonify({"status": "forbidden"}), 403
-
 
 @post_bp.route("/edit-post", methods=["POST"])
 def edit_post():

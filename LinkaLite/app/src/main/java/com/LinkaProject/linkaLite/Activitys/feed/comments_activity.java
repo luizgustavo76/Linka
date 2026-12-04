@@ -19,7 +19,9 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class comments_activity extends BaseActivity {
 
@@ -161,8 +163,12 @@ public class comments_activity extends BaseActivity {
                     JSONObject commentJson = new JSONObject();
                     commentJson.put("username", username);
                     commentJson.put("text_comment", textCommentStr);
+
                     if (replyToCommentId != -1) {
-                        commentJson.put("parent_id", replyToCommentId);
+                        commentJson.put("replied_comment", replyToCommentId);
+                        commentJson.put("level_comment", 1);
+                    } else {
+                        commentJson.put("level_comment", 0);
                     }
 
                     if (isExternal) {
@@ -353,11 +359,25 @@ public class comments_activity extends BaseActivity {
         }
     }
 
-    public List<Comment> parseCommentsResponse(String jsonResponse) {
-        List<Comment> commentsList = new ArrayList<Comment>();
+    private static class ParsedCommentItem {
+        final Comment comment;
+        final int level;
+        final int repliedTo;
+
+        ParsedCommentItem(Comment comment, int level, int repliedTo) {
+            this.comment = comment;
+            this.level = level;
+            this.repliedTo = repliedTo;
+        }
+    }
+
+    private List<ParsedCommentItem> parseAllComments(String jsonResponse) {
+        List<ParsedCommentItem> allItems = new ArrayList<ParsedCommentItem>();
+        Map<Integer, Integer> replyCountMap = new HashMap<Integer, Integer>();
+
         try {
             if (jsonResponse == null || jsonResponse.trim().length() == 0) {
-                return commentsList;
+                return allItems;
             }
 
             String trimmed = jsonResponse.trim();
@@ -379,6 +399,8 @@ public class comments_activity extends BaseActivity {
                     String rawCommentId = commentObj.optString("comment_id", String.valueOf(i));
                     String commentUsername = commentObj.optString("username", "Anonimo");
                     String textCommentStr = commentObj.optString("text_comment", "");
+                    int level = commentObj.optInt("level_comment", 0);
+                    int repliedTo = commentObj.optInt("replied_comment", -1);
 
                     int commentId = i;
                     int pId = 0;
@@ -395,26 +417,58 @@ public class comments_activity extends BaseActivity {
                     }
 
                     Comment comment = new Comment(commentId, pId, commentUsername, textCommentStr);
-                    commentsList.add(comment);
+                    allItems.add(new ParsedCommentItem(comment, level, repliedTo));
+
+                    if (repliedTo > 0 || (level > 0 && repliedTo != -1)) {
+                        Integer currentCount = replyCountMap.get(repliedTo);
+                        replyCountMap.put(repliedTo, (currentCount == null ? 0 : currentCount) + 1);
+                    }
+                }
+
+                for (int i = 0; i < allItems.size(); i++) {
+                    ParsedCommentItem item = allItems.get(i);
+                    Integer count = replyCountMap.get(item.comment.getCommentId());
+                    item.comment.setReplyCount(count != null ? count : 0);
                 }
             }
         } catch (JSONException e) {
             e.printStackTrace();
         }
 
-        return commentsList;
+        return allItems;
+    }
+
+    public List<Comment> parseCommentsResponse(String jsonResponse) {
+        List<ParsedCommentItem> allItems = parseAllComments(jsonResponse);
+        List<Comment> rootComments = new ArrayList<Comment>();
+
+        for (int i = 0; i < allItems.size(); i++) {
+            ParsedCommentItem item = allItems.get(i);
+            if (item.level <= 0) {
+                rootComments.add(item.comment);
+            }
+        }
+        return rootComments;
     }
 
     public void popularLista(String jsonResult) {
-        List<Comment> comments = parseCommentsResponse(jsonResult);
+        List<ParsedCommentItem> allItems = parseAllComments(jsonResult);
+        List<Comment> rootComments = new ArrayList<Comment>();
+
+        for (int i = 0; i < allItems.size(); i++) {
+            ParsedCommentItem item = allItems.get(i);
+            if (item.level <= 0) {
+                rootComments.add(item.comment);
+            }
+        }
 
         if (txtCommentCount != null) {
-            txtCommentCount.setText(String.valueOf(comments.size()));
+            txtCommentCount.setText(String.valueOf(allItems.size()));
         }
 
         CommentAdapter adapter = new CommentAdapter(
             comments_activity.this,
-            comments,
+            rootComments,
             isExternal,
             externalUrl,
             new CommentAdapter.OnCommentActionListener() {
@@ -427,7 +481,7 @@ public class comments_activity extends BaseActivity {
                 public void onCommentsClick(Comment comment, int position) {
                     Toast.makeText(
                         comments_activity.this,
-                        "Ver respostas do comentario #" + comment.getCommentId() + " (@" + comment.getUsername() + "): " + comment.getTextComment(),
+                        "Respostas (" + comment.getReplyCount() + ") do comentario #" + comment.getCommentId() + " (@" + comment.getUsername() + ")",
                         Toast.LENGTH_SHORT
                     ).show();
                 }

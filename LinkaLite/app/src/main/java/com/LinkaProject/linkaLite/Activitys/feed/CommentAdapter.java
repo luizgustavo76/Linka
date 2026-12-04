@@ -106,6 +106,10 @@ public class CommentAdapter extends ArrayAdapter<Comment> {
         holder.tvUsername.setText(formattedUser);
         holder.tvText.setText(comment.getTextComment());
 
+        if (holder.txtCommentCount != null) {
+            holder.txtCommentCount.setText(String.valueOf(comment.getReplyCount()));
+        }
+
         if (!isExternal) {
             imageLoader.viewProfilePicture(context, comment.getUsername(), holder.imgAvatar);
         } else {
