@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.AsyncTask;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -27,6 +28,8 @@ import java.util.List;
 import java.util.Map;
 
 public class comments_activity extends BaseActivity {
+
+    private static final String TAG = "LinkaComments";
 
     private ListView lvComments;
     private String postId = "";
@@ -67,6 +70,7 @@ public class comments_activity extends BaseActivity {
     private String uploadedProfileUrl = "";
 
     private void pickProfileImage() {
+        Log.d(TAG, "pickProfileImage: abrindo seletor de imagem");
         Intent intent = new Intent(Intent.ACTION_PICK, android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
         intent.setType("image/*");
         startActivityForResult(Intent.createChooser(intent, "Escolher imagem"), REQUEST_PICK_PROFILE_IMAGE);
@@ -75,9 +79,11 @@ public class comments_activity extends BaseActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        Log.d(TAG, "onActivityResult: requestCode=" + requestCode + ", resultCode=" + resultCode + ", hasData=" + (data != null));
 
         if (requestCode == REQUEST_PICK_PROFILE_IMAGE && resultCode == RESULT_OK && data != null) {
             selectedProfileUri = data.getData();
+            Log.d(TAG, "onActivityResult: selectedProfileUri=" + selectedProfileUri);
             if (selectedProfileUri != null) {
                 String targetBase = (isExternal && externalUrl != null && externalUrl.trim().length() > 0)
                         ? externalUrl.trim()
@@ -87,6 +93,7 @@ public class comments_activity extends BaseActivity {
                 }
 
                 String uploadEndpoint = targetBase + "/upload-image";
+                Log.d(TAG, "onActivityResult: fazendo upload para " + uploadEndpoint);
                 UploadTask.uploadProfilePictureAndGetUrl(
                         this,
                         selectedProfileUri,
@@ -97,6 +104,7 @@ public class comments_activity extends BaseActivity {
                             @Override
                             public void onSuccess(String imageUrl, String rawResponse) {
                                 uploadedProfileUrl = imageUrl != null ? imageUrl.trim() : "";
+                                Log.d(TAG, "upload onSuccess: imageUrl=" + uploadedProfileUrl + ", rawResponse=" + rawResponse);
                                 if (!uploadedProfileUrl.isEmpty()) {
                                     Toast.makeText(getApplicationContext(), "Imagem anexada ao comentário", Toast.LENGTH_SHORT).show();
                                 }
@@ -104,6 +112,7 @@ public class comments_activity extends BaseActivity {
 
                             @Override
                             public void onError(String errorMessage) {
+                                Log.e(TAG, "upload onError: " + errorMessage);
                                 Toast.makeText(getApplicationContext(), errorMessage, Toast.LENGTH_LONG).show();
                             }
                         }
@@ -143,8 +152,11 @@ public class comments_activity extends BaseActivity {
             tokenSession = fastLogin.optString("token_session", "");
             baseUrl = server.optString("url", "");
         } catch (JSONException e) {
-            e.printStackTrace();
+            Log.e(TAG, "onCreate: erro ao ler config.cfg", e);
         }
+
+        Log.d(TAG, "onCreate: postId=" + postId + ", isExternal=" + isExternal + ", uniqueId=" + uniqueId
+                + ", baseUrl=" + baseUrl + ", externalUrl=" + externalUrl + ", username=" + username);
 
         setContentView(R.layout.comments_activity);
 
@@ -195,6 +207,7 @@ public class comments_activity extends BaseActivity {
         setupPostHeader(intent);
 
         boolean isGuest = intent != null && intent.getBooleanExtra("isGuest", false);
+        Log.d(TAG, "onCreate: isGuest=" + isGuest);
 
         if (isGuest && layoutComment != null && layoutGuest != null) {
             layoutComment.setVisibility(View.GONE);
@@ -205,22 +218,27 @@ public class comments_activity extends BaseActivity {
             @Override
             public void onClick(View v) {
                 String textCommentStr = commentEdt.getText().toString().trim();
+                Log.d(TAG, "btnSend: clicado | textLen=" + textCommentStr.length() + ", replyToCommentId=" + replyToCommentId);
 
                 if (username == null || username.trim().length() == 0) {
+                    Log.w(TAG, "btnSend: bloqueado - username vazio");
                     Toast.makeText(comments_activity.this, "Erro: user not registered!", Toast.LENGTH_SHORT).show();
                     return;
                 }
 
                 if (!isExternal && (postId == null || postId.trim().length() == 0)) {
+                    Log.w(TAG, "btnSend: bloqueado - postId inválido");
                     Toast.makeText(comments_activity.this, "Erro: ID do Post inválido!", Toast.LENGTH_SHORT).show();
                     return;
                 }
                 if (isExternal && (uniqueId == null || uniqueId.trim().length() == 0)) {
+                    Log.w(TAG, "btnSend: bloqueado - uniqueId inválido");
                     Toast.makeText(comments_activity.this, "Erro: UniqueID federado inválido!", Toast.LENGTH_SHORT).show();
                     return;
                 }
 
                 if (textCommentStr.length() == 0) {
+                    Log.w(TAG, "btnSend: bloqueado - comentário vazio");
                     Toast.makeText(comments_activity.this, "Escreva um comentário!", Toast.LENGTH_SHORT).show();
                     return;
                 }
@@ -246,21 +264,28 @@ public class comments_activity extends BaseActivity {
                         try {
                             commentJson.put("post_id", Integer.parseInt(postId));
                         } catch (NumberFormatException e) {
+                            Log.w(TAG, "btnSend: postId não é int (" + postId + "), enviando como string");
                             commentJson.put("post_id", postId);
                         }
                     }
 
+                    Log.d(TAG, "btnSend: payload=" + commentJson.toString());
                     new SendCommentTask().execute(commentJson.toString());
                 } catch (JSONException e) {
+                    Log.e(TAG, "btnSend: erro ao criar JSON", e);
                     Toast.makeText(comments_activity.this, "Erro ao criar JSON", Toast.LENGTH_SHORT).show();
                 }
             }
         });
 
         if (isExternal && uniqueId.length() > 0) {
+            Log.d(TAG, "onCreate: disparando FetchCommentsTask (externo) com uniqueId=" + uniqueId);
             new FetchCommentsTask().execute(uniqueId);
         } else if (postId != null && postId.trim().length() > 0) {
+            Log.d(TAG, "onCreate: disparando FetchCommentsTask (local) com postId=" + postId);
             new FetchCommentsTask().execute(postId);
+        } else {
+            Log.w(TAG, "onCreate: nenhum postId ou uniqueId válido para buscar comentários");
         }
     }
 
@@ -268,6 +293,8 @@ public class comments_activity extends BaseActivity {
         if (parentComment == null) return;
 
         List<Comment> children = repliesByParentId.get(parentComment.getCommentId());
+        Log.d(TAG, "showRepliesDialog: parentId=" + parentComment.getCommentId()
+                + ", childrenCount=" + (children != null ? children.size() : 0));
         if (children == null || children.isEmpty()) {
             Toast.makeText(comments_activity.this, "Sem respostas ainda", Toast.LENGTH_SHORT).show();
             return;
@@ -307,6 +334,7 @@ public class comments_activity extends BaseActivity {
     private void showReplyBox(Comment comment) {
         if (comment == null) return;
         replyToCommentId = comment.getCommentId();
+        Log.d(TAG, "showReplyBox: respondendo ao commentId=" + replyToCommentId + " (@" + comment.getUsername() + ")");
 
         String rawUser = comment.getUsername();
         String formattedUser = (rawUser != null && rawUser.startsWith("@"))
@@ -337,6 +365,7 @@ public class comments_activity extends BaseActivity {
     }
 
     private void clearReplyBox() {
+        Log.d(TAG, "clearReplyBox: limpando resposta ativa (era " + replyToCommentId + ")");
         replyToCommentId = -1;
         if (layoutReply != null) {
             layoutReply.setVisibility(View.GONE);
@@ -353,7 +382,10 @@ public class comments_activity extends BaseActivity {
     }
 
     private void setupPostHeader(Intent intent) {
-        if (postHeader == null) return;
+        if (postHeader == null) {
+            Log.w(TAG, "setupPostHeader: postHeader é null");
+            return;
+        }
 
         postUsername = (TextView) postHeader.findViewById(R.id.postUsername);
         txtCommunity = (TextView) postHeader.findViewById(R.id.txtCommunity);
@@ -444,15 +476,20 @@ public class comments_activity extends BaseActivity {
 
                 String endpoint = "/comments";
                 String fullUrl = targetUrl + endpoint;
+                Log.d(TAG, "SendCommentTask: POST " + fullUrl);
 
-                return request.requestHTTP(fullUrl, "post", commentJson, comments_activity.this);
+                String res = request.requestHTTP(fullUrl, "post", commentJson, comments_activity.this);
+                Log.d(TAG, "SendCommentTask: resposta=" + res);
+                return res;
             } catch (Exception e) {
+                Log.e(TAG, "SendCommentTask: erro ao enviar comentário", e);
                 return null;
             }
         }
 
         @Override
         protected void onPostExecute(String response) {
+            Log.d(TAG, "SendCommentTask onPostExecute: response=" + response);
             if (response != null && (response.contains("sucess") || response.contains("success"))) {
                 commentEdt.setText("");
                 uploadedProfileUrl = "";
@@ -460,8 +497,10 @@ public class comments_activity extends BaseActivity {
                 Toast.makeText(comments_activity.this, "Commented with sucess!", Toast.LENGTH_SHORT).show();
 
                 String target = isExternal ? uniqueId : postId;
+                Log.d(TAG, "SendCommentTask: recarregando comentários para target=" + target);
                 new FetchCommentsTask().execute(target);
             } else {
+                Log.e(TAG, "SendCommentTask: falha no envio. Resposta inesperada ou nula: " + response);
                 Toast.makeText(comments_activity.this, "Erro in comment send", Toast.LENGTH_LONG).show();
             }
         }
@@ -494,6 +533,7 @@ public class comments_activity extends BaseActivity {
         try {
             return Integer.parseInt(s);
         } catch (NumberFormatException e) {
+            Log.w(TAG, "parseIntSafe: chave '" + key + "' não é int: '" + s + "'");
             return fallback;
         }
     }
@@ -504,22 +544,30 @@ public class comments_activity extends BaseActivity {
 
         try {
             if (jsonResponse == null || jsonResponse.trim().length() == 0) {
+                Log.w(TAG, "parseAllComments: jsonResponse vazio ou nulo");
                 return allItems;
             }
 
             String trimmed = jsonResponse.trim();
+            Log.d(TAG, "parseAllComments: tamanho=" + trimmed.length() + ", preview="
+                    + trimmed.substring(0, Math.min(trimmed.length(), 300)));
             JSONArray commentsArray = null;
 
             if (trimmed.startsWith("{")) {
                 JSONObject rootObject = new JSONObject(trimmed);
                 if (rootObject.has("comments")) {
                     commentsArray = rootObject.getJSONArray("comments");
+                } else {
+                    Log.w(TAG, "parseAllComments: JSON objeto sem chave 'comments': " + trimmed);
                 }
             } else if (trimmed.startsWith("[")) {
                 commentsArray = new JSONArray(trimmed);
+            } else {
+                Log.w(TAG, "parseAllComments: resposta não é JSON ({ ou [): " + trimmed);
             }
 
             if (commentsArray != null) {
+                Log.d(TAG, "parseAllComments: commentsArray.length()=" + commentsArray.length());
                 for (int i = 0; i < commentsArray.length(); i++) {
                     JSONObject commentObj = commentsArray.getJSONObject(i);
 
@@ -561,9 +609,10 @@ public class comments_activity extends BaseActivity {
                 }
             }
         } catch (JSONException e) {
-            e.printStackTrace();
+            Log.e(TAG, "parseAllComments: JSONException ao parsear comentários", e);
         }
 
+        Log.d(TAG, "parseAllComments: totalParsed=" + allItems.size() + ", parentGroups=" + repliesByParentId.size());
         return allItems;
     }
 
@@ -581,6 +630,7 @@ public class comments_activity extends BaseActivity {
     }
 
     public void popularLista(String jsonResult) {
+        Log.d(TAG, "popularLista: iniciando");
         List<ParsedCommentItem> allItems = parseAllComments(jsonResult);
         List<Comment> rootComments = new ArrayList<Comment>();
 
@@ -590,6 +640,8 @@ public class comments_activity extends BaseActivity {
                 rootComments.add(item.comment);
             }
         }
+
+        Log.d(TAG, "popularLista: rootComments=" + rootComments.size() + ", replies=" + (allItems.size() - rootComments.size()));
 
         if (txtCommentCount != null) {
             txtCommentCount.setText(String.valueOf(allItems.size()));
@@ -615,6 +667,9 @@ public class comments_activity extends BaseActivity {
 
         if (lvComments != null) {
             lvComments.setAdapter(adapter);
+            Log.d(TAG, "popularLista: adapter setado no lvComments");
+        } else {
+            Log.w(TAG, "popularLista: lvComments é null");
         }
     }
 
@@ -633,6 +688,7 @@ public class comments_activity extends BaseActivity {
                     try {
                         jsonComment.put("post_id", Integer.parseInt(targetPostId));
                     } catch (NumberFormatException e) {
+                        Log.w(TAG, "FetchCommentsTask: targetPostId não é int (" + targetPostId + "), enviando como string");
                         jsonComment.put("post_id", targetPostId);
                     }
                 }
@@ -644,10 +700,13 @@ public class comments_activity extends BaseActivity {
 
                 String endpoint = "/view-comments";
                 String fullUrl = targetUrl + endpoint;
+                Log.d(TAG, "FetchCommentsTask: POST " + fullUrl + " | payload=" + jsonComment.toString());
 
-                return request.requestHTTP(fullUrl, "post", jsonComment, comments_activity.this);
+                String res = request.requestHTTP(fullUrl, "post", jsonComment, comments_activity.this);
+                Log.d(TAG, "FetchCommentsTask: respostaLength=" + (res != null ? res.length() : -1));
+                return res;
             } catch (Exception e) {
-                e.printStackTrace();
+                Log.e(TAG, "FetchCommentsTask: erro em doInBackground", e);
             }
             return "";
         }
@@ -657,6 +716,7 @@ public class comments_activity extends BaseActivity {
             if (result != null && result.trim().length() > 0) {
                 popularLista(result);
             } else {
+                Log.e(TAG, "FetchCommentsTask onPostExecute: resposta vazia ou nula -> Toast 'Erro ao carregar comentários'");
                 Toast.makeText(comments_activity.this, "Erro ao carregar comentários", Toast.LENGTH_SHORT).show();
             }
         }
