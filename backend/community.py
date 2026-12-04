@@ -87,7 +87,7 @@ def create_db():
     cur.close()
     conn.close()
 
-@community_bp.route("search-community", methods=["POST"])
+@community_bp.route("/search-community", methods=["POST"])
 def search_community():
     data = request.get_json(silent=True) or {}
     q = (data.get("query") or data.get("q") or "").strip()
