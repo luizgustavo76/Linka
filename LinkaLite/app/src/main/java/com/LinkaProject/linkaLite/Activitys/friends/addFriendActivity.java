@@ -47,10 +47,6 @@ public class addFriendActivity extends BaseActivity{
         edtUsername = (EditText) findViewById(R.id.edtUsername);
         edtMessage = (EditText) findViewById(R.id.edtMessage);
         btnSend = (Button) findViewById(R.id.btnSend);
-        btnHome = (ImageButton) findViewById(R.id.btnHome);
-        btnChat = (ImageButton) findViewById(R.id.btnChat);
-        btnOptions = (ImageButton) findViewById(R.id.btnOptions);
-        btnProfile = (ImageButton) findViewById(R.id.btnProfile);
         try{
             config cfg = new config();
             JSONObject jsonCfg = new JSONObject(cfg.loadCfgAsJson(addFriendActivity.this, "config.cfg"));
@@ -77,27 +73,6 @@ public class addFriendActivity extends BaseActivity{
                 }catch(Exception e){
                     e.printStackTrace();
                 }
-            }
-        });
-        btnHome.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(addFriendActivity.this, HomeActivity.class);
-                startActivity(intent);
-            }
-        });
-        btnOptions.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v){
-                Intent intent = new Intent(addFriendActivity.this, optionActivity.class);
-                startActivity(intent);
-            }
-        });
-        btnProfile.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v){
-                Intent intent = new Intent(addFriendActivity.this, profile.class);
-                startActivity(intent);
             }
         });
     }
