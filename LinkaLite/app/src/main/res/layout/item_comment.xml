@@ -44,6 +44,10 @@
             android:layout_marginTop="2dip"
             android:lineSpacingExtra="2dip"
             android:autoLink="web|email" />
+        <ImageView
+            android:id="@+id/mediaComment"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"/>
 
         <LinearLayout
             android:layout_width="fill_parent"

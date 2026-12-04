@@ -240,6 +240,9 @@ def create_db():
                 text_comment TEXT,
                 post_id INTEGER,
                 level_comment INTEGER,
+                image TEXT,
+                width TEXT,
+                height TEXT,
                 replied_comment TEXT,
                 username TEXT
             )
@@ -544,7 +547,9 @@ def new_comment():
         text_comment = data.get("text_comment") or data.get("text_post")
         post_id = data.get("post_id")
         raw_replied = data.get("replied_comment")
-
+        image = data.get("image")
+        width = data.get("width")
+        height = data.get("height")
         if not text_comment or not post_id:
             return jsonify({"status": "the informations is empty"}), 400
 
@@ -571,8 +576,8 @@ def new_comment():
                     return jsonify({"status": "parent comment not found"}), 404
 
             cur.execute(
-                "INSERT INTO comments (text_comment, username, post_id, level_comment, replied_comment) VALUES (%s, %s, %s, %s, %s)",
-                (text_comment, username, post_id, level_comment, replied_comment)
+                "INSERT INTO comments (image, width, height, text_comment, username, post_id, level_comment, replied_comment) VALUES (%s, %s, %s, %s, %s)",
+                (image, width, height, text_comment, username, post_id, level_comment, replied_comment)
             )
             cur.execute("SELECT username FROM posts WHERE id = %s", (post_id,))
             op = cur.fetchone()
@@ -678,7 +683,10 @@ def view_comments():
                 "post_id": row["post_id"],
                 "replied_comment":row["replied_comment"],
                 "level_comment":row["level_comment"],
-                "comment_id": row["id"]
+                "comment_id": row["id"],
+                "image":row["media"],
+                "width":row["width"],
+                "height":row["height"]
             })
         return jsonify({"comments": comments}), 200
     finally:

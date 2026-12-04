@@ -3,6 +3,8 @@ package com.LinkaProject.linkaLite;
 import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.OpenableColumns;
 import android.util.Log;
 
@@ -22,6 +24,11 @@ import java.net.URL;
 public class UploadTask {
 
     private static final String TAG = "Linka_UploadTask";
+
+    public interface UploadUrlCallback {
+        void onSuccess(String imageUrl, String rawResponse);
+        void onError(String errorMessage);
+    }
 
     public static String uploadProfilePicture(Context context, Uri imageUri, String requestUrl) {
         return uploadProfilePicture(context, imageUri, requestUrl, null, null);
@@ -43,6 +50,90 @@ public class UploadTask {
                 "image/jpeg",
                 20000
         );
+    }
+
+    public static void uploadProfilePictureAndGetUrl(
+            final Context context,
+            final Uri imageUri,
+            final String requestUrl,
+            final String username,
+            final String tokenSession,
+            final UploadUrlCallback callback
+    ) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final String rawResponse = uploadProfilePicture(
+                        context,
+                        imageUri,
+                        requestUrl,
+                        username,
+                        tokenSession
+                );
+
+                final String extractedUrl = extractUrlFromResponse(rawResponse, requestUrl);
+
+                Handler mainHandler = new Handler(Looper.getMainLooper());
+                mainHandler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (callback == null) return;
+                        if (extractedUrl != null && !extractedUrl.isEmpty()) {
+                            callback.onSuccess(extractedUrl, rawResponse);
+                        } else {
+                            String errMsg = "Falha ao obter URL da resposta: " + rawResponse;
+                            try {
+                                JSONObject obj = new JSONObject(rawResponse);
+                                if (obj.has("error")) {
+                                    errMsg = obj.optString("error", errMsg);
+                                } else if (obj.has("message")) {
+                                    errMsg = obj.optString("message", errMsg);
+                                }
+                            } catch (Exception ignored) {}
+                            callback.onError(errMsg);
+                        }
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private static String extractUrlFromResponse(String rawResponse, String requestUrl) {
+        if (rawResponse == null || rawResponse.trim().isEmpty()) {
+            return null;
+        }
+        String trimmed = rawResponse.trim();
+        try {
+            JSONObject json = new JSONObject(trimmed);
+            String[] keys = {"avatar_url", "profile_url", "url", "image_url", "media_url", "photo_url"};
+            for (String key : keys) {
+                String val = json.optString(key, "").trim();
+                if (!val.isEmpty() && !"null".equalsIgnoreCase(val)) {
+                    return val;
+                }
+            }
+            if (json.has("data") && json.optJSONObject("data") != null) {
+                JSONObject data = json.optJSONObject("data");
+                for (String key : keys) {
+                    String val = data.optString(key, "").trim();
+                    if (!val.isEmpty() && !"null".equalsIgnoreCase(val)) {
+                        return val;
+                    }
+                }
+            }
+            String fileName = json.optString("file_name", json.optString("filename", "")).trim();
+            if (!fileName.isEmpty() && !"null".equalsIgnoreCase(fileName) && requestUrl != null) {
+                String base = normalizeHttps(requestUrl.trim());
+                int slash = base.indexOf('/', "https://".length());
+                String origin = slash > 0 ? base.substring(0, slash) : base;
+                return origin + "/midia/" + fileName;
+            }
+        } catch (Exception ignored) {
+            if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+                return trimmed;
+            }
+        }
+        return null;
     }
 
     public static String uploadVideo(Context context, Uri videoUri, String requestUrl) {

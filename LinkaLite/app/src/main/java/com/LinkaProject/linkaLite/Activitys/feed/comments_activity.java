@@ -3,6 +3,7 @@ package com.LinkaProject.linkaLite;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.AsyncTask;
 import android.os.Bundle;
 import android.view.View;
@@ -32,7 +33,9 @@ public class comments_activity extends BaseActivity {
     private EditText commentEdt;
     private Button btnSend;
     private String username = "";
+    private String tokenSession = "";
     private String externalUrl = "";
+    private ImageButton btnImage;
     private String originalUrl = "";
     private boolean isExternal = false;
     private LinearLayout layoutComment;
@@ -59,6 +62,58 @@ public class comments_activity extends BaseActivity {
     private ImageLoader imageLoader;
     private int replyToCommentId = -1;
     private Map<Integer, List<Comment>> repliesByParentId = new HashMap<Integer, List<Comment>>();
+    private static final int REQUEST_PICK_PROFILE_IMAGE = 3001;
+    private Uri selectedProfileUri;
+    private String uploadedProfileUrl = "";
+
+    private void pickProfileImage() {
+        Intent intent = new Intent(Intent.ACTION_PICK, android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+        intent.setType("image/*");
+        startActivityForResult(Intent.createChooser(intent, "Escolher imagem"), REQUEST_PICK_PROFILE_IMAGE);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == REQUEST_PICK_PROFILE_IMAGE && resultCode == RESULT_OK && data != null) {
+            selectedProfileUri = data.getData();
+            if (selectedProfileUri != null) {
+                String targetBase = (isExternal && externalUrl != null && externalUrl.trim().length() > 0)
+                        ? externalUrl.trim()
+                        : baseUrl.trim();
+                if (targetBase.endsWith("/")) {
+                    targetBase = targetBase.substring(0, targetBase.length() - 1);
+                }
+
+                String uploadEndpoint = targetBase + "/upload-image";
+                UploadTask.uploadProfilePictureAndGetUrl(
+                        this,
+                        selectedProfileUri,
+                        uploadEndpoint,
+                        username,
+                        tokenSession,
+                        new UploadTask.UploadUrlCallback() {
+                            @Override
+                            public void onSuccess(String imageUrl, String rawResponse) {
+                                uploadedProfileUrl = imageUrl;
+                                if (commentEdt != null && imageUrl != null && !imageUrl.isEmpty()) {
+                                    String current = commentEdt.getText().toString().trim();
+                                    String tag = "[IMAGE]" + imageUrl;
+                                    commentEdt.setText(current.isEmpty() ? tag : current + " " + tag);
+                                }
+                                Toast.makeText(getApplicationContext(), "Imagem enviada: " + imageUrl, Toast.LENGTH_SHORT).show();
+                            }
+
+                            @Override
+                            public void onError(String errorMessage) {
+                                Toast.makeText(getApplicationContext(), errorMessage, Toast.LENGTH_LONG).show();
+                            }
+                        }
+                );
+            }
+        }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -88,6 +143,7 @@ public class comments_activity extends BaseActivity {
             JSONObject server = jsonCfg.getJSONObject("SERVER");
             JSONObject fastLogin = jsonCfg.getJSONObject("FAST_LOGIN");
             username = fastLogin.optString("username", "");
+            tokenSession = fastLogin.optString("token_session", "");
             baseUrl = server.optString("url", "");
         } catch (JSONException e) {
             e.printStackTrace();
@@ -105,6 +161,16 @@ public class comments_activity extends BaseActivity {
         textComment = (TextView) findViewById(R.id.textComment);
         layoutReply = (LinearLayout) findViewById(R.id.layoutReply);
         btnCloseReply = (ImageButton) findViewById(R.id.btnCloseSearch);
+        btnImage = (ImageButton) findViewById(R.id.btnImage);
+
+        if (btnImage != null) {
+            btnImage.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    pickProfileImage();
+                }
+            });
+        }
 
         if (btnCloseReply != null) {
             btnCloseReply.setOnClickListener(new View.OnClickListener() {
@@ -173,6 +239,7 @@ public class comments_activity extends BaseActivity {
                     } else {
                         commentJson.put("level_comment", 0);
                     }
+                    commentJson.put("image", uploadedProfileUrl);
 
                     if (isExternal) {
                         commentJson.put("post_id", uniqueId);
@@ -467,7 +534,6 @@ public class comments_activity extends BaseActivity {
                     int rawLevel = parseIntSafe(commentObj, "level_comment", 0);
                     int repliedTo = parseIntSafe(commentObj, "replied_comment", -1);
 
-                    // Se tem replied_comment > 0 ou rawLevel > 0, e uma resposta (nao raiz)
                     int effectiveLevel = (repliedTo > 0 || rawLevel > 0) ? 1 : 0;
 
                     if (textCommentStr == null || textCommentStr.trim().length() == 0) {

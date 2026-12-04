@@ -82,7 +82,15 @@
         android:orientation="horizontal"
         android:padding="6dip"
         android:background="#F5F5F5">
-
+        <ImageButton
+            android:id="@+id/btnImage"
+            android:layout_width="38dip"
+            android:layout_height="38dip"
+            android:layout_marginRight="6dip"
+            android:padding="8dip"
+            android:scaleType="centerInside"
+            android:src="@android:drawable/ic_menu_camera"
+            android:background="@drawable/bg_insta_input" />
         <EditText
             android:id="@+id/commentEdt"
             android:layout_width="0dip"
