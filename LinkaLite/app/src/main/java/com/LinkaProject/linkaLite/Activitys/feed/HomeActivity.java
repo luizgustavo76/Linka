@@ -1159,11 +1159,10 @@ public class HomeActivity extends ActivityGroup {
 
             isLoading = true;
             String currentFeedClean = actualFeed.trim();
-
             if ("Linka".equalsIgnoreCase(currentFeedClean)) {
                 String feedUrl = baseUrl + "/feed?page=" + targetPage + "&limit=20";
-                if (username != null && username.length() > 0) {
-                    feedUrl += "&username=" + username;
+                if (username != null && username.trim().length() > 0) {
+                    feedUrl += "&username=" + Uri.encode(username.trim());
                 }
                 new FetchFeedTask("timeline", feedUrl, "GET", null, targetPage).execute();
             } else if ("Timeline".equalsIgnoreCase(currentFeedClean)) {

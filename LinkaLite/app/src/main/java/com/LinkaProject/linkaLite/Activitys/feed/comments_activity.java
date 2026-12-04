@@ -414,6 +414,25 @@ public class comments_activity extends BaseActivity {
         }
     }
 
+    private int parseIntSafe(JSONObject obj, String key, int fallback) {
+        if (obj == null || !obj.has(key) || obj.isNull(key)) {
+            return fallback;
+        }
+        Object val = obj.opt(key);
+        if (val instanceof Number) {
+            return ((Number) val).intValue();
+        }
+        String s = String.valueOf(val).trim();
+        if (s.length() == 0 || "null".equalsIgnoreCase(s)) {
+            return fallback;
+        }
+        try {
+            return Integer.parseInt(s);
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
+
     private List<ParsedCommentItem> parseAllComments(String jsonResponse) {
         List<ParsedCommentItem> allItems = new ArrayList<ParsedCommentItem>();
         repliesByParentId.clear();
@@ -439,19 +458,17 @@ public class comments_activity extends BaseActivity {
                 for (int i = 0; i < commentsArray.length(); i++) {
                     JSONObject commentObj = commentsArray.getJSONObject(i);
 
-                    String rawCommentId = commentObj.optString("comment_id", String.valueOf(i));
+                    int commentId = parseIntSafe(commentObj, "comment_id", -1);
+                    if (commentId == -1) {
+                        commentId = parseIntSafe(commentObj, "id", i);
+                    }
                     String commentUsername = commentObj.optString("username", "Anonimo");
                     String textCommentStr = commentObj.optString("text_comment", "");
-                    int level = commentObj.optInt("level_comment", 0);
-                    int repliedTo = commentObj.optInt("replied_comment", -1);
+                    int rawLevel = parseIntSafe(commentObj, "level_comment", 0);
+                    int repliedTo = parseIntSafe(commentObj, "replied_comment", -1);
 
-                    int commentId = i;
-                    int pId = 0;
-                    try {
-                        commentId = Integer.parseInt(rawCommentId);
-                    } catch (NumberFormatException e) {
-                        commentId = i;
-                    }
+                    // Se tem replied_comment > 0 ou rawLevel > 0, e uma resposta (nao raiz)
+                    int effectiveLevel = (repliedTo > 0 || rawLevel > 0) ? 1 : 0;
 
                     if (textCommentStr == null || textCommentStr.trim().length() == 0) {
                         textCommentStr = "[No content]";
@@ -459,10 +476,10 @@ public class comments_activity extends BaseActivity {
                         textCommentStr = android.text.Html.fromHtml(textCommentStr).toString().trim();
                     }
 
-                    Comment comment = new Comment(commentId, pId, commentUsername, textCommentStr);
-                    allItems.add(new ParsedCommentItem(comment, level, repliedTo));
+                    Comment comment = new Comment(commentId, 0, commentUsername, textCommentStr);
+                    allItems.add(new ParsedCommentItem(comment, effectiveLevel, repliedTo));
 
-                    if (repliedTo > 0 || (level > 0 && repliedTo != -1)) {
+                    if (repliedTo > 0) {
                         List<Comment> list = repliesByParentId.get(repliedTo);
                         if (list == null) {
                             list = new ArrayList<Comment>();
@@ -491,7 +508,7 @@ public class comments_activity extends BaseActivity {
 
         for (int i = 0; i < allItems.size(); i++) {
             ParsedCommentItem item = allItems.get(i);
-            if (item.level <= 0) {
+            if (item.level <= 0 && item.repliedTo <= 0) {
                 rootComments.add(item.comment);
             }
         }
@@ -504,7 +521,7 @@ public class comments_activity extends BaseActivity {
 
         for (int i = 0; i < allItems.size(); i++) {
             ParsedCommentItem item = allItems.get(i);
-            if (item.level <= 0) {
+            if (item.level <= 0 && item.repliedTo <= 0) {
                 rootComments.add(item.comment);
             }
         }
