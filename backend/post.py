@@ -576,7 +576,11 @@ def new_comment():
                     return jsonify({"status": "parent comment not found"}), 404
 
             cur.execute(
-                "INSERT INTO comments (image, width, height, text_comment, username, post_id, level_comment, replied_comment) VALUES (%s, %s, %s, %s, %s)",
+                """
+                INSERT INTO comments
+                (image, width, height, text_comment, username, post_id, level_comment, replied_comment)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                """,
                 (image, width, height, text_comment, username, post_id, level_comment, replied_comment)
             )
             cur.execute("SELECT username FROM posts WHERE id = %s", (post_id,))
@@ -684,7 +688,7 @@ def view_comments():
                 "replied_comment":row["replied_comment"],
                 "level_comment":row["level_comment"],
                 "comment_id": row["id"],
-                "image":row["media"],
+                "image":row["image"],
                 "width":row["width"],
                 "height":row["height"]
             })

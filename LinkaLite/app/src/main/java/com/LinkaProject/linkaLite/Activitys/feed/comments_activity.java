@@ -96,13 +96,10 @@ public class comments_activity extends BaseActivity {
                         new UploadTask.UploadUrlCallback() {
                             @Override
                             public void onSuccess(String imageUrl, String rawResponse) {
-                                uploadedProfileUrl = imageUrl;
-                                if (commentEdt != null && imageUrl != null && !imageUrl.isEmpty()) {
-                                    String current = commentEdt.getText().toString().trim();
-                                    String tag = "[IMAGE]" + imageUrl;
-                                    commentEdt.setText(current.isEmpty() ? tag : current + " " + tag);
+                                uploadedProfileUrl = imageUrl != null ? imageUrl.trim() : "";
+                                if (!uploadedProfileUrl.isEmpty()) {
+                                    Toast.makeText(getApplicationContext(), "Imagem anexada ao comentário", Toast.LENGTH_SHORT).show();
                                 }
-                                Toast.makeText(getApplicationContext(), "Imagem enviada: " + imageUrl, Toast.LENGTH_SHORT).show();
                             }
 
                             @Override
@@ -239,7 +236,7 @@ public class comments_activity extends BaseActivity {
                     } else {
                         commentJson.put("level_comment", 0);
                     }
-                    commentJson.put("image", uploadedProfileUrl);
+                    commentJson.put("image", uploadedProfileUrl != null ? uploadedProfileUrl.trim() : "");
 
                     if (isExternal) {
                         commentJson.put("post_id", uniqueId);
@@ -458,6 +455,7 @@ public class comments_activity extends BaseActivity {
         protected void onPostExecute(String response) {
             if (response != null && (response.contains("sucess") || response.contains("success"))) {
                 commentEdt.setText("");
+                uploadedProfileUrl = "";
                 clearReplyBox();
                 Toast.makeText(comments_activity.this, "Commented with sucess!", Toast.LENGTH_SHORT).show();
 
@@ -529,6 +527,7 @@ public class comments_activity extends BaseActivity {
                     if (commentId == -1) {
                         commentId = parseIntSafe(commentObj, "id", i);
                     }
+                    String image = commentObj.optString("image", "");
                     String commentUsername = commentObj.optString("username", "Anonimo");
                     String textCommentStr = commentObj.optString("text_comment", "");
                     int rawLevel = parseIntSafe(commentObj, "level_comment", 0);
@@ -542,7 +541,7 @@ public class comments_activity extends BaseActivity {
                         textCommentStr = android.text.Html.fromHtml(textCommentStr).toString().trim();
                     }
 
-                    Comment comment = new Comment(commentId, 0, commentUsername, textCommentStr);
+                    Comment comment = new Comment(commentId, 0, commentUsername, textCommentStr, image);
                     allItems.add(new ParsedCommentItem(comment, effectiveLevel, repliedTo));
 
                     if (repliedTo > 0) {

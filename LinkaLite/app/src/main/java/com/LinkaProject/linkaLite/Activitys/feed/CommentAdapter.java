@@ -40,6 +40,7 @@ public class CommentAdapter extends ArrayAdapter<Comment> {
         ImageView imgAvatar;
         TextView tvUsername;
         TextView tvText;
+        ImageView mediaComment;
         TextView txtReply;
         ImageButton btnComments;
         ImageButton btnReply;
@@ -66,6 +67,26 @@ public class CommentAdapter extends ArrayAdapter<Comment> {
         return getItemViewType(position) == TYPE_COMMENT;
     }
 
+    private String resolveCommentImageUrl(Comment comment, String[] cleanTextOut) {
+        String rawText = comment.getTextComment() != null ? comment.getTextComment() : "";
+        String imageUrl = comment.getImage() != null ? comment.getImage().trim() : "";
+
+        // Fallback opcional para comentarios antigos que ainda tenham tag no texto
+        int idx = rawText.indexOf("[IMAGE]");
+        if (idx != -1) {
+            String afterTag = rawText.substring(idx + "[IMAGE]".length()).trim();
+            int spaceIdx = afterTag.indexOf(" ");
+            String tagUrl = (spaceIdx != -1) ? afterTag.substring(0, spaceIdx).trim() : afterTag;
+            if (imageUrl.isEmpty()) {
+                imageUrl = tagUrl;
+            }
+            rawText = rawText.replace("[IMAGE]" + tagUrl, "").replaceAll("\\s{2,}", " ").trim();
+        }
+
+        cleanTextOut[0] = rawText;
+        return imageUrl;
+    }
+
     @Override
     public View getView(final int position, View convertView, ViewGroup parent) {
         if (getItemViewType(position) == TYPE_EMPTY) {
@@ -85,6 +106,7 @@ public class CommentAdapter extends ArrayAdapter<Comment> {
             holder.imgAvatar = (ImageView) convertView.findViewById(R.id.imgCommentAvatar);
             holder.tvUsername = (TextView) convertView.findViewById(R.id.commentUsername);
             holder.tvText = (TextView) convertView.findViewById(R.id.textComment);
+            holder.mediaComment = (ImageView) convertView.findViewById(R.id.mediaComment);
             holder.txtReply = (TextView) convertView.findViewById(R.id.txtReply);
             holder.btnComments = (ImageButton) convertView.findViewById(R.id.btnComments);
             holder.btnReply = (ImageButton) convertView.findViewById(R.id.btnReply);
@@ -104,7 +126,21 @@ public class CommentAdapter extends ArrayAdapter<Comment> {
             formattedUser = "@" + (user != null ? user : "Anonimo");
         }
         holder.tvUsername.setText(formattedUser);
-        holder.tvText.setText(comment.getTextComment());
+
+        String[] cleanText = new String[1];
+        String imageUrl = resolveCommentImageUrl(comment, cleanText);
+        holder.tvText.setText(cleanText[0]);
+
+        if (holder.mediaComment != null) {
+            if (!imageUrl.isEmpty()) {
+                holder.mediaComment.setVisibility(View.VISIBLE);
+                holder.mediaComment.setImageDrawable(null);
+                imageLoader.LoadImageUrl(imageUrl, holder.mediaComment);
+            } else {
+                holder.mediaComment.setImageDrawable(null);
+                holder.mediaComment.setVisibility(View.GONE);
+            }
+        }
 
         if (holder.txtCommentCount != null) {
             holder.txtCommentCount.setText(String.valueOf(comment.getReplyCount()));
