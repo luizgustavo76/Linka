@@ -543,26 +543,33 @@ def new_comment():
     if username and username == current_user:
         text_comment = data.get("text_comment") or data.get("text_post")
         post_id = data.get("post_id")
-        replied_comment = data.get("replied_comment")
-        level_comment = data.get("level_comment")
-
-        if replied_comment is not None and str(replied_comment).strip() != "":
-            try:
-                replied_comment = int(replied_comment)
-                level_comment = 1 if level_comment is None else int(level_comment)
-            except (ValueError, TypeError):
-                replied_comment = None
-                level_comment = 0
-        else:
-            replied_comment = None
-            level_comment = 0 if level_comment is None else int(level_comment)
+        raw_replied = data.get("replied_comment")
 
         if not text_comment or not post_id:
             return jsonify({"status": "the informations is empty"}), 400
 
+        replied_comment = None
+        level_comment = 0
+
+        if raw_replied is not None and str(raw_replied).strip() != "" and str(raw_replied).strip().lower() != "null":
+            try:
+                replied_comment = int(raw_replied)
+                level_comment = 1
+            except (ValueError, TypeError):
+                return jsonify({"status": "invalid replied_comment"}), 400
+
         conn = get_db()
         cur = conn.cursor()
         try:
+            if replied_comment is not None:
+                cur.execute(
+                    "SELECT id FROM comments WHERE id = %s AND post_id = %s",
+                    (replied_comment, post_id)
+                )
+                parent = cur.fetchone()
+                if not parent:
+                    return jsonify({"status": "parent comment not found"}), 404
+
             cur.execute(
                 "INSERT INTO comments (text_comment, username, post_id, level_comment, replied_comment) VALUES (%s, %s, %s, %s, %s)",
                 (text_comment, username, post_id, level_comment, replied_comment)

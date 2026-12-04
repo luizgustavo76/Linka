@@ -1,5 +1,7 @@
 package com.LinkaProject.linkaLite;
 
+import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.AsyncTask;
 import android.os.Bundle;
@@ -56,6 +58,7 @@ public class comments_activity extends BaseActivity {
     private TextView textComment;
     private ImageLoader imageLoader;
     private int replyToCommentId = -1;
+    private Map<Integer, List<Comment>> repliesByParentId = new HashMap<Integer, List<Comment>>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -195,6 +198,46 @@ public class comments_activity extends BaseActivity {
         } else if (postId != null && postId.trim().length() > 0) {
             new FetchCommentsTask().execute(postId);
         }
+    }
+
+    private void showRepliesDialog(final Comment parentComment) {
+        if (parentComment == null) return;
+
+        List<Comment> children = repliesByParentId.get(parentComment.getCommentId());
+        if (children == null || children.isEmpty()) {
+            Toast.makeText(comments_activity.this, "Sem respostas ainda", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < children.size(); i++) {
+            Comment reply = children.get(i);
+            String rawUser = reply.getUsername();
+            String formattedUser = (rawUser != null && rawUser.startsWith("@"))
+                    ? rawUser
+                    : "@" + (rawUser != null ? rawUser : "Anonimo");
+            sb.append(formattedUser).append(": ").append(reply.getTextComment());
+            if (i < children.size() - 1) {
+                sb.append("\n\n");
+            }
+        }
+
+        String parentUser = parentComment.getUsername();
+        String formattedParent = (parentUser != null && parentUser.startsWith("@"))
+                ? parentUser
+                : "@" + (parentUser != null ? parentUser : "Anonimo");
+
+        new AlertDialog.Builder(comments_activity.this)
+                .setTitle("Respostas para " + formattedParent + " (" + children.size() + ")")
+                .setMessage(sb.toString())
+                .setPositiveButton("Responder", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        showReplyBox(parentComment);
+                    }
+                })
+                .setNegativeButton("Fechar", null)
+                .show();
     }
 
     private void showReplyBox(Comment comment) {
@@ -373,7 +416,7 @@ public class comments_activity extends BaseActivity {
 
     private List<ParsedCommentItem> parseAllComments(String jsonResponse) {
         List<ParsedCommentItem> allItems = new ArrayList<ParsedCommentItem>();
-        Map<Integer, Integer> replyCountMap = new HashMap<Integer, Integer>();
+        repliesByParentId.clear();
 
         try {
             if (jsonResponse == null || jsonResponse.trim().length() == 0) {
@@ -420,15 +463,19 @@ public class comments_activity extends BaseActivity {
                     allItems.add(new ParsedCommentItem(comment, level, repliedTo));
 
                     if (repliedTo > 0 || (level > 0 && repliedTo != -1)) {
-                        Integer currentCount = replyCountMap.get(repliedTo);
-                        replyCountMap.put(repliedTo, (currentCount == null ? 0 : currentCount) + 1);
+                        List<Comment> list = repliesByParentId.get(repliedTo);
+                        if (list == null) {
+                            list = new ArrayList<Comment>();
+                            repliesByParentId.put(repliedTo, list);
+                        }
+                        list.add(comment);
                     }
                 }
 
                 for (int i = 0; i < allItems.size(); i++) {
                     ParsedCommentItem item = allItems.get(i);
-                    Integer count = replyCountMap.get(item.comment.getCommentId());
-                    item.comment.setReplyCount(count != null ? count : 0);
+                    List<Comment> list = repliesByParentId.get(item.comment.getCommentId());
+                    item.comment.setReplyCount(list != null ? list.size() : 0);
                 }
             }
         } catch (JSONException e) {
@@ -479,11 +526,7 @@ public class comments_activity extends BaseActivity {
 
                 @Override
                 public void onCommentsClick(Comment comment, int position) {
-                    Toast.makeText(
-                        comments_activity.this,
-                        "Respostas (" + comment.getReplyCount() + ") do comentario #" + comment.getCommentId() + " (@" + comment.getUsername() + ")",
-                        Toast.LENGTH_SHORT
-                    ).show();
+                    showRepliesDialog(comment);
                 }
             }
         );
