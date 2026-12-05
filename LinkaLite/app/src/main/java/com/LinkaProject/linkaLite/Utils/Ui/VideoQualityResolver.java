@@ -89,26 +89,29 @@ public class VideoQualityResolver {
             Uri uri = Uri.parse(rawUrl.trim());
             List<String> segments = uri.getPathSegments();
             int vIdx = segments.indexOf("v");
-            if (vIdx != -1 && segments.size() > vIdx + 1) {
-                String videoId = segments.get(vIdx + 1);
-                Uri.Builder builder = uri.buildUpon().clearQuery();
 
-                // Reconstrói o path substituindo ou anexando /<quality> após /v/<videoId>
+            if (vIdx != -1 && segments.size() > vIdx + 1) {
                 StringBuilder newPath = new StringBuilder();
+
                 for (int i = 0; i < segments.size(); i++) {
-                    if (i == vIdx + 2 && SUPPORTED_QUALITIES.contains(segments.get(i).toLowerCase())) {
-                        continue; // remove qualidade antiga para substituir pela nova
+                    String seg = segments.get(i);
+
+                    // Ignora qualquer qualidade já presente após /v/<videoId> para não duplicar
+                    if (i > vIdx + 1 && SUPPORTED_QUALITIES.contains(seg.toLowerCase())) {
+                        continue;
                     }
-                    newPath.append("/").append(segments.get(i));
+
+                    newPath.append("/").append(seg);
+
+                    // Insere a qualidade resolvida logo após /v/<videoId>
                     if (i == vIdx + 1) {
                         newPath.append("/").append(quality);
                     }
                 }
-                if (segments.size() == vIdx + 2) {
-                    newPath.append("/").append(quality);
-                }
 
-                builder.encodedPath(newPath.toString());
+                Uri.Builder builder = uri.buildUpon()
+                        .clearQuery()
+                        .encodedPath(newPath.toString());
                 return builder.build().toString();
             }
         } catch (Exception ignored) {}
