@@ -12,9 +12,6 @@ import org.json.JSONObject;
 
 import java.io.BufferedReader;
 import java.io.DataOutputStream;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -105,7 +102,16 @@ public class UploadTask {
         String trimmed = rawResponse.trim();
         try {
             JSONObject json = new JSONObject(trimmed);
-            String[] keys = {"avatar_url", "profile_url", "url", "image_url", "media_url", "photo_url"};
+            String[] keys = {
+                    "avatar_url",
+                    "profile_url",
+                    "url",
+                    "image_url",
+                    "media_url",
+                    "video_url",
+                    "thumbnail_url",
+                    "photo_url"
+            };
             for (String key : keys) {
                 String val = json.optString(key, "").trim();
                 if (!val.isEmpty() && !"null".equalsIgnoreCase(val)) {
@@ -149,166 +155,24 @@ public class UploadTask {
             return makeJsonError("UploadTask", "Parâmetros de entrada inválidos.");
         }
 
-        String normalizedRequestUrl = normalizeHttps(requestUrl.trim());
-        String presignUrl = resolvePresignUrl(normalizedRequestUrl);
+        String ext = guessExtension(context, videoUri);
+        String contentType = guessVideoMimeType(ext);
+        String uploadEndpoint = resolveUploadVideoUrl(normalizeHttps(requestUrl.trim()));
 
-        String[] resolvedAuth = resolveAuth(context, username, tokenSession);
-        String finalUsername = resolvedAuth[0];
-        String finalToken = resolvedAuth[1];
+        long reportedSize = getFileSize(context, videoUri);
+        Log.d(TAG, "Enviando vídeo via multipart para: " + uploadEndpoint + " | ext=" + ext + " | reportedSize=" + reportedSize);
 
-        HttpURLConnection presignConn = null;
-        HttpURLConnection putConn = null;
-        InputStream inputStream = null;
-        OutputStream putOut = null;
-        File tempCacheFile = null;
-
-        try {
-            long reportedSize = getFileSize(context, videoUri);
-            String ext = guessExtension(context, videoUri);
-            String contentType = guessVideoMimeType(ext);
-
-            Log.d(TAG, "Solicitando presigned URL em: " + presignUrl + " | ext=" + ext + " | reportedSize=" + reportedSize);
-
-            JSONObject bodyJson = new JSONObject();
-            bodyJson.put("ext", ext);
-            bodyJson.put("content_type", contentType);
-            if (finalUsername != null && !finalUsername.isEmpty()) {
-                bodyJson.put("username", finalUsername);
-            }
-
-            URL presignEndpoint = new URL(presignUrl);
-            presignConn = (HttpURLConnection) presignEndpoint.openConnection();
-            presignConn.setDoInput(true);
-            presignConn.setDoOutput(true);
-            presignConn.setUseCaches(false);
-            presignConn.setRequestMethod("POST");
-            presignConn.setConnectTimeout(20000);
-            presignConn.setReadTimeout(20000);
-            presignConn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-
-            if (finalToken != null && !finalToken.isEmpty()) {
-                String authHeader = finalToken.startsWith("Bearer ") ? finalToken : "Bearer " + finalToken;
-                presignConn.setRequestProperty("Authorization", authHeader);
-                presignConn.setRequestProperty("token_session", finalToken);
-            }
-
-            byte[] payloadBytes = bodyJson.toString().getBytes("UTF-8");
-            OutputStream presignOut = presignConn.getOutputStream();
-            presignOut.write(payloadBytes);
-            presignOut.flush();
-            presignOut.close();
-
-            int presignStatus = presignConn.getResponseCode();
-            Log.d(TAG, "Presign HTTP Response Code: " + presignStatus);
-            String presignRaw = readStreamToString(
-                    (presignStatus >= 200 && presignStatus < 300)
-                            ? presignConn.getInputStream()
-                            : presignConn.getErrorStream()
-            );
-
-            if (presignStatus < 200 || presignStatus >= 300) {
-                return makeJsonError("UploadTask", "Falha ao obter URL de upload (HTTP " + presignStatus + "): " + presignRaw);
-            }
-
-            JSONObject presignResp = new JSONObject(presignRaw);
-            String uploadUrl = presignResp.optString("upload_url", "").trim();
-            String fileName = presignResp.optString("file_name", "").trim();
-            String mediaUrl = presignResp.optString("media_url", presignResp.optString("video_url", "")).trim();
-            String signedContentType = presignResp.optString("content_type", contentType).trim();
-
-            if (uploadUrl.isEmpty()) {
-                return makeJsonError("UploadTask", "Resposta de presign sem upload_url: " + presignRaw);
-            }
-
-            inputStream = context.getContentResolver().openInputStream(videoUri);
-            if (inputStream == null) {
-                return makeJsonError("UploadTask", "Falha ao abrir InputStream do vídeo.");
-            }
-
-            tempCacheFile = File.createTempFile("upload_vid_", ext, context.getCacheDir());
-            FileOutputStream fos = null;
-            try {
-                fos = new FileOutputStream(tempCacheFile);
-                byte[] tmpBuf = new byte[8192];
-                int r;
-                while ((r = inputStream.read(tmpBuf)) != -1) {
-                    fos.write(tmpBuf, 0, r);
-                }
-                fos.flush();
-            } finally {
-                if (fos != null) {
-                    try { fos.close(); } catch (Exception ignored) {}
-                }
-                try { inputStream.close(); } catch (Exception ignored) {}
-                inputStream = null;
-            }
-
-            final long realSize = tempCacheFile.length();
-            if (realSize <= 0) {
-                return makeJsonError("UploadTask", "Arquivo de vídeo vazio após leitura do stream.");
-            }
-
-            inputStream = new FileInputStream(tempCacheFile);
-
-            Log.d(TAG, "Enviando vídeo direto via PUT para B2: " + fileName + " | realSize=" + realSize);
-
-            URL putUrl = new URL(uploadUrl);
-            putConn = (HttpURLConnection) putUrl.openConnection();
-            putConn.setDoInput(true);
-            putConn.setDoOutput(true);
-            putConn.setUseCaches(false);
-            putConn.setRequestMethod("PUT");
-            putConn.setConnectTimeout(20000);
-            putConn.setReadTimeout(120000);
-            putConn.setRequestProperty("Content-Type", signedContentType);
-            putConn.setRequestProperty("Content-Length", String.valueOf(realSize));
-
-            putOut = putConn.getOutputStream();
-            byte[] buffer = new byte[8192];
-            int bytesRead;
-            long totalWritten = 0;
-            while (totalWritten < realSize && (bytesRead = inputStream.read(buffer)) != -1) {
-                int toWrite = (int) Math.min((long) bytesRead, realSize - totalWritten);
-                putOut.write(buffer, 0, toWrite);
-                totalWritten += toWrite;
-            }
-            putOut.flush();
-            Log.d(TAG, "Total de bytes enviados no PUT: " + totalWritten);
-
-            int putStatus = putConn.getResponseCode();
-            Log.d(TAG, "PUT B2 HTTP Response Code: " + putStatus);
-            String putRaw = readStreamToString(
-                    (putStatus >= 200 && putStatus < 300)
-                            ? putConn.getInputStream()
-                            : putConn.getErrorStream()
-            );
-
-            if (putStatus < 200 || putStatus >= 300) {
-                return makeJsonError("UploadTask", "Falha no PUT para storage (HTTP " + putStatus + "): " + putRaw);
-            }
-
-            JSONObject result = new JSONObject();
-            result.put("status", "ok");
-            result.put("file_name", fileName);
-            result.put("video_url", mediaUrl);
-            result.put("media_url", mediaUrl);
-            String responseStr = result.toString();
-            Log.d(TAG, "Resposta final uploadVideo: " + responseStr);
-            return responseStr;
-
-        } catch (Exception e) {
-            Log.e(TAG, "Erro no uploadVideo", e);
-            return makeJsonError("UploadTask", e.getClass().getSimpleName() + ": " + e.getMessage());
-        } finally {
-            if (inputStream != null) { try { inputStream.close(); } catch (Exception ignored) {} }
-            if (putOut != null) { try { putOut.close(); } catch (Exception ignored) {} }
-            if (putConn != null) { putConn.disconnect(); }
-            if (presignConn != null) { presignConn.disconnect(); }
-            if (tempCacheFile != null && tempCacheFile.exists()) {
-                //noinspection ResultOfMethodCallIgnored
-                tempCacheFile.delete();
-            }
-        }
+        return uploadMultipartFile(
+                context,
+                videoUri,
+                uploadEndpoint,
+                username,
+                tokenSession,
+                "video",
+                "upload" + ext,
+                contentType,
+                120000
+        );
     }
 
     private static String uploadMultipartFile(
@@ -444,19 +308,19 @@ public class UploadTask {
         return new String[]{username, tokenSession};
     }
 
-    private static String resolvePresignUrl(String requestUrl) {
-        if (requestUrl.endsWith("/presign-video")) {
+    private static String resolveUploadVideoUrl(String requestUrl) {
+        if (requestUrl.endsWith("/upload-video")) {
             return requestUrl;
         }
-        if (requestUrl.endsWith("/upload-video")) {
-            return requestUrl.substring(0, requestUrl.length() - "/upload-video".length()) + "/presign-video";
+        if (requestUrl.endsWith("/presign-video")) {
+            return requestUrl.substring(0, requestUrl.length() - "/presign-video".length()) + "/upload-video";
         }
         int qIdx = requestUrl.indexOf('?');
         String base = qIdx >= 0 ? requestUrl.substring(0, qIdx) : requestUrl;
         if (base.endsWith("/")) {
-            return base + "presign-video";
+            return base + "upload-video";
         }
-        return base + "/presign-video";
+        return base + "/upload-video";
     }
 
     private static String normalizeHttps(String url) {
