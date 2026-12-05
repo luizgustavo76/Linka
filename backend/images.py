@@ -88,14 +88,14 @@ def _build_backblaze_incident_image(filename: str) -> bytes:
     font = ImageFont.load_default()
 
     lines = [
-        "LINKA MEDIA // AVISO DE MIGRACAO",
+        "LINKA MEDIA // MIGRATION NOTICE",
         "",
-        "O Backblaze B2 deu merda e travou os downloads (403 cap).",
-        "Essa midia ainda nao foi salva no servidor local:",
-        f"Arquivo: {filename[:65]}",
+        "Backblaze B2 hit a snag and blocked downloads (403 cap).",
+        "This media has not been saved to the local server yet:",
+        f"File: {filename[:65]}",
         "",
-        "Estamos migrando tudo para o storage proprio do Linka.",
-        "Tente novamente mais tarde.",
+        "We are migrating everything to Linka's own storage.",
+        "Please try again later.",
     ]
 
     y = 32
