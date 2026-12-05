@@ -1,0 +1,573 @@
+package com.LinkaProject.linkaLite;
+
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.media.MediaPlayer;
+import android.net.Uri;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.MediaController;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+
+public class PostCardRenderer {
+
+    public interface CardCallbacks {
+        void onOpenComments(JSONObject post);
+        void onVotePoll(JSONObject post, JSONObject pollObj, int pollId, int optionId);
+        void onStopActiveVideo();
+        void onRegisterActiveVideo(ProportionalVideoView videoView, ImageButton playButton, View thumbnail);
+        Bitmap getCachedAvatar(String usernameKey);
+        int getScreenWidth();
+    }
+
+    private final Context context;
+    private final ImageLoader imageLoader;
+    private final CardCallbacks callbacks;
+
+    public PostCardRenderer(Context context, ImageLoader imageLoader, CardCallbacks callbacks) {
+        this.context = context;
+        this.imageLoader = imageLoader;
+        this.callbacks = callbacks;
+    }
+
+    public LinearLayout ensureDynamicContainer(View convertView, TextView tvText, String tag, int marginLeft, int marginTop, int marginRight, int marginBottom) {
+        View existing = convertView.findViewWithTag(tag);
+        if (existing instanceof LinearLayout) {
+            return (LinearLayout) existing;
+        }
+        if (tvText != null && tvText.getParent() instanceof ViewGroup) {
+            ViewGroup parent = (ViewGroup) tvText.getParent();
+            int idx = parent.indexOfChild(tvText);
+            LinearLayout layout = new LinearLayout(context);
+            layout.setTag(tag);
+            layout.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.FILL_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+            lp.setMargins(marginLeft, marginTop, marginRight, marginBottom);
+            layout.setLayoutParams(lp);
+            layout.setVisibility(View.GONE);
+            parent.addView(layout, idx + 1);
+            return layout;
+        }
+        return null;
+    }
+
+    public void renderRepostCard(LinearLayout container, final JSONObject post) {
+        if (container == null) return;
+        container.removeAllViews();
+
+        JSONObject repostObj = post.optJSONObject("repost");
+        int repostId = (repostObj != null) ? repostObj.optInt("original_id", -1) : post.optInt("repost_id", -1);
+        final String repostUser = (repostObj != null) ? repostObj.optString("username", "") : post.optString("repost_username", "");
+        String repostText = (repostObj != null) ? repostObj.optString("text_post", "") : post.optString("repost_text", "");
+        String repostDate = (repostObj != null) ? repostObj.optString("relative_datetime", repostObj.optString("datetime", "")) : post.optString("repost_datetime", "");
+        String repostAvatar = (repostObj != null) ? repostObj.optString("avatar_url", "") : post.optString("repost_avatar_url", "");
+        final String repostMedia = (repostObj != null) ? repostObj.optString("media_url", "") : post.optString("repost_media_url", "");
+        String repostWStr = (repostObj != null) ? repostObj.optString("width", "") : post.optString("repost_media_width", "");
+        String repostHStr = (repostObj != null) ? repostObj.optString("heigth", repostObj.optString("height", "")) : post.optString("repost_media_height", "");
+
+        if (repostId <= 0 && repostUser.length() == 0 && repostText.length() == 0 && repostMedia.length() == 0) {
+            container.setVisibility(View.GONE);
+            return;
+        }
+
+        container.setVisibility(View.VISIBLE);
+        container.setBackgroundResource(R.drawable.bg_card_classic);
+        container.setPadding(14, 12, 14, 12);
+
+        container.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                callbacks.onOpenComments(post);
+            }
+        });
+
+        LinearLayout headerRow = new LinearLayout(context);
+        headerRow.setOrientation(LinearLayout.HORIZONTAL);
+        headerRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        ImageView avatarView = new ImageView(context);
+        LinearLayout.LayoutParams avParams = new LinearLayout.LayoutParams(32, 32);
+        avParams.setMargins(0, 0, 10, 0);
+        avatarView.setLayoutParams(avParams);
+        avatarView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        avatarView.setImageBitmap(callbacks.getCachedAvatar(repostUser.length() > 0 ? repostUser : "user"));
+        if (repostAvatar.length() > 0 && !"null".equalsIgnoreCase(repostAvatar)) {
+            avatarView.setTag(repostAvatar);
+            imageLoader.LoadImageUrl(repostAvatar, avatarView);
+        }
+        headerRow.addView(avatarView);
+
+        TextView tvUser = new TextView(context);
+        tvUser.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
+        tvUser.setTextSize(13);
+        tvUser.setTypeface(null, Typeface.BOLD);
+        tvUser.setTextColor(Color.parseColor("#222222"));
+        tvUser.setText(repostUser.startsWith("@") ? repostUser : "@" + repostUser);
+        headerRow.addView(tvUser);
+
+        if (repostDate.length() > 0) {
+            TextView tvDt = new TextView(context);
+            tvDt.setTextSize(11);
+            tvDt.setTextColor(Color.parseColor("#777777"));
+            tvDt.setText(repostDate);
+            headerRow.addView(tvDt);
+        }
+
+        container.addView(headerRow);
+
+        String cleanRepostText = repostText;
+        int tagIdx = cleanRepostText.indexOf("[IMAGE]");
+        if (tagIdx != -1) {
+            cleanRepostText = cleanRepostText.substring(0, tagIdx).trim();
+        }
+        if (cleanRepostText.length() > 0) {
+            TextView tvBody = new TextView(context);
+            tvBody.setTextSize(13);
+            tvBody.setTextColor(Color.parseColor("#333333"));
+            tvBody.setPadding(0, 8, 0, 4);
+            TextFormatterHelper.highlightMentions(context, tvBody, cleanRepostText);
+            container.addView(tvBody);
+        }
+
+        if (repostMedia.length() > 0 && !"null".equalsIgnoreCase(repostMedia)) {
+            int parsedW = 0;
+            int parsedH = 0;
+            try {
+                if (repostWStr.length() > 0 && repostHStr.length() > 0 && !"null".equals(repostWStr) && !"null".equals(repostHStr)) {
+                    parsedW = Integer.parseInt(repostWStr);
+                    parsedH = Integer.parseInt(repostHStr);
+                }
+            } catch (Exception ignored) {}
+
+            int innerWidth = Math.max(200, callbacks.getScreenWidth() - 60);
+            int imgHeight = (parsedW > 0 && parsedH > 0)
+                    ? Math.min((innerWidth * parsedH) / parsedW, (int) (innerWidth * 1.15f))
+                    : (innerWidth * 9) / 16;
+
+            ImageView mediaView = new ImageView(context);
+            LinearLayout.LayoutParams mParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.FILL_PARENT, imgHeight);
+            mParams.setMargins(0, 8, 0, 2);
+            mediaView.setLayoutParams(mParams);
+            mediaView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            mediaView.setBackgroundColor(Color.parseColor("#141414"));
+            container.addView(mediaView);
+            imageLoader.LoadImageUrl(repostMedia, mediaView);
+
+            mediaView.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    Intent intent = new Intent(context, ViewPicture.class);
+                    intent.putExtra("type", "Image");
+                    intent.putExtra("url", repostMedia);
+                    context.startActivity(intent);
+                }
+            });
+        }
+
+        if (repostUser.length() > 0) {
+            tvUser.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    Intent intent = new Intent(context, ViewProfile.class);
+                    intent.putExtra("usernameProfile", repostUser);
+                    context.startActivity(intent);
+                }
+            });
+        }
+    }
+
+    public void renderEmbedCard(LinearLayout container, JSONObject embedObj) {
+        if (container == null) return;
+        container.removeAllViews();
+
+        if (embedObj == null || embedObj.length() == 0) {
+            container.setVisibility(View.GONE);
+            return;
+        }
+
+        final String targetUrl = embedObj.optString("url", "");
+        if (targetUrl.length() == 0) {
+            container.setVisibility(View.GONE);
+            return;
+        }
+
+        String platform = embedObj.optString("platform", "Link");
+        String title = embedObj.optString("title", "");
+        String description = embedObj.optString("description", "");
+        String author = embedObj.optString("author", "");
+        String thumbUrl = embedObj.optString("thumbnail", "");
+
+        container.setVisibility(View.VISIBLE);
+        container.setBackgroundColor(Color.parseColor("#F7F5F0"));
+        container.setPadding(10, 10, 10, 10);
+
+        if (thumbUrl.length() > 0 && !"null".equalsIgnoreCase(thumbUrl)) {
+            ImageView thumbView = new ImageView(context);
+            LinearLayout.LayoutParams imgParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.FILL_PARENT,
+                    (callbacks.getScreenWidth() * 9) / 20
+            );
+            imgParams.setMargins(0, 0, 0, 8);
+            thumbView.setLayoutParams(imgParams);
+            thumbView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            thumbView.setBackgroundColor(Color.parseColor("#1C1917"));
+            container.addView(thumbView);
+            imageLoader.LoadImageUrl(thumbUrl, thumbView);
+        }
+
+        TextView tvMeta = new TextView(context);
+        tvMeta.setTextSize(11);
+        tvMeta.setTypeface(null, Typeface.BOLD);
+        tvMeta.setTextColor(Color.parseColor("#2B5B84"));
+        tvMeta.setText(author.length() > 0 ? platform.toUpperCase() + " • " + author : platform.toUpperCase());
+        container.addView(tvMeta);
+
+        if (title.length() > 0) {
+            TextView tvTitle = new TextView(context);
+            tvTitle.setTextSize(13);
+            tvTitle.setTypeface(null, Typeface.BOLD);
+            tvTitle.setTextColor(Color.parseColor("#1C1917"));
+            tvTitle.setMaxLines(2);
+            tvTitle.setEllipsize(TextUtils.TruncateAt.END);
+            tvTitle.setPadding(0, 2, 0, 2);
+            tvTitle.setText(title);
+            container.addView(tvTitle);
+        }
+
+        if (description.length() > 0) {
+            TextView tvDesc = new TextView(context);
+            tvDesc.setTextSize(12);
+            tvDesc.setTextColor(Color.parseColor("#57534E"));
+            tvDesc.setMaxLines(3);
+            tvDesc.setEllipsize(TextUtils.TruncateAt.END);
+            tvDesc.setText(description);
+            container.addView(tvDesc);
+        }
+
+        container.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                try {
+                    context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl)));
+                } catch (Exception e) {
+                    Toast.makeText(context, "Unable to open link", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+    }
+
+    public void renderPoll(LinearLayout container, final JSONObject post, final JSONObject pollObj) {
+        if (container == null) return;
+        container.removeAllViews();
+
+        if (pollObj == null || pollObj.length() == 0) {
+            container.setVisibility(View.GONE);
+            return;
+        }
+
+        JSONArray options = pollObj.optJSONArray("options");
+        if (options == null || options.length() == 0) {
+            container.setVisibility(View.GONE);
+            return;
+        }
+
+        container.setVisibility(View.VISIBLE);
+        container.setBackgroundColor(Color.parseColor("#14888888"));
+        container.setPadding(12, 10, 12, 10);
+
+        final int pollId = pollObj.optInt("poll_id", -1);
+        final int votedOptionId = pollObj.optInt("user_voted_option_id", -1);
+        boolean hasVoted = votedOptionId > 0;
+
+        int totalVotes = 0;
+        for (int i = 0; i < options.length(); i++) {
+            JSONObject opt = options.optJSONObject(i);
+            if (opt != null) totalVotes += opt.optInt("votes", 0);
+        }
+
+        for (int i = 0; i < options.length(); i++) {
+            JSONObject opt = options.optJSONObject(i);
+            if (opt == null) continue;
+
+            final int optionId = opt.optInt("id", -1);
+            String optionText = opt.optString("text", "");
+            int votes = opt.optInt("votes", 0);
+            int percent = (totalVotes > 0) ? Math.round((votes * 100.0f) / totalVotes) : 0;
+            boolean isSelectedOption = (optionId == votedOptionId);
+
+            LinearLayout row = new LinearLayout(context);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setPadding(12, 10, 12, 10);
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.FILL_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+            rowParams.setMargins(0, 0, 0, 6);
+            row.setLayoutParams(rowParams);
+            row.setBackgroundColor(Color.parseColor(isSelectedOption ? "#330066CC" : "#22888888"));
+
+            View radioDot = new View(context);
+            LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(16, 16);
+            dotParams.setMargins(0, 4, 10, 0);
+            radioDot.setLayoutParams(dotParams);
+            radioDot.setBackgroundResource(isSelectedOption ? R.drawable.circle_selected : R.drawable.circle_normal);
+            row.addView(radioDot);
+
+            TextView txtOpt = new TextView(context);
+            txtOpt.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
+            txtOpt.setTextSize(13);
+            txtOpt.setTextColor(Color.parseColor("#222222"));
+            if (isSelectedOption) {
+                txtOpt.setTypeface(null, Typeface.BOLD);
+                txtOpt.setText("✓ " + optionText);
+            } else {
+                txtOpt.setText(optionText);
+            }
+            row.addView(txtOpt);
+
+            if (hasVoted || totalVotes > 0) {
+                TextView txtPct = new TextView(context);
+                txtPct.setTextSize(12);
+                txtPct.setTextColor(Color.parseColor("#555555"));
+                txtPct.setText(percent + "% (" + votes + ")");
+                row.addView(txtPct);
+            }
+
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (pollId != -1 && optionId != -1) {
+                        callbacks.onVotePoll(post, pollObj, pollId, optionId);
+                    }
+                }
+            });
+
+            container.addView(row);
+        }
+
+        TextView txtFooter = new TextView(context);
+        txtFooter.setTextSize(11);
+        txtFooter.setTextColor(Color.parseColor("#666666"));
+        txtFooter.setPadding(2, 2, 2, 0);
+        txtFooter.setText(totalVotes == 1 ? "1 vote" : totalVotes + " votes");
+        container.addView(txtFooter);
+    }
+
+    public void renderMediaItem(
+            final FrameLayout containerMedia,
+            final GifImageView imgPost,
+            final ProportionalVideoView videoPost,
+            final ImageButton btnPlayVideo,
+            final TextView txtMediaCount,
+            final Button btnPrevImage,
+            final Button btnNextImage,
+            final ArrayList<JSONObject> mediaItems,
+            final int index
+    ) {
+        JSONObject mediaObj = mediaItems.get(index);
+        final String rawUrl = mediaObj.optString("media_url", mediaObj.optString("url", ""));
+        String mediaType = mediaObj.optString("media_type", "").toLowerCase();
+        String thumbUrl = mediaObj.optString("thumbnail_url", mediaObj.optString("thumbnail", ""));
+        String width = mediaObj.optString("width", "");
+        String height = mediaObj.optString("height", mediaObj.optString("heigth", ""));
+
+        imgPost.setTag(R.id.imgPost, index);
+
+        int parsedW = 0;
+        int parsedH = 0;
+        try {
+            if (width.length() > 0 && height.length() > 0 && !width.equals("null") && !height.equals("null")) {
+                parsedW = Integer.parseInt(width);
+                parsedH = Integer.parseInt(height);
+            }
+        } catch (Exception ignored) {}
+
+        int targetWidth = (containerMedia != null && containerMedia.getWidth() > 0)
+                ? containerMedia.getWidth()
+                : callbacks.getScreenWidth();
+
+        int resolvedHeight = (parsedW > 0 && parsedH > 0)
+                ? (int) ((long) targetWidth * parsedH / parsedW)
+                : (targetWidth * 9) / 16;
+
+        applyDimensions(containerMedia, imgPost, videoPost, resolvedHeight, parsedW > 0 && parsedH > 0);
+
+        String lowerUrl = rawUrl.toLowerCase();
+        boolean isVideo = "video".equalsIgnoreCase(mediaType)
+                || lowerUrl.endsWith(".mp4")
+                || lowerUrl.endsWith(".mov")
+                || lowerUrl.endsWith(".webm")
+                || lowerUrl.endsWith(".mkv")
+                || lowerUrl.contains("/v/")
+                || lowerUrl.contains("video.twimg.com");
+
+        final int initialVideoW = parsedW;
+        final int initialVideoH = parsedH;
+
+        if (isVideo) {
+            if (btnPlayVideo != null) {
+                btnPlayVideo.setVisibility(View.VISIBLE);
+                btnPlayVideo.bringToFront();
+            }
+            if (videoPost != null) {
+                videoPost.setVisibility(View.GONE);
+            }
+            imgPost.setVisibility(View.VISIBLE);
+
+            String lowerThumb = thumbUrl.toLowerCase();
+            boolean hasValidThumb = thumbUrl.length() > 0
+                    && !"null".equalsIgnoreCase(thumbUrl)
+                    && !thumbUrl.equals(rawUrl)
+                    && !lowerThumb.endsWith(".mp4")
+                    && !lowerThumb.endsWith(".mov")
+                    && !lowerThumb.endsWith(".webm");
+
+            if (hasValidThumb) {
+                imgPost.setTag(thumbUrl);
+                imageLoader.LoadImageUrl(thumbUrl, imgPost);
+            } else {
+                imgPost.setTag(null);
+                imgPost.setImageResource(android.R.drawable.ic_media_play);
+            }
+
+            if (btnPlayVideo != null) {
+                btnPlayVideo.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        callbacks.onStopActiveVideo();
+
+                        imgPost.setVisibility(View.GONE);
+                        btnPlayVideo.setVisibility(View.GONE);
+                        videoPost.setVisibility(View.VISIBLE);
+
+                        int w = initialVideoW > 0 ? initialVideoW : 16;
+                        int h = initialVideoH > 0 ? initialVideoH : 9;
+                        videoPost.setVideoSize(w, h);
+                        if (initialVideoW > 0 && initialVideoH > 0) {
+                            int exactH = (int) ((long) callbacks.getScreenWidth() * initialVideoH / initialVideoW);
+                            applyDimensions(containerMedia, imgPost, videoPost, exactH, true);
+                        }
+
+                        String playableUrl = VideoQualityResolver.applyQualityToVideoUrl(context, rawUrl);
+
+                        MediaController mediaController = new MediaController(context);
+                        mediaController.setAnchorView(videoPost);
+                        videoPost.setMediaController(mediaController);
+                        videoPost.setVideoPath(playableUrl);
+                        videoPost.requestFocus();
+
+                        videoPost.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
+                            @Override
+                            public void onPrepared(MediaPlayer mp) {
+                                int realW = mp.getVideoWidth();
+                                int realH = mp.getVideoHeight();
+                                if (realW > 0 && realH > 0) {
+                                    videoPost.setVideoSize(realW, realH);
+                                    int exactH = (int) ((long) callbacks.getScreenWidth() * realH / realW);
+                                    applyDimensions(containerMedia, imgPost, videoPost, exactH, true);
+                                    videoPost.requestLayout();
+                                    if (containerMedia != null) containerMedia.requestLayout();
+                                }
+                                mp.setLooping(false);
+                                mp.start();
+                            }
+                        });
+
+                        videoPost.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
+                            @Override
+                            public void onCompletion(MediaPlayer mp) {
+                                callbacks.onStopActiveVideo();
+                            }
+                        });
+
+                        videoPost.setOnErrorListener(new MediaPlayer.OnErrorListener() {
+                            @Override
+                            public boolean onError(MediaPlayer mp, int what, int extra) {
+                                callbacks.onStopActiveVideo();
+                                Toast.makeText(context, "Erro ao reproduzir vídeo", Toast.LENGTH_SHORT).show();
+                                return true;
+                            }
+                        });
+
+                        callbacks.onRegisterActiveVideo(videoPost, btnPlayVideo, imgPost);
+                    }
+                });
+            }
+        } else {
+            if (btnPlayVideo != null) btnPlayVideo.setVisibility(View.GONE);
+            if (videoPost != null) videoPost.setVisibility(View.GONE);
+            imgPost.setVisibility(View.VISIBLE);
+
+            imgPost.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    Intent intent = new Intent(context, ViewPicture.class);
+                    intent.putExtra("type", "Image");
+                    intent.putExtra("url", rawUrl);
+                    context.startActivity(intent);
+                }
+            });
+
+            imgPost.setTag(rawUrl);
+            imageLoader.LoadImageUrl(rawUrl, imgPost);
+        }
+
+        updateCarouselControls(index, mediaItems.size(), txtMediaCount, btnPrevImage, btnNextImage);
+    }
+
+    private void applyDimensions(FrameLayout containerMedia, GifImageView imgPost, ProportionalVideoView videoPost, int heightPx, boolean fitXy) {
+        if (containerMedia != null && containerMedia.getLayoutParams() != null) {
+            ViewGroup.LayoutParams cp = containerMedia.getLayoutParams();
+            cp.width = ViewGroup.LayoutParams.FILL_PARENT;
+            cp.height = heightPx;
+            containerMedia.setLayoutParams(cp);
+        }
+        if (imgPost != null && imgPost.getLayoutParams() != null) {
+            ViewGroup.LayoutParams ip = imgPost.getLayoutParams();
+            ip.width = ViewGroup.LayoutParams.FILL_PARENT;
+            ip.height = heightPx;
+            imgPost.setLayoutParams(ip);
+            imgPost.setScaleType(fitXy ? ImageView.ScaleType.FIT_XY : ImageView.ScaleType.FIT_CENTER);
+        }
+        if (videoPost != null && videoPost.getLayoutParams() != null) {
+            ViewGroup.LayoutParams vp = videoPost.getLayoutParams();
+            vp.width = ViewGroup.LayoutParams.FILL_PARENT;
+            vp.height = heightPx;
+            videoPost.setLayoutParams(vp);
+        }
+    }
+
+    private void updateCarouselControls(int index, int total, TextView txtCount, Button btnPrev, Button btnNext) {
+        if (total > 1) {
+            if (txtCount != null) {
+                txtCount.setText((index + 1) + "/" + total);
+                txtCount.setVisibility(View.VISIBLE);
+            }
+            if (btnPrev != null) btnPrev.setVisibility(index > 0 ? View.VISIBLE : View.GONE);
+            if (btnNext != null) btnNext.setVisibility(index < total - 1 ? View.VISIBLE : View.GONE);
+        } else {
+            if (txtCount != null) txtCount.setVisibility(View.GONE);
+            if (btnPrev != null) btnPrev.setVisibility(View.GONE);
+            if (btnNext != null) btnNext.setVisibility(View.GONE);
+        }
+    }
+}
