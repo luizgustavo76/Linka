@@ -5,18 +5,28 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.ClipDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.media.MediaPlayer;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
+import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.MediaController;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -24,11 +34,16 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class PostCardRenderer {
 
+    private static final int OVERLAY_TAG = 0x7F0A0101;
+    private static final int CYAN_SOFT = Color.parseColor("#7DD3FC");
+    private static final int CYAN_SOFT_GLOW = Color.parseColor("#387DD3FC");
+    private static final int TRACK_BG = Color.parseColor("#38FFFFFF");
     private static final Pattern VIDEO_UUID_PATTERN = Pattern.compile(
             "/(?:v|videos)/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})"
     );
@@ -45,11 +60,66 @@ public class PostCardRenderer {
     private final Context context;
     private final ImageLoader imageLoader;
     private final CardCallbacks callbacks;
+    private final Handler uiHandler = new Handler(Looper.getMainLooper());
 
     public PostCardRenderer(Context context, ImageLoader imageLoader, CardCallbacks callbacks) {
         this.context = context;
         this.imageLoader = imageLoader;
         this.callbacks = callbacks;
+    }
+
+    private int dp(float value) {
+        return Math.max(1, Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, value, context.getResources().getDisplayMetrics()
+        )));
+    }
+
+    private LayerDrawable createSoftCyanProgressDrawable() {
+        int lineHeight = dp(5);
+
+        GradientDrawable bgShape = new GradientDrawable();
+        bgShape.setShape(GradientDrawable.RECTANGLE);
+        bgShape.setCornerRadius(lineHeight / 2f);
+        bgShape.setColor(TRACK_BG);
+        bgShape.setSize(-1, lineHeight);
+
+        GradientDrawable secShape = new GradientDrawable();
+        secShape.setShape(GradientDrawable.RECTANGLE);
+        secShape.setCornerRadius(lineHeight / 2f);
+        secShape.setColor(CYAN_SOFT_GLOW);
+        secShape.setSize(-1, lineHeight);
+        ClipDrawable secClip = new ClipDrawable(secShape, Gravity.LEFT, ClipDrawable.HORIZONTAL);
+
+        GradientDrawable progShape = new GradientDrawable();
+        progShape.setShape(GradientDrawable.RECTANGLE);
+        progShape.setCornerRadius(lineHeight / 2f);
+        progShape.setColor(CYAN_SOFT);
+        progShape.setSize(-1, lineHeight);
+        ClipDrawable progClip = new ClipDrawable(progShape, Gravity.LEFT, ClipDrawable.HORIZONTAL);
+
+        LayerDrawable layerDrawable = new LayerDrawable(new Drawable[]{bgShape, secClip, progClip});
+        layerDrawable.setId(0, android.R.id.background);
+        layerDrawable.setId(1, android.R.id.secondaryProgress);
+        layerDrawable.setId(2, android.R.id.progress);
+        return layerDrawable;
+    }
+
+    private Drawable createSoftCyanThumbDrawable() {
+        int size = dp(12);
+        GradientDrawable thumb = new GradientDrawable();
+        thumb.setShape(GradientDrawable.OVAL);
+        thumb.setColor(CYAN_SOFT);
+        thumb.setStroke(dp(1.5f), Color.parseColor("#E0F2FE"));
+        thumb.setSize(size, size);
+        return thumb;
+    }
+
+    private void styleSeekBar(SeekBar seekBar) {
+        seekBar.setMax(1000);
+        seekBar.setProgressDrawable(createSoftCyanProgressDrawable());
+        seekBar.setThumb(createSoftCyanThumbDrawable());
+        seekBar.setThumbOffset(dp(6));
+        seekBar.setMinimumHeight(dp(18));
     }
 
     private String resolveFallbackVideoThumb(String videoUrl, String providedThumb) {
@@ -79,6 +149,93 @@ public class PostCardRenderer {
             }
         }
         return "";
+    }
+
+    private String formatDurationMs(int ms) {
+        if (ms < 0) ms = 0;
+        int totalSec = ms / 1000;
+        int min = totalSec / 60;
+        int sec = totalSec % 60;
+        return String.format(Locale.US, "%02d:%02d", min, sec);
+    }
+
+    private LinearLayout getOrCreateDiscreetOverlay(final FrameLayout containerMedia, final ProportionalVideoView videoPost) {
+        if (containerMedia == null) return null;
+        View existing = containerMedia.findViewWithTag(OVERLAY_TAG);
+        if (existing instanceof LinearLayout) {
+            LinearLayout existingHud = (LinearLayout) existing;
+            if (existingHud.getChildCount() > 2 && existingHud.getChildAt(2) instanceof SeekBar) {
+                styleSeekBar((SeekBar) existingHud.getChildAt(2));
+            }
+            return existingHud;
+        }
+
+        LinearLayout hud = new LinearLayout(context);
+        hud.setTag(OVERLAY_TAG);
+        hud.setOrientation(LinearLayout.HORIZONTAL);
+        hud.setGravity(Gravity.CENTER_VERTICAL);
+        hud.setPadding(dp(10), dp(6), dp(10), dp(6));
+        hud.setVisibility(View.GONE);
+
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.parseColor("#B8111111"));
+        bg.setCornerRadius(dp(10));
+        hud.setBackgroundDrawable(bg);
+
+        FrameLayout.LayoutParams hudParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.FILL_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM
+        );
+        hudParams.setMargins(dp(10), 0, dp(10), dp(10));
+        hud.setLayoutParams(hudParams);
+
+        final TextView btnToggle = new TextView(context);
+        btnToggle.setText("||");
+        btnToggle.setTextColor(Color.WHITE);
+        btnToggle.setTextSize(13);
+        btnToggle.setTypeface(null, Typeface.BOLD);
+        btnToggle.setPadding(dp(6), dp(3), dp(10), dp(3));
+        hud.addView(btnToggle);
+
+        final TextView txtCurrent = new TextView(context);
+        txtCurrent.setText("00:00");
+        txtCurrent.setTextColor(Color.parseColor("#E5E5E5"));
+        txtCurrent.setTextSize(11);
+        txtCurrent.setPadding(0, 0, dp(6), 0);
+        hud.addView(txtCurrent);
+
+        final SeekBar seekBar = new SeekBar(context);
+        LinearLayout.LayoutParams sbParams = new LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1.0f
+        );
+        sbParams.setMargins(dp(2), 0, dp(6), 0);
+        seekBar.setLayoutParams(sbParams);
+        styleSeekBar(seekBar);
+        hud.addView(seekBar);
+
+        final TextView txtTotal = new TextView(context);
+        txtTotal.setText("00:00");
+        txtTotal.setTextColor(Color.parseColor("#B5B5B5"));
+        txtTotal.setTextSize(11);
+        hud.addView(txtTotal);
+
+        containerMedia.addView(hud);
+        return hud;
+    }
+
+    private void hideDiscreetOverlay(FrameLayout containerMedia) {
+        if (containerMedia == null) return;
+        View existing = containerMedia.findViewWithTag(OVERLAY_TAG);
+        if (existing != null) {
+            existing.setVisibility(View.GONE);
+            Object tag = existing.getTag(R.id.videoPost);
+            if (tag instanceof Runnable) {
+                uiHandler.removeCallbacks((Runnable) tag);
+            }
+        }
     }
 
     public LinearLayout ensureDynamicContainer(View convertView, TextView tvText, String tag, int marginLeft, int marginTop, int marginRight, int marginBottom) {
@@ -418,6 +575,8 @@ public class PostCardRenderer {
             final ArrayList<JSONObject> mediaItems,
             final int index
     ) {
+        hideDiscreetOverlay(containerMedia);
+
         JSONObject mediaObj = mediaItems.get(index);
         final String rawUrl = mediaObj.optString("media_url", mediaObj.optString("url", ""));
         String mediaType = mediaObj.optString("media_type", "").toLowerCase();
@@ -465,6 +624,7 @@ public class PostCardRenderer {
             }
             if (videoPost != null) {
                 videoPost.setVisibility(View.GONE);
+                videoPost.setMediaController(null);
             }
             imgPost.setVisibility(View.VISIBLE);
 
@@ -488,6 +648,7 @@ public class PostCardRenderer {
                         imgPost.setVisibility(View.GONE);
                         btnPlayVideo.setVisibility(View.GONE);
                         videoPost.setVisibility(View.VISIBLE);
+                        videoPost.setMediaController(null);
 
                         int w = initialVideoW > 0 ? initialVideoW : 16;
                         int h = initialVideoH > 0 ? initialVideoH : 9;
@@ -498,10 +659,151 @@ public class PostCardRenderer {
                         }
 
                         String playableUrl = VideoQualityResolver.applyQualityToVideoUrl(context, rawUrl);
+                        final LinearLayout hud = getOrCreateDiscreetOverlay(containerMedia, videoPost);
+                        if (hud != null) {
+                            hud.setVisibility(View.GONE);
+                            hud.bringToFront();
+                        }
 
-                        MediaController mediaController = new MediaController(context);
-                        mediaController.setAnchorView(videoPost);
-                        videoPost.setMediaController(mediaController);
+                        final TextView btnToggle = (hud != null && hud.getChildCount() > 0) ? (TextView) hud.getChildAt(0) : null;
+                        final TextView txtCurrent = (hud != null && hud.getChildCount() > 1) ? (TextView) hud.getChildAt(1) : null;
+                        final SeekBar seekBar = (hud != null && hud.getChildCount() > 2) ? (SeekBar) hud.getChildAt(2) : null;
+                        final TextView txtTotal = (hud != null && hud.getChildCount() > 3) ? (TextView) hud.getChildAt(3) : null;
+
+                        final boolean[] isSeeking = new boolean[]{false};
+                        final Runnable autoHideRunnable = new Runnable() {
+                            @Override
+                            public void run() {
+                                if (hud != null && !isSeeking[0]) {
+                                    hud.setVisibility(View.GONE);
+                                }
+                            }
+                        };
+                        if (hud != null) {
+                            hud.setTag(R.id.videoPost, autoHideRunnable);
+                        }
+
+                        final Runnable progressRunnable = new Runnable() {
+                            @Override
+                            public void run() {
+                                if (videoPost != null && videoPost.getVisibility() == View.VISIBLE) {
+                                    try {
+                                        int dur = videoPost.getDuration();
+                                        int pos = videoPost.getCurrentPosition();
+                                        if (dur > 0 && !isSeeking[0] && seekBar != null) {
+                                            seekBar.setProgress((int) ((pos * 1000L) / dur));
+                                        }
+                                        if (txtCurrent != null) {
+                                            txtCurrent.setText(formatDurationMs(pos));
+                                        }
+                                    } catch (Exception ignored) {}
+                                    uiHandler.postDelayed(this, 250);
+                                }
+                            }
+                        };
+
+                        if (btnToggle != null) {
+                            btnToggle.setOnClickListener(new View.OnClickListener() {
+                                @Override
+                                public void onClick(View tv) {
+                                    if (videoPost.isPlaying()) {
+                                        videoPost.pause();
+                                        btnToggle.setText("▶");
+                                    } else {
+                                        videoPost.start();
+                                        btnToggle.setText("||");
+                                    }
+                                    if (hud != null) {
+                                        uiHandler.removeCallbacks(autoHideRunnable);
+                                        uiHandler.postDelayed(autoHideRunnable, 2600);
+                                    }
+                                }
+                            });
+                        }
+
+                        if (seekBar != null) {
+                            seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                                @Override
+                                public void onProgressChanged(SeekBar sb, int progress, boolean fromUser) {
+                                    if (fromUser) {
+                                        int dur = videoPost.getDuration();
+                                        if (dur > 0 && txtCurrent != null) {
+                                            int targetPos = (int) ((dur * (long) progress) / 1000L);
+                                            txtCurrent.setText(formatDurationMs(targetPos));
+                                        }
+                                    }
+                                }
+
+                                @Override
+                                public void onStartTrackingTouch(SeekBar sb) {
+                                    isSeeking[0] = true;
+                                    if (hud != null) uiHandler.removeCallbacks(autoHideRunnable);
+                                    ViewParent p = videoPost.getParent();
+                                    if (p != null) p.requestDisallowInterceptTouchEvent(true);
+                                }
+
+                                @Override
+                                public void onStopTrackingTouch(SeekBar sb) {
+                                    int dur = videoPost.getDuration();
+                                    if (dur > 0) {
+                                        int targetPos = (int) ((dur * (long) sb.getProgress()) / 1000L);
+                                        videoPost.seekTo(targetPos);
+                                    }
+                                    isSeeking[0] = false;
+                                    if (hud != null) {
+                                        uiHandler.removeCallbacks(autoHideRunnable);
+                                        uiHandler.postDelayed(autoHideRunnable, 2600);
+                                    }
+                                }
+                            });
+                        }
+
+                        final int touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
+                        videoPost.setOnTouchListener(new View.OnTouchListener() {
+                            private float downX = 0f;
+                            private float downY = 0f;
+                            private boolean moved = false;
+
+                            @Override
+                            public boolean onTouch(View v, MotionEvent event) {
+                                switch (event.getAction()) {
+                                    case MotionEvent.ACTION_DOWN:
+                                        downX = event.getX();
+                                        downY = event.getY();
+                                        moved = false;
+                                        return true;
+                                    case MotionEvent.ACTION_MOVE:
+                                        if (Math.abs(event.getX() - downX) > touchSlop
+                                                || Math.abs(event.getY() - downY) > touchSlop) {
+                                            moved = true;
+                                            return false;
+                                        }
+                                        return true;
+                                    case MotionEvent.ACTION_UP:
+                                        if (!moved && hud != null) {
+                                            if (hud.getVisibility() == View.VISIBLE) {
+                                                hud.setVisibility(View.GONE);
+                                                uiHandler.removeCallbacks(autoHideRunnable);
+                                            } else {
+                                                if (btnToggle != null) {
+                                                    btnToggle.setText(videoPost.isPlaying() ? "||" : "▶");
+                                                }
+                                                styleSeekBar(seekBar);
+                                                hud.setVisibility(View.VISIBLE);
+                                                hud.bringToFront();
+                                                uiHandler.removeCallbacks(autoHideRunnable);
+                                                uiHandler.postDelayed(autoHideRunnable, 2600);
+                                            }
+                                        }
+                                        return true;
+                                    case MotionEvent.ACTION_CANCEL:
+                                        moved = true;
+                                        return false;
+                                }
+                                return false;
+                            }
+                        });
+
                         videoPost.setVideoPath(playableUrl);
                         videoPost.requestFocus();
 
@@ -516,22 +818,36 @@ public class PostCardRenderer {
                                     applyDimensions(containerMedia, imgPost, videoPost, exactH, true);
                                     videoPost.requestLayout();
                                     if (containerMedia != null) containerMedia.requestLayout();
+                                    if (hud != null) hud.bringToFront();
                                 }
-                                mp.setLooping(false);
+                                if (txtTotal != null) {
+                                    txtTotal.setText(formatDurationMs(mp.getDuration()));
+                                }
+                                if (btnToggle != null) {
+                                    btnToggle.setText("||");
+                                }
+                                mp.setLooping(true);
                                 mp.start();
+                                uiHandler.removeCallbacks(progressRunnable);
+                                uiHandler.post(progressRunnable);
                             }
                         });
 
                         videoPost.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
                             @Override
                             public void onCompletion(MediaPlayer mp) {
-                                callbacks.onStopActiveVideo();
+                                try {
+                                    mp.seekTo(0);
+                                    mp.start();
+                                } catch (Exception ignored) {}
                             }
                         });
 
                         videoPost.setOnErrorListener(new MediaPlayer.OnErrorListener() {
                             @Override
                             public boolean onError(MediaPlayer mp, int what, int extra) {
+                                uiHandler.removeCallbacks(progressRunnable);
+                                hideDiscreetOverlay(containerMedia);
                                 callbacks.onStopActiveVideo();
                                 Toast.makeText(context, "Erro ao reproduzir vídeo", Toast.LENGTH_SHORT).show();
                                 return true;
@@ -597,7 +913,7 @@ public class PostCardRenderer {
         } else {
             if (txtCount != null) txtCount.setVisibility(View.GONE);
             if (btnPrev != null) btnPrev.setVisibility(View.GONE);
-            if (btnNext != null) btnNext.setVisibility(View.GONE);
+            if (btnNext != null) btnNext.setVisibility(index < total - 1 ? View.VISIBLE : View.GONE);
         }
     }
 }
