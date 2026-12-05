@@ -24,8 +24,14 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class PostCardRenderer {
+
+    private static final Pattern VIDEO_UUID_PATTERN = Pattern.compile(
+            "/(?:v|videos)/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})"
+    );
 
     public interface CardCallbacks {
         void onOpenComments(JSONObject post);
@@ -44,6 +50,35 @@ public class PostCardRenderer {
         this.context = context;
         this.imageLoader = imageLoader;
         this.callbacks = callbacks;
+    }
+
+    private String resolveFallbackVideoThumb(String videoUrl, String providedThumb) {
+        if (providedThumb != null) {
+            String trimmed = providedThumb.trim();
+            String lower = trimmed.toLowerCase();
+            if (trimmed.length() > 0
+                    && !"null".equals(lower)
+                    && !trimmed.equals(videoUrl)
+                    && !lower.endsWith(".mp4")
+                    && !lower.endsWith(".mov")
+                    && !lower.endsWith(".webm")
+                    && !lower.endsWith(".mkv")) {
+                return trimmed;
+            }
+        }
+        if (videoUrl != null && videoUrl.length() > 0) {
+            Matcher m = VIDEO_UUID_PATTERN.matcher(videoUrl);
+            if (m.find()) {
+                String uuid = m.group(1);
+                Uri parsed = Uri.parse(videoUrl);
+                String scheme = parsed.getScheme();
+                String host = parsed.getEncodedAuthority();
+                if (scheme != null && host != null && host.length() > 0) {
+                    return scheme + "://" + host + "/videos/" + uuid + "/thumb.jpg";
+                }
+            }
+        }
+        return "";
     }
 
     public LinearLayout ensureDynamicContainer(View convertView, TextView tvText, String tag, int marginLeft, int marginTop, int marginRight, int marginBottom) {
@@ -386,7 +421,7 @@ public class PostCardRenderer {
         JSONObject mediaObj = mediaItems.get(index);
         final String rawUrl = mediaObj.optString("media_url", mediaObj.optString("url", ""));
         String mediaType = mediaObj.optString("media_type", "").toLowerCase();
-        String thumbUrl = mediaObj.optString("thumbnail_url", mediaObj.optString("thumbnail", ""));
+        String rawThumb = mediaObj.optString("thumbnail_url", mediaObj.optString("thumbnail", ""));
         String width = mediaObj.optString("width", "");
         String height = mediaObj.optString("height", mediaObj.optString("heigth", ""));
 
@@ -433,18 +468,13 @@ public class PostCardRenderer {
             }
             imgPost.setVisibility(View.VISIBLE);
 
-            String lowerThumb = thumbUrl.toLowerCase();
-            boolean hasValidThumb = thumbUrl.length() > 0
-                    && !"null".equalsIgnoreCase(thumbUrl)
-                    && !thumbUrl.equals(rawUrl)
-                    && !lowerThumb.endsWith(".mp4")
-                    && !lowerThumb.endsWith(".mov")
-                    && !lowerThumb.endsWith(".webm");
-
-            if (hasValidThumb) {
+            String thumbUrl = resolveFallbackVideoThumb(rawUrl, rawThumb);
+            if (thumbUrl.length() > 0) {
+                imgPost.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 imgPost.setTag(thumbUrl);
                 imageLoader.LoadImageUrl(thumbUrl, imgPost);
             } else {
+                imgPost.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
                 imgPost.setTag(null);
                 imgPost.setImageResource(android.R.drawable.ic_media_play);
             }

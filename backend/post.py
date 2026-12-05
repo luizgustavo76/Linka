@@ -47,6 +47,7 @@ if root_flags.get("mastodon-federation"):
 post_bp = Blueprint("post", __name__)
 load_dotenv("backend.env")
 DATABASE_URL = os.getenv("DATABASE_URL")
+MY_DOMINIO_PROXY = os.getenv("MY_DOMINIO_PROXY", "http://luiz.nekomist.ovh").rstrip("/")
 
 bg_executor = ThreadPoolExecutor(max_workers=5)
 
@@ -56,6 +57,23 @@ def get_db():
     if not db_url:
         raise ValueError("[ERRO CRÍTICO] DATABASE_URL não está definida nas variáveis de ambiente!")
     return psycopg2.connect(db_url, cursor_factory=RealDictCursor)
+
+
+def extract_video_uuid_from_url(media_url):
+    if not media_url or not isinstance(media_url, str):
+        return None
+    m = re.search(r"/(?:v|videos)/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})", media_url)
+    return m.group(1) if m else None
+
+
+def resolve_video_thumbnail_url(media_url, existing_thumb=""):
+    if existing_thumb and isinstance(existing_thumb, str) and existing_thumb.strip() and existing_thumb.strip().lower() != "null":
+        return existing_thumb.strip()
+    vid_uuid = extract_video_uuid_from_url(media_url)
+    if vid_uuid:
+        base = MY_DOMINIO_PROXY or "http://luiz.nekomist.ovh"
+        return f"{base}/videos/{vid_uuid}/thumb.jpg"
+    return ""
 
 
 def get_image_dimensions(url):
@@ -298,7 +316,7 @@ def get_relative_time(post_date):
     return f"{years} year ago" if years == 1 else f"{years} years ago"
 
 
-def parse_media_list(media_raw, media_type_raw, width_raw, height_raw):
+def parse_media_list(media_raw, media_type_raw, width_raw, height_raw, default_thumb=""):
     media_items = []
     if not media_raw:
         return media_items
@@ -309,18 +327,29 @@ def parse_media_list(media_raw, media_type_raw, width_raw, height_raw):
             if isinstance(parsed, list):
                 for item in parsed:
                     if isinstance(item, dict):
+                        m_url = item.get("media_url", item.get("url", ""))
+                        m_type = item.get("media_type", "image")
+                        thumb = resolve_video_thumbnail_url(
+                            m_url,
+                            item.get("thumbnail") or item.get("thumbnail_url") or default_thumb
+                        ) if (m_type == "video" or extract_video_uuid_from_url(m_url)) else (item.get("thumbnail") or default_thumb or "")
                         media_items.append({
-                            "media_url": item.get("media_url", item.get("url", "")),
-                            "media_type": item.get("media_type", "image"),
+                            "media_url": m_url,
+                            "media_type": m_type,
                             "width": str(item.get("width", "")),
-                            "heigth": str(item.get("heigth", item.get("height", "")))
+                            "heigth": str(item.get("heigth", item.get("height", ""))),
+                            "thumbnail": thumb,
+                            "thumbnail_url": thumb
                         })
                     elif isinstance(item, str):
+                        thumb = resolve_video_thumbnail_url(item, default_thumb) if extract_video_uuid_from_url(item) else (default_thumb or "")
                         media_items.append({
                             "media_url": item,
                             "media_type": "image",
                             "width": "",
-                            "heigth": ""
+                            "heigth": "",
+                            "thumbnail": thumb,
+                            "thumbnail_url": thumb
                         })
                 return media_items
         except Exception:
@@ -329,19 +358,27 @@ def parse_media_list(media_raw, media_type_raw, width_raw, height_raw):
     if isinstance(media_raw, str) and "," in media_raw:
         urls = [u.strip() for u in media_raw.split(",") if u.strip()]
         for u in urls:
+            m_type = media_type_raw or "image"
+            thumb = resolve_video_thumbnail_url(u, default_thumb) if (m_type == "video" or extract_video_uuid_from_url(u)) else (default_thumb or "")
             media_items.append({
                 "media_url": u,
-                "media_type": media_type_raw or "image",
+                "media_type": m_type,
                 "width": str(width_raw or ""),
-                "heigth": str(height_raw or "")
+                "heigth": str(height_raw or ""),
+                "thumbnail": thumb,
+                "thumbnail_url": thumb
             })
         return media_items
 
+    m_type = media_type_raw or "image"
+    thumb = resolve_video_thumbnail_url(media_raw, default_thumb) if (m_type == "video" or extract_video_uuid_from_url(media_raw)) else (default_thumb or "")
     media_items.append({
         "media_url": media_raw,
-        "media_type": media_type_raw or "image",
+        "media_type": m_type,
         "width": str(width_raw or ""),
-        "heigth": str(height_raw or "")
+        "heigth": str(height_raw or ""),
+        "thumbnail": thumb,
+        "thumbnail_url": thumb
     })
     return media_items
 
@@ -499,13 +536,15 @@ def share_post_page(post_id):
         media_list = []
         if media_rows:
             for row in media_rows:
+                m_type = row["media_type"] or "image"
+                thumb = resolve_video_thumbnail_url(row["media_url"], row["thumbnail"] or "") if (m_type == "video" or extract_video_uuid_from_url(row["media_url"])) else (row["thumbnail"] or "")
                 media_list.append({
                     "media_url": row["media_url"],
-                    "media_type": row["media_type"] or "image",
-                    "thumbnail": row["thumbnail"] or ""
+                    "media_type": m_type,
+                    "thumbnail": thumb
                 })
         elif main_media_url:
-            media_list = parse_media_list(main_media_url, main_media_type, "", "")
+            media_list = parse_media_list(main_media_url, main_media_type, "", "", default_thumb=post["thumbnail"] or "")
 
         og_image = ""
         if media_list:
@@ -609,6 +648,7 @@ def new_comment():
     else:
         return jsonify({"status": "forbidden"}), 403
 
+
 @post_bp.route("/edit-post", methods=["POST"])
 def edit_post():
     data = request.get_json(silent=True) or {}
@@ -704,6 +744,7 @@ def view_comments():
     finally:
         cur.close()
         conn.close()
+
 
 def get_internal_feed_posts():
     conn = get_db()
@@ -1007,15 +1048,20 @@ def new_post():
                     mentions_module.createMention(username, user, text_post, None, None, "post")
 
             main_media = media
+            main_thumb = data.get("thumbnail") or data.get("thumbnail_url") or ""
             if not main_media and media_list_input and len(media_list_input) > 0:
                 first_item = media_list_input[0]
                 if isinstance(first_item, dict):
-                    main_media = first_item.get("media_url")
+                    main_media = first_item.get("media_url") or first_item.get("url")
                     media_type = first_item.get("media_type", "image")
                     width = first_item.get("width", "")
                     heigth = first_item.get("heigth") or first_item.get("height", "")
+                    main_thumb = first_item.get("thumbnail") or first_item.get("thumbnail_url") or main_thumb
                 elif isinstance(first_item, str):
                     main_media = first_item
+
+            if media_type == "video" or extract_video_uuid_from_url(main_media):
+                main_thumb = resolve_video_thumbnail_url(main_media, main_thumb)
 
             conn = get_db()
             cur = conn.cursor()
@@ -1035,16 +1081,16 @@ def new_post():
                 cur.execute(
                     """
                     INSERT INTO posts(
-                        username, text_post, datetime, media, media_type, width, heigth,
+                        username, text_post, datetime, media, media_type, width, heigth, thumbnail,
                         repost_id, repost_username, repost_text, repost_datetime,
                         repost_media_url, repost_media_width, repost_media_height
                     ) 
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) 
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) 
                     RETURNING id
                     """,
                     (
                         username, text_post, datetime_post, main_media, media_type,
-                        str(width or ""), str(heigth or ""),
+                        str(width or ""), str(heigth or ""), main_thumb or None,
                         original_id, username_repost, text_post_repost, datetime_repost,
                         media_url_repost, width_repost, height_repost
                     )
@@ -1103,23 +1149,28 @@ def new_post():
                             m_type = item.get("media_type", "image")
                             m_w = str(item.get("width", ""))
                             m_h = str(item.get("heigth", item.get("height", "")))
+                            m_thumb = item.get("thumbnail") or item.get("thumbnail_url") or ""
                         else:
                             m_url = str(item)
                             m_type = "image"
                             m_w = ""
                             m_h = ""
+                            m_thumb = ""
+
+                        if m_type == "video" or extract_video_uuid_from_url(m_url):
+                            m_thumb = resolve_video_thumbnail_url(m_url, m_thumb)
 
                         if m_url:
                             cur.execute(
                                 """
-                                INSERT INTO post_media(post_id, media_url, media_type, width, heigth) 
-                                VALUES (%s, %s, %s, %s, %s) 
+                                INSERT INTO post_media(post_id, media_url, media_type, width, heigth, thumbnail) 
+                                VALUES (%s, %s, %s, %s, %s, %s) 
                                 RETURNING id
                                 """,
-                                (post_id, m_url, m_type, m_w, m_h)
+                                (post_id, m_url, m_type, m_w, m_h, m_thumb or None)
                             )
                             item_id = cur.fetchone()["id"]
-                            if not m_w or not m_h:
+                            if (not m_w or not m_h) and m_type != "video":
                                 background_media_items.append({"id": item_id, "media_url": m_url})
 
                 conn.commit()
@@ -1316,12 +1367,16 @@ def feed():
             pid = row["post_id"]
             if pid not in media_by_post:
                 media_by_post[pid] = []
+            m_url = row["media_url"]
+            m_type = row["media_type"] or "image"
+            thumb = resolve_video_thumbnail_url(m_url, row["thumbnail"] or "") if (m_type == "video" or extract_video_uuid_from_url(m_url)) else (row["thumbnail"] or "")
             media_by_post[pid].append({
-                "media_url": row["media_url"],
-                "media_type": row["media_type"] or "image",
+                "media_url": m_url,
+                "media_type": m_type,
                 "width": row["width"] or "",
                 "heigth": row["heigth"] or "",
-                "thumbnail": row["thumbnail"] or ""
+                "thumbnail": thumb,
+                "thumbnail_url": thumb
             })
 
         lista_posts = []
@@ -1336,11 +1391,12 @@ def feed():
             is_following = bool(post.get("is_following"))
             main_width = post["width"] or ""
             main_heigth = post["heigth"] or ""
-            main_thumbnail = post["thumbnail"] or ""
+            main_thumbnail = resolve_video_thumbnail_url(media_url, post["thumbnail"] or "") if (media_type == "video" or extract_video_uuid_from_url(media_url)) else (post["thumbnail"] or "")
+
             if post_id in media_by_post:
                 media_list = media_by_post[post_id]
             else:
-                media_list = parse_media_list(media_url, media_type, main_width, main_heigth)
+                media_list = parse_media_list(media_url, media_type, main_width, main_heigth, default_thumb=main_thumbnail)
 
             has_media = len(media_list) > 0 and bool(media_list[0].get("media_url"))
             embed_obj = build_post_embed(text_content, has_media)
@@ -1373,7 +1429,8 @@ def feed():
                     "media_type": media_type or "image",
                     "width": main_width,
                     "heigth": main_heigth,
-                    "thumbnail": main_thumbnail
+                    "thumbnail": main_thumbnail,
+                    "thumbnail_url": main_thumbnail
                 },
                 "media_list": media_list,
                 "media_attachments": media_list,
@@ -1393,6 +1450,8 @@ def feed():
     finally:
         cur.close()
         conn.close()
+
+
 @post_bp.route("/star", methods=["POST"])
 def star():
     data = request.get_json(silent=True) or {}
@@ -1524,21 +1583,27 @@ def new_feed():
 
             main_width = post["width"] or ""
             main_heigth = post["heigth"] or ""
+            main_thumb = resolve_video_thumbnail_url(media_url, "") if (media_type == "video" or extract_video_uuid_from_url(media_url)) else ""
 
-            cur.execute("SELECT id, media_url, media_type, width, heigth FROM post_media WHERE post_id = %s", (post_id,))
+            cur.execute("SELECT id, media_url, media_type, width, heigth, thumbnail FROM post_media WHERE post_id = %s", (post_id,))
             media_rows = cur.fetchall()
 
             media_list = []
             if media_rows:
                 for row in media_rows:
+                    m_url = row["media_url"]
+                    m_type = row["media_type"] or "image"
+                    thumb = resolve_video_thumbnail_url(m_url, row["thumbnail"] or "") if (m_type == "video" or extract_video_uuid_from_url(m_url)) else (row["thumbnail"] or "")
                     media_list.append({
-                        "media_url": row["media_url"],
-                        "media_type": row["media_type"] or "image",
+                        "media_url": m_url,
+                        "media_type": m_type,
                         "width": row["width"] or "",
-                        "heigth": row["heigth"] or ""
+                        "heigth": row["heigth"] or "",
+                        "thumbnail": thumb,
+                        "thumbnail_url": thumb
                     })
             else:
-                media_list = parse_media_list(media_url, media_type, main_width, main_heigth)
+                media_list = parse_media_list(media_url, media_type, main_width, main_heigth, default_thumb=main_thumb)
 
             has_media = len(media_list) > 0 and bool(media_list[0].get("media_url"))
             embed_obj = build_post_embed(text_content, has_media)
@@ -1567,7 +1632,9 @@ def new_feed():
                     "media_url": media_url or "",
                     "media_type": media_type or "image",
                     "width": main_width,
-                    "heigth": main_heigth
+                    "heigth": main_heigth,
+                    "thumbnail": main_thumb,
+                    "thumbnail_url": main_thumb
                 },
                 "media_list": media_list,
                 "media_attachments": media_list,
@@ -1703,12 +1770,16 @@ def friends_feed():
             pid = row["post_id"]
             if pid not in media_by_post:
                 media_by_post[pid] = []
+            m_url = row["media_url"]
+            m_type = row["media_type"] or "image"
+            thumb = resolve_video_thumbnail_url(m_url, row["thumbnail"] or "") if (m_type == "video" or extract_video_uuid_from_url(m_url)) else (row["thumbnail"] or "")
             media_by_post[pid].append({
-                "media_url": row["media_url"],
-                "media_type": row["media_type"] or "image",
+                "media_url": m_url,
+                "media_type": m_type,
                 "width": row["width"] or "",
                 "heigth": row["heigth"] or "",
-                "thumbnail": row["thumbnail"] or ""
+                "thumbnail": thumb,
+                "thumbnail_url": thumb
             })
 
         lista_posts = []
@@ -1724,12 +1795,12 @@ def friends_feed():
 
             main_width = post["width"] or ""
             main_heigth = post["heigth"] or ""
-            main_thumbnail = post["thumbnail"] or ""
+            main_thumbnail = resolve_video_thumbnail_url(media_url, post["thumbnail"] or "") if (media_type == "video" or extract_video_uuid_from_url(media_url)) else (post["thumbnail"] or "")
 
             if post_id in media_by_post:
                 media_list = media_by_post[post_id]
             else:
-                media_list = parse_media_list(media_url, media_type, main_width, main_heigth)
+                media_list = parse_media_list(media_url, media_type, main_width, main_heigth, default_thumb=main_thumbnail)
 
             has_media = len(media_list) > 0 and bool(media_list[0].get("media_url"))
             embed_obj = build_post_embed(text_content, has_media)
@@ -1761,7 +1832,8 @@ def friends_feed():
                     "media_type": media_type or "image",
                     "width": main_width,
                     "heigth": main_heigth,
-                    "thumbnail": main_thumbnail
+                    "thumbnail": main_thumbnail,
+                    "thumbnail_url": main_thumbnail
                 },
                 "media_list": media_list,
                 "media_attachments": media_list,
@@ -1781,6 +1853,8 @@ def friends_feed():
     finally:
         cur.close()
         conn.close()
+
+
 @post_bp.route("/has-star", methods=["POST"])
 def has_star():
     data = request.get_json(silent=True) or {}

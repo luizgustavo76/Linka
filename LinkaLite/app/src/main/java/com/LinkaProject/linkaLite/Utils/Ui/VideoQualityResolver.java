@@ -60,11 +60,9 @@ public class VideoQualityResolver {
         }
 
         if (!isWifi) {
-            // Dados móveis: prioriza economia sem virar borrão em telas médias/grandes
             return (minSidePx >= 720) ? "360p" : "144p";
         }
 
-        // Wi-Fi em aparelho intermediário/bom: escolhe conforme resolução da tela
         if (maxSidePx >= 1920 && minSidePx >= 1080 && totalRamMb >= 3072) {
             return "1080p";
         }
@@ -96,7 +94,7 @@ public class VideoQualityResolver {
                 for (int i = 0; i < segments.size(); i++) {
                     String seg = segments.get(i);
 
-                    // Ignora qualquer qualidade já presente após /v/<videoId> para não duplicar
+                    // Remove qualquer qualidade antiga após /v/<videoId> para evitar duplicação
                     if (i > vIdx + 1 && SUPPORTED_QUALITIES.contains(seg.toLowerCase())) {
                         continue;
                     }
@@ -109,10 +107,10 @@ public class VideoQualityResolver {
                     }
                 }
 
-                Uri.Builder builder = uri.buildUpon()
-                        .clearQuery()
-                        .encodedPath(newPath.toString());
-                return builder.build().toString();
+                return uri.buildUpon()
+                        .encodedPath(newPath.toString())
+                        .build()
+                        .toString();
             }
         } catch (Exception ignored) {}
 
@@ -134,7 +132,9 @@ public class VideoQualityResolver {
 
     private static boolean isConnectedToWifi(Context context) {
         try {
-            ConnectivityManager cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+            ConnectivityManager cm = (ActivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE) != null
+                    ? (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE)
+                    : null;
             if (cm == null) return false;
             NetworkInfo active = cm.getActiveNetworkInfo();
             return active != null && active.isConnected() && active.getType() == ConnectivityManager.TYPE_WIFI;
