@@ -1,6 +1,5 @@
 import os
 import uuid
-import boto3
 import dotenv
 import psycopg2
 from psycopg2.extras import RealDictCursor
@@ -11,29 +10,20 @@ env_path = os.path.join(BASE_DIR, "backend.env")
 if os.path.exists(env_path):
     dotenv.load_dotenv(env_path)
 
-B2_KEY_ID = os.getenv("B2_KEY_ID")
-B2_APPLICATION_KEY = os.getenv("B2_APPLICATION_KEY")
-B2_ENDPOINT = os.getenv("B2_ENDPOINT", "https://s3.us-east-005.backblazeb2.com")
-BUCKET_NAME = os.getenv("B2_BUCKET", "linka-media")
+MEDIA_STORAGE_DIR = os.getenv("MEDIA_STORAGE_DIR", "/var/lib/linka/media")
+os.makedirs(MEDIA_STORAGE_DIR, exist_ok=True)
 MY_DOMINIO_PROXY = os.getenv("MY_DOMINIO_PROXY", "").strip()
-
-s3_client = boto3.client(
-    "s3",
-    endpoint_url=B2_ENDPOINT,
-    aws_access_key_id=B2_KEY_ID,
-    aws_secret_access_key=B2_APPLICATION_KEY,
-)
 
 
 def get_optimized_url(filename):
-    """Gera a URL final do wsrv.nl apontando para o proxy público do Flask"""
+    """Gera a URL final do wsrv.nl apontando para o endpoint /midia do Flask"""
     base_domain = MY_DOMINIO_PROXY or request.host_url.rstrip("/")
     proxy_url = f"{base_domain.rstrip('/')}/midia/{filename}"
     return f"https://wsrv.nl/?url={proxy_url}"
 
 
 # ==========================================
-# BANCO DE DADOS (POSTGRESQL / NEON.TECH)
+# BANCO DE DADOS (POSTGRESQL LOCAL)
 # ==========================================
 DATABASE_URL = os.getenv("DATABASE_URL")
 
@@ -335,20 +325,19 @@ def upload_profile_pic():
         return jsonify({"status": "error", "message": "Empty filename"}), 400
 
     try:
-        extension = os.path.splitext(file.filename)[1] or ".jpg"
+        extension = os.path.splitext(file.filename)[1].lower() or ".jpg"
+        if extension not in (".jpg", ".jpeg", ".png", ".webp"):
+            extension = ".jpg"
         unique_file_name = f"profile_{uuid.uuid4().hex}{extension}"
         file_data = file.read()
 
         if not file_data:
             return jsonify({"status": "error", "message": "Empty file bytes"}), 400
 
-        # 1. Upload direto para o Backblaze B2 via boto3
-        s3_client.put_object(
-            Bucket=BUCKET_NAME,
-            Key=unique_file_name,
-            Body=file_data,
-            ContentType=file.content_type or "image/jpeg"
-        )
+        # 1. Salvar direto no armazenamento local fora do repositório
+        target_path = os.path.join(MEDIA_STORAGE_DIR, unique_file_name)
+        with open(target_path, "wb") as f:
+            f.write(file_data)
 
         # 2. Gerar URL com proxy
         public_url = get_optimized_url(unique_file_name)

@@ -1,66 +1,31 @@
 package com.LinkaProject.linkaLite;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.drawable.BitmapDrawable;
 import android.os.Bundle;
-import android.os.Environment;
 import android.os.Handler;
 import android.provider.MediaStore;
 import android.view.View;
-import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.Toast;
-import android.widget.ImageButton;
+
 public class ViewPicture extends BaseActivity {
 
     private ImageView imageView;
-    private Button btnDownload;
+    private ImageButton btnDownload;
     private Handler handler;
-    private ImageButton btnHome;
-    private ImageButton btnChat;
-    private ImageButton btnOptions;
-    private ImageButton btnProfile;
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.view_picture);
-        btnHome = (ImageButton) findViewById(R.id.btnHome);
-        btnChat = (ImageButton) findViewById(R.id.btnChat);
-        btnProfile = (ImageButton) findViewById(R.id.btnProfile);
-        btnOptions = (ImageButton) findViewById(R.id.btnOptions);
+
         handler = new Handler();
         imageView = (ImageView) findViewById(R.id.imageView);
-        btnDownload = (Button) findViewById(R.id.btnDownload);
-        btnHome.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(ViewPicture.this, HomeActivity.class);
-                startActivity(intent);
-            }
-        });
-        btnOptions.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(ViewPicture.this, optionActivity.class);
-                startActivity(intent);
-            }
-        });
-        btnProfile.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(ViewPicture.this, profile.class);
-                startActivity(intent);
-            }
-        });
-        btnChat.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(ViewPicture.this, chatActivity.class);
-                startActivity(intent);
-            }
-        });
+        btnDownload = (ImageButton) findViewById(R.id.btnDownload);
+
         Intent intent = getIntent();
         String type = intent.getStringExtra("type");
         ImageLoader ImageClass = new ImageLoader();
@@ -96,7 +61,7 @@ public class ViewPicture extends BaseActivity {
 
                     if (bitmap != null) {
                         String titulo = "linka_" + System.currentTimeMillis();
-                        
+
                         final String savedUrl = MediaStore.Images.Media.insertImage(
                                 getContentResolver(),
                                 bitmap,

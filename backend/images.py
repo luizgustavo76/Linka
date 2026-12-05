@@ -4,18 +4,21 @@ import uuid
 import boto3
 from botocore.config import Config
 import dotenv
-from flask import Blueprint, Response, jsonify, redirect, request
+from flask import Blueprint, Response, jsonify, redirect, request, send_from_directory
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 env_path = os.path.join(BASE_DIR, "backend.env")
 if os.path.exists(env_path):
     dotenv.load_dotenv(env_path)
 
+MEDIA_STORAGE_DIR = os.getenv("MEDIA_STORAGE_DIR", "/var/lib/linka/media")
+os.makedirs(MEDIA_STORAGE_DIR, exist_ok=True)
+
 B2_KEY_ID = os.getenv("B2_KEY_ID")
 B2_APPLICATION_KEY = os.getenv("B2_APPLICATION_KEY")
 B2_ENDPOINT = os.getenv("B2_ENDPOINT", "https://s3.us-east-005.backblazeb2.com").rstrip("/")
 BUCKET_NAME = os.getenv("B2_BUCKET", "linka-media")
-MY_DOMINIO_PROXY = os.getenv("MY_DOMINIO_PROXY", "http://127.0.0.1:5000").rstrip("/")
+MY_DOMINIO_PROXY = os.getenv("MY_DOMINIO_PROXY", "http://127.0.0.1:7711").rstrip("/")
 
 b2_config = Config(
     signature_version="s3v4",
@@ -23,7 +26,7 @@ b2_config = Config(
         "addressing_style": "path",
         "payload_signing_enabled": False,
     },
-    retries={"max_attempts": 3, "mode": "standard"},
+    retries={"max_attempts": 2, "mode": "standard"},
 )
 
 s3_client = boto3.client(
@@ -32,11 +35,22 @@ s3_client = boto3.client(
     aws_access_key_id=B2_KEY_ID,
     aws_secret_access_key=B2_APPLICATION_KEY,
     config=b2_config,
-)
+) if (B2_KEY_ID and B2_APPLICATION_KEY) else None
 
 image_bp = Blueprint("image_bp", __name__)
 
 ALLOWED_VIDEO_FORMATS = {
+    ".mp4": "video/mp4",
+    ".mov": "video/quicktime",
+    ".webm": "video/webm",
+    ".mkv": "video/x-matroska",
+}
+
+EXT_TO_MIME = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
     ".mp4": "video/mp4",
     ".mov": "video/quicktime",
     ".webm": "video/webm",
@@ -48,24 +62,58 @@ def get_proxy_url(filename):
     return f"{MY_DOMINIO_PROXY}/midia/{filename}"
 
 
+def _safe_media_path(filename: str):
+    clean_name = os.path.basename(urllib.parse.unquote(filename or "")).strip()
+    if not clean_name or clean_name in (".", ".."):
+        return None, None
+    full_path = os.path.abspath(os.path.join(MEDIA_STORAGE_DIR, clean_name))
+    base_abs = os.path.abspath(MEDIA_STORAGE_DIR)
+    if not full_path.startswith(base_abs + os.sep):
+        return None, None
+    return clean_name, full_path
+
+
+def _save_local_file(filename: str, raw_bytes: bytes) -> str:
+    clean_name, full_path = _safe_media_path(filename)
+    if not clean_name or not full_path:
+        raise ValueError("Invalid filename")
+    with open(full_path, "wb") as f:
+        f.write(raw_bytes)
+    return full_path
+
+
+def _fetch_from_b2_and_cache(filename: str):
+    if not s3_client:
+        return None, None
+    try:
+        s3_file = s3_client.get_object(Bucket=BUCKET_NAME, Key=filename)
+        content_type = s3_file.get("ContentType", "application/octet-stream")
+        body_bytes = s3_file["Body"].read()
+        if body_bytes:
+            try:
+                _save_local_file(filename, body_bytes)
+            except Exception:
+                pass
+        return body_bytes, content_type
+    except Exception:
+        return None, None
+
+
 def detect_video_format(raw_bytes: bytes, filename: str = "", content_type: str = ""):
     ext = os.path.splitext((filename or "").lower())[1]
     ct_lower = (content_type or "").lower()
 
-    # Magic bytes: MP4 / MOV / 3GP usam 'ftyp' a partir do byte 4
     if len(raw_bytes) >= 12 and raw_bytes[4:8] == b"ftyp":
         brand = raw_bytes[8:12]
         if brand in (b"qt  ", b"MSNV", b"mmp4"):
             return "video/quicktime", ".mov"
         return "video/mp4", ".mp4"
 
-    # Magic bytes: WebM / Matroska (EBML header)
     if len(raw_bytes) >= 4 and raw_bytes[:4] == b"\x1a\x45\xdf\xa3":
         if ext == ".mkv" or "matroska" in ct_lower:
             return "video/x-matroska", ".mkv"
         return "video/webm", ".webm"
 
-    # Fallback pela extensão / content-type caso o header seja atípico
     if ext == ".mp4" or "mp4" in ct_lower:
         return "video/mp4", ".mp4"
     if ext == ".mov" or "quicktime" in ct_lower:
@@ -91,28 +139,16 @@ def presign_video():
     content_type = ALLOWED_VIDEO_FORMATS[ext]
     video_id = uuid.uuid4().hex[:12]
     file_name = f"vid_{video_id}{ext}"
+    proxy_url = get_proxy_url(file_name)
 
-    try:
-        upload_url = s3_client.generate_presigned_url(
-            ClientMethod="put_object",
-            Params={
-                "Bucket": BUCKET_NAME,
-                "Key": file_name,
-                "ContentType": content_type,
-            },
-            ExpiresIn=300,
-        )
-        proxy_url = get_proxy_url(file_name)
-        return jsonify({
-            "status": "ok",
-            "upload_url": upload_url,
-            "file_name": file_name,
-            "content_type": content_type,
-            "video_url": proxy_url,
-            "media_url": proxy_url,
-        }), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
+    return jsonify({
+        "status": "ok",
+        "upload_url": f"{MY_DOMINIO_PROXY}/upload-video",
+        "file_name": file_name,
+        "content_type": content_type,
+        "video_url": proxy_url,
+        "media_url": proxy_url,
+    }), 200
 
 
 @image_bp.route("/upload-video", methods=["POST"])
@@ -146,13 +182,7 @@ def upload_video():
     try:
         video_id = uuid.uuid4().hex[:12]
         file_name = f"vid_{video_id}{ext}"
-
-        s3_client.put_object(
-            Bucket=BUCKET_NAME,
-            Key=file_name,
-            Body=raw_bytes,
-            ContentType=ct,
-        )
+        _save_local_file(file_name, raw_bytes)
 
         video_url = get_proxy_url(file_name)
         thumb_url = ""
@@ -162,12 +192,7 @@ def upload_video():
             thumb_bytes = thumb_file.read()
             if thumb_bytes:
                 thumb_name = f"thumb_{video_id}.jpg"
-                s3_client.put_object(
-                    Bucket=BUCKET_NAME,
-                    Key=thumb_name,
-                    Body=thumb_bytes,
-                    ContentType="image/jpeg",
-                )
+                _save_local_file(thumb_name, thumb_bytes)
                 thumb_url = get_proxy_url(thumb_name)
 
         return jsonify({
@@ -184,23 +209,25 @@ def upload_video():
 
 @image_bp.route("/midia/<filename>", methods=["GET"])
 def proxy_midia(filename):
-    try:
-        s3_file = s3_client.get_object(Bucket=BUCKET_NAME, Key=filename)
-        content_type = s3_file.get("ContentType", "application/octet-stream")
+    clean_name, full_path = _safe_media_path(filename)
+    if not clean_name or not full_path:
+        return jsonify({"error": "Invalid filename"}), 400
 
-        def generate():
-            for chunk in s3_file["Body"].iter_chunks(chunk_size=8192):
-                yield chunk
-
-        resp = Response(
-            generate(),
-            status=200,
-            mimetype=content_type,
-        )
+    if os.path.isfile(full_path):
+        ext = os.path.splitext(clean_name)[1].lower()
+        mimetype = EXT_TO_MIME.get(ext, "application/octet-stream")
+        resp = send_from_directory(MEDIA_STORAGE_DIR, clean_name, mimetype=mimetype, conditional=True)
         resp.headers["Cache-Control"] = "public, max-age=31536000"
         return resp
-    except Exception as e:
-        return jsonify({"error": "Media not found", "details": str(e)}), 404
+
+    # Fallback para Backblaze B2 (e salva cópia local em cache)
+    body_bytes, content_type = _fetch_from_b2_and_cache(clean_name)
+    if body_bytes is not None:
+        resp = Response(body_bytes, status=200, mimetype=content_type or "application/octet-stream")
+        resp.headers["Cache-Control"] = "public, max-age=31536000"
+        return resp
+
+    return jsonify({"error": "Media not found"}), 404
 
 
 def clean_reddit_url(url_str):
@@ -306,14 +333,7 @@ def upload_image():
 
     try:
         file_name = f"post_{uuid.uuid4().hex}{ext}"
-
-        s3_client.put_object(
-            Bucket=BUCKET_NAME,
-            Key=file_name,
-            Body=raw_bytes,
-            ContentType=ct,
-        )
-
+        _save_local_file(file_name, raw_bytes)
         public_url = get_proxy_url(file_name)
 
         return jsonify({"status": "success", "image_url": public_url}), 200
