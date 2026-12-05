@@ -1,10 +1,15 @@
+import io
 import os
 import urllib.parse
 import uuid
-import boto3
-from botocore.config import Config
 import dotenv
 from flask import Blueprint, Response, jsonify, redirect, request, send_from_directory
+
+try:
+    from PIL import Image, ImageDraw, ImageFont
+    HAS_PIL = True
+except ImportError:
+    HAS_PIL = False
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 env_path = os.path.join(BASE_DIR, "backend.env")
@@ -14,28 +19,7 @@ if os.path.exists(env_path):
 MEDIA_STORAGE_DIR = os.getenv("MEDIA_STORAGE_DIR", "/var/lib/linka/media")
 os.makedirs(MEDIA_STORAGE_DIR, exist_ok=True)
 
-B2_KEY_ID = os.getenv("B2_KEY_ID")
-B2_APPLICATION_KEY = os.getenv("B2_APPLICATION_KEY")
-B2_ENDPOINT = os.getenv("B2_ENDPOINT", "https://s3.us-east-005.backblazeb2.com").rstrip("/")
-BUCKET_NAME = os.getenv("B2_BUCKET", "linka-media")
 MY_DOMINIO_PROXY = os.getenv("MY_DOMINIO_PROXY", "http://127.0.0.1:7711").rstrip("/")
-
-b2_config = Config(
-    signature_version="s3v4",
-    s3={
-        "addressing_style": "path",
-        "payload_signing_enabled": False,
-    },
-    retries={"max_attempts": 2, "mode": "standard"},
-)
-
-s3_client = boto3.client(
-    "s3",
-    endpoint_url=B2_ENDPOINT,
-    aws_access_key_id=B2_KEY_ID,
-    aws_secret_access_key=B2_APPLICATION_KEY,
-    config=b2_config,
-) if (B2_KEY_ID and B2_APPLICATION_KEY) else None
 
 image_bp = Blueprint("image_bp", __name__)
 
@@ -56,6 +40,13 @@ EXT_TO_MIME = {
     ".webm": "video/webm",
     ".mkv": "video/x-matroska",
 }
+
+# Fallback PNG 1x1 caso Pillow não esteja instalado
+TINY_PNG_BYTES = (
+    b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+    b"\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc```\xf8\x0f"
+    b"\x00\x00\x01\x01\x00\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82"
+)
 
 
 def get_proxy_url(filename):
@@ -82,21 +73,44 @@ def _save_local_file(filename: str, raw_bytes: bytes) -> str:
     return full_path
 
 
-def _fetch_from_b2_and_cache(filename: str):
-    if not s3_client:
-        return None, None
-    try:
-        s3_file = s3_client.get_object(Bucket=BUCKET_NAME, Key=filename)
-        content_type = s3_file.get("ContentType", "application/octet-stream")
-        body_bytes = s3_file["Body"].read()
-        if body_bytes:
-            try:
-                _save_local_file(filename, body_bytes)
-            except Exception:
-                pass
-        return body_bytes, content_type
-    except Exception:
-        return None, None
+def _build_backblaze_incident_image(filename: str) -> bytes:
+    if not HAS_PIL:
+        return TINY_PNG_BYTES
+
+    width, height = 800, 450
+    img = Image.new("RGB", (width, height), color=(24, 24, 28))
+    draw = ImageDraw.Draw(img)
+
+    # Faixa superior de aviso
+    draw.rectangle([0, 0, width, 64], fill=(185, 28, 28))
+    draw.rectangle([20, 84, width - 20, height - 20], outline=(75, 85, 99), width=2)
+
+    font = ImageFont.load_default()
+
+    lines = [
+        "LINKA MEDIA // AVISO DE MIGRACAO",
+        "",
+        "O Backblaze B2 deu merda e travou os downloads (403 cap).",
+        "Essa midia ainda nao foi salva no servidor local:",
+        f"Arquivo: {filename[:65]}",
+        "",
+        "Estamos migrando tudo para o storage proprio do Linka.",
+        "Tente novamente mais tarde.",
+    ]
+
+    y = 32
+    for idx, line in enumerate(lines):
+        if idx == 0:
+            draw.text((36, 26), line, fill=(255, 255, 255), font=font)
+            y = 110
+        else:
+            color = (248, 113, 113) if "403" in line or "merda" in line else (229, 231, 235)
+            draw.text((40, y), line, fill=color, font=font)
+            y += 34
+
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    return buf.getvalue()
 
 
 def detect_video_format(raw_bytes: bytes, filename: str = "", content_type: str = ""):
@@ -104,7 +118,7 @@ def detect_video_format(raw_bytes: bytes, filename: str = "", content_type: str 
     ct_lower = (content_type or "").lower()
 
     if len(raw_bytes) >= 12 and raw_bytes[4:8] == b"ftyp":
-        brand = raw_bytes[8:12]
+        brand = raw_bytes
         if brand in (b"qt  ", b"MSNV", b"mmp4"):
             return "video/quicktime", ".mov"
         return "video/mp4", ".mp4"
@@ -220,14 +234,10 @@ def proxy_midia(filename):
         resp.headers["Cache-Control"] = "public, max-age=31536000"
         return resp
 
-    # Fallback para Backblaze B2 (e salva cópia local em cache)
-    body_bytes, content_type = _fetch_from_b2_and_cache(clean_name)
-    if body_bytes is not None:
-        resp = Response(body_bytes, status=200, mimetype=content_type or "application/octet-stream")
-        resp.headers["Cache-Control"] = "public, max-age=31536000"
-        return resp
-
-    return jsonify({"error": "Media not found"}), 404
+    notice_bytes = _build_backblaze_incident_image(clean_name)
+    resp = Response(notice_bytes, status=200, mimetype="image/png")
+    resp.headers["Cache-Control"] = "no-store, max-age=0"
+    return resp
 
 
 def clean_reddit_url(url_str):
