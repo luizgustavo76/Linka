@@ -1,10 +1,12 @@
+import json
 import os
 import smtplib
+from datetime import datetime
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 import psycopg2
 from psycopg2.extras import RealDictCursor
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, current_app
 from werkzeug.security import generate_password_hash, check_password_hash
 import dotenv
 
@@ -107,33 +109,76 @@ def enviar_email(destino, assunto, mensagem_html):
 
 
 def get_client_ip(req):
-    cf_ip = req.headers.get("CF-Connecting-IP")
+    forwarded = req.headers.get("X-Forwarded-For") or ""
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    cf_ip = req.headers.get("CF-Connecting-IP") or ""
     if cf_ip:
         return cf_ip.strip()
-    xff = req.headers.get("X-Forwarded-For")
-    if xff:
-        return xff.split(",")[0].strip()
     return (req.remote_addr or "").strip()
 
 
-def checar_ban(cur, username, client_ip, device_uuid):
-    cur.execute(
-        """
-        SELECT *
-        FROM bans
-        WHERE active = TRUE
-          AND (
-              LOWER(username) = LOWER(%s)
-              OR (%s <> '' AND ip_address = %s)
-              OR (%s <> '' AND device_uuid = %s)
-          )
-          AND (permanent = TRUE OR expires_at IS NULL OR expires_at > NOW())
-        ORDER BY id DESC
-        LIMIT 1
-        """,
-        (username, client_ip or "", client_ip or "", device_uuid or "", device_uuid or "")
-    )
-    return cur.fetchone()
+def _parse_list_field(raw_val):
+    if not raw_val:
+        return []
+    if isinstance(raw_val, list):
+        return raw_val
+    try:
+        parsed = json.loads(raw_val)
+        return parsed if isinstance(parsed, list) else []
+    except Exception:
+        return [line.strip() for line in str(raw_val).splitlines() if line.strip()]
+
+
+def _consultar_ban_tabela(conn, username, client_ip, device_uuid):
+    helper = getattr(current_app, "view_functions", None)
+    app_module = None
+    try:
+        import sys
+        for mod_name, mod in sys.modules.items():
+            if mod is not None and hasattr(mod, "get_active_ban") and getattr(mod, "app", None) is current_app._get_current_object():
+                app_module = mod
+                break
+    except Exception:
+        app_module = None
+
+    if app_module is not None:
+        return app_module.get_active_ban(conn, username=username, ip_address=client_ip, device_uuid=device_uuid)
+
+    cur = conn.cursor()
+    try:
+        checks = []
+        if username:
+            checks.append(("username", "SELECT * FROM banned WHERE username = %s", (username.strip(),)))
+        if device_uuid:
+            checks.append(("device_uuid", "SELECT * FROM banned WHERE device_uuid = %s", (device_uuid.strip(),)))
+        if client_ip:
+            checks.append(("ip", "SELECT * FROM banned WHERE ip_address = %s", (client_ip.strip(),)))
+
+        for match_type, query, params in checks:
+            cur.execute(query, params)
+            rows = cur.fetchall()
+            for row in rows:
+                is_perm = bool(row.get("is_permanent"))
+                expires_at_str = row.get("expires_at")
+                if not is_perm and expires_at_str:
+                    try:
+                        if datetime.now() >= datetime.fromisoformat(expires_at_str):
+                            continue
+                    except Exception:
+                        pass
+                return {
+                    "matched_by": match_type,
+                    "permanent": is_perm,
+                    "time": row.get("time"),
+                    "expires_at": expires_at_str,
+                    "reason": row.get("reason") or "Violation of platform rules.",
+                    "violation_links": _parse_list_field(row.get("violation_links")),
+                    "evidence_images": _parse_list_field(row.get("evidence_images")),
+                }
+        return None
+    finally:
+        cur.close()
 
 
 @login_bp.route("/register", methods=["POST"])
@@ -216,7 +261,7 @@ def login():
     dados = request.get_json(silent=True) or {}
     username = dados.get("username")
     password = dados.get("senha") or dados.get("password")
-    device_uuid = (dados.get("device_uuid") or request.headers.get("X-Device-UUID") or "").strip()
+    device_uuid = (dados.get("device_uuid") or dados.get("device_id") or dados.get("uuid") or request.headers.get("X-Device-UUID") or "").strip()
     client_ip = get_client_ip(request)
 
     if not username or not password:
@@ -235,19 +280,20 @@ def login():
         if not verificar_hash(password, resultado["password"]):
             return jsonify({"status": "wrong password, check the password entry"}), 401
 
-        # 2. Checa banimento ativo (conta, IP ou device)
-        ban = checar_ban(cur, username, client_ip, device_uuid)
-        if ban:
+        # 2. Checa banimento ativo na tabela `banned` (conta, device_uuid ou IP)
+        ban_info = _consultar_ban_tabela(conn, username=username, client_ip=client_ip, device_uuid=device_uuid)
+        if ban_info:
             return jsonify({
                 "status": "BANNED",
                 "banned": True,
-                "ban_type": ban.get("ban_type") or ("perma" if ban.get("permanent") else "temp"),
-                "permanent": bool(ban.get("permanent")),
-                "time": str(ban.get("expires_at")) if ban.get("expires_at") else "Permanent",
-                "expires_at": str(ban.get("expires_at")) if ban.get("expires_at") else None,
-                "reason": ban.get("reason") or "Violation of platform rules.",
-                "violation_links": ban.get("violation_links") or [],
-                "evidence_images": ban.get("evidence_images") or []
+                "matched_by": ban_info.get("matched_by"),
+                "ban_type": "perma" if ban_info.get("permanent") else "temp",
+                "permanent": bool(ban_info.get("permanent")),
+                "time": ban_info.get("time") or ("Permanent" if ban_info.get("permanent") else "Temporary"),
+                "expires_at": ban_info.get("expires_at"),
+                "reason": ban_info.get("reason") or "Violation of platform rules.",
+                "violation_links": ban_info.get("violation_links") or [],
+                "evidence_images": ban_info.get("evidence_images") or []
             }), 403
 
         # 3. Garante existência do perfil após o login bem-sucedido
@@ -266,6 +312,7 @@ def login():
 
     except Exception as e:
         conn.rollback()
+        print(f"[ERRO /login]: {repr(e)}")
         return jsonify({"status": "an error has occurred", "error": str(e)}), 500
     finally:
         cur.close()
