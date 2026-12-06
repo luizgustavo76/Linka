@@ -1,4 +1,4 @@
-package com.linkaProject.linkaLite; // ajuste para o pacote real do seu projeto
+package com.LinkaProject.linkaLite.Activitys.login;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -15,6 +15,8 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import com.LinkaProject.linkaLite.R;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -135,7 +137,6 @@ public class BannedActivity extends Activity {
                 }
                 return;
             } catch (Exception ignored) {
-                // Se não for JSON válido, segue para os extras individuais
             }
         }
 
@@ -351,14 +352,13 @@ public class BannedActivity extends Activity {
         btnChangeInstance.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                // Troque InstanceActivity.class pela Activity de seleção/troca de instância do seu app
                 try {
-                    Intent intent = new Intent(BannedActivity.this, Class.forName("com.linka.app.InstanceActivity"));
+                    Intent intent = new Intent(BannedActivity.this, Class.forName("com.LinkaProject.linkaLite.ChangeServer"));
                     intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
                     startActivity(intent);
                     finish();
                 } catch (Exception e) {
-                    Toast.makeText(BannedActivity.this, "Configure InstanceActivity to switch instances.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(BannedActivity.this, "ChangeServer activity not found.", Toast.LENGTH_SHORT).show();
                 }
             }
         });
@@ -370,7 +370,7 @@ public class BannedActivity extends Activity {
                 prefs.edit().remove("auth_token").remove("token").remove("username").apply();
 
                 try {
-                    Intent intent = new Intent(BannedActivity.this, Class.forName("com.linka.app.LoginActivity"));
+                    Intent intent = new Intent(BannedActivity.this, Class.forName("com.LinkaProject.linkaLite.LoginActivity"));
                     intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
                     startActivity(intent);
                     finish();

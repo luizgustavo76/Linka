@@ -163,7 +163,6 @@
                 android:textColor="#94A3B8"
                 android:textSize="13sp" />
 
-            <!-- Container onde você pode adicionar ImageView/botões das provas via Java -->
             <LinearLayout
                 android:id="@+id/containerScreenshots"
                 android:layout_width="fill_parent"
@@ -172,7 +171,7 @@
                 android:orientation="vertical" />
         </LinearLayout>
 
-        <!-- AÇÕES: VER INFRAÇÃO, TROCAR INSTÂNCIA, SAIR DA CONTA -->
+        <!-- AÇÕES -->
         <LinearLayout
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"

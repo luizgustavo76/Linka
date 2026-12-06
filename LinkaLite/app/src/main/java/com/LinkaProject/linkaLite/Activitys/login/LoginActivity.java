@@ -79,7 +79,7 @@ public class LoginActivity extends BaseActivity {
 
     private void redirectToBan(String banJson) {
         try {
-            Intent intent = new Intent(LoginActivity.this, Class.forName("com.linka.app.BannedActivity"));
+            Intent intent = new Intent(LoginActivity.this, Class.forName("com.LinkaProject.linkaLite.Activitys.login.BannedActivity"));
             intent.putExtra("ban_json", banJson);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(intent);
