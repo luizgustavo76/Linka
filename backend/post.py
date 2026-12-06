@@ -1253,14 +1253,13 @@ def trending_feed():
 
 @post_bp.route("/feed", methods=["GET"])
 def feed():
-    current_user = getattr(g, "username", None) or request.args.get("username", "")
+    current_user = getattr(g, "username", None) or (request.args.get("username") or "").strip()
 
-    # scope: "feed" (padrão atual), "communities" (só comunidades que participa) ou "all" (feed + comunidades)
-    scope = (request.args.get("scope") or "").strip().lower()
-    include_communities = request.args.get("include_communities", "").strip().lower() in ("1", "true", "yes")
-
+    # Por padrão mistura posts normais + posts das comunidades do usuário ("all").
+    # Opcionalmente aceita ?scope=feed ou ?scope=communities se quiser filtrar no futuro.
+    scope = (request.args.get("scope") or "all").strip().lower()
     if scope not in ("feed", "communities", "all"):
-        scope = "all" if include_communities else "feed"
+        scope = "all"
 
     has_page_param = 'page' in request.args
     has_limit_param = 'limit' in request.args
@@ -1273,11 +1272,11 @@ def feed():
         if limit < 1:
             limit = 20
         offset = (page - 1) * limit
-        cache_key = f"feed:home:{current_user}:scope_{scope}:page_{page}_limit_{limit}"
+        cache_key = f"feed:home:{current_user}:scope_{scope}:by_id:page_{page}_limit_{limit}"
         sql_pagination = " LIMIT %s OFFSET %s"
         pagination_params = (limit, offset)
     else:
-        cache_key = f"feed:home:{current_user}:scope_{scope}:all"
+        cache_key = f"feed:home:{current_user}:scope_{scope}:by_id:all"
         sql_pagination = ""
         pagination_params = ()
 
@@ -1416,16 +1415,16 @@ def feed():
         if scope == "communities":
             union_sql = f"SELECT * FROM ({community_feed_sql}) combined"
             sql_params = (current_user, current_user, current_user, current_user) + pagination_params
-        elif scope == "all":
-            union_sql = f"SELECT * FROM ({regular_feed_sql} UNION ALL {community_feed_sql}) combined"
-            sql_params = (current_user, current_user, current_user, current_user, current_user, current_user) + pagination_params
-        else:
+        elif scope == "feed":
             union_sql = f"SELECT * FROM ({regular_feed_sql}) combined"
             sql_params = (current_user, current_user) + pagination_params
+        else:
+            union_sql = f"SELECT * FROM ({regular_feed_sql} UNION ALL {community_feed_sql}) combined"
+            sql_params = (current_user, current_user, current_user, current_user, current_user, current_user) + pagination_params
 
         final_query = f"""
             {union_sql}
-            ORDER BY datetime DESC NULLS LAST, item_id DESC
+            ORDER BY id DESC, item_id DESC
             {sql_pagination}
         """
 
@@ -1435,7 +1434,6 @@ def feed():
         if not posts:
             return json.dumps([]), 200, {"Content-Type": "application/json"}
 
-        # Busca mídias apenas para posts normais ('post'), evitando colisão de ID com 'community_posts'
         regular_post_ids = [p["id"] for p in posts if p.get("source_type") == "post"]
         media_by_post = {}
 
