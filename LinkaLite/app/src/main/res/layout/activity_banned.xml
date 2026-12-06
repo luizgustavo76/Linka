@@ -1,218 +1,265 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/scrollBanned"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="fill_parent"
     android:layout_height="fill_parent"
-    android:background="#E9EEF4"
-    android:fillViewport="true">
+    android:background="#E2E8F0"
+    android:orientation="vertical">
 
+    <!-- TOP BAR ESTILO LINKA -->
     <LinearLayout
         android:layout_width="fill_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dip">
+        android:layout_height="48dip"
+        android:background="#1E293B"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="14dip"
+        android:paddingRight="14dip">
 
-        <!-- CABEÇALHO / TÍTULO -->
-        <LinearLayout
-            android:layout_width="fill_parent"
+        <TextView
+            android:id="@+id/txtBanTitle"
+            android:layout_width="0dip"
             android:layout_height="wrap_content"
-            android:background="#FFFFFF"
-            android:orientation="vertical"
-            android:padding="16dip">
+            android:layout_weight="1"
+            android:text="Linka &gt; Banned"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/txtBanBadge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="#FEE2E2"
-                android:paddingLeft="10dip"
-                android:paddingRight="10dip"
-                android:paddingTop="4dip"
-                android:paddingBottom="4dip"
-                android:text="ACCOUNT RESTRICTION"
-                android:textColor="#B91C1C"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/txtBanTitle"
-                android:layout_width="fill_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dip"
-                android:text="You are banned from Linka"
-                android:textColor="#0F172A"
-                android:textSize="22sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/txtBanSubtitle"
-                android:layout_width="fill_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dip"
-                android:text="Access to this Linka instance is currently blocked."
-                android:textColor="#475569"
-                android:textSize="13sp" />
-        </LinearLayout>
-
-        <!-- TIPO DE BAN E TEMPO -->
-        <LinearLayout
-            android:layout_width="fill_parent"
+        <TextView
+            android:id="@+id/txtBanBadge"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dip"
-            android:background="#FFFFFF"
-            android:orientation="vertical"
-            android:padding="16dip">
-
-            <TextView
-                android:layout_width="fill_parent"
-                android:layout_height="wrap_content"
-                android:text="Ban Type"
-                android:textColor="#64748B"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/txtBanType"
-                android:layout_width="fill_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3dip"
-                android:text="SOFT BAN / IP BAN / PERMA BAN / DEVICE BAN"
-                android:textColor="#0284C7"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <View
-                android:layout_width="fill_parent"
-                android:layout_height="1dip"
-                android:layout_marginTop="12dip"
-                android:layout_marginBottom="12dip"
-                android:background="#E2E8F0" />
-
-            <TextView
-                android:layout_width="fill_parent"
-                android:layout_height="wrap_content"
-                android:text="Duration / Remaining Time"
-                android:textColor="#64748B"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/txtBanTime"
-                android:layout_width="fill_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3dip"
-                android:text="Permanent"
-                android:textColor="#0F172A"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <!-- MOTIVO -->
-        <LinearLayout
-            android:layout_width="fill_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dip"
-            android:background="#FFFFFF"
-            android:orientation="vertical"
-            android:padding="16dip">
-
-            <TextView
-                android:layout_width="fill_parent"
-                android:layout_height="wrap_content"
-                android:text="Reason"
-                android:textColor="#64748B"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/reason"
-                android:layout_width="fill_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dip"
-                android:lineSpacingExtra="3dip"
-                android:text="No reason provided."
-                android:textColor="#1E293B"
-                android:textSize="14sp" />
-        </LinearLayout>
-
-        <!-- SCREENSHOTS / PROVAS -->
-        <LinearLayout
-            android:id="@+id/layoutScreenshotsCard"
-            android:layout_width="fill_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dip"
-            android:background="#FFFFFF"
-            android:orientation="vertical"
-            android:padding="16dip">
-
-            <TextView
-                android:id="@+id/txtScreenshotsTitle"
-                android:layout_width="fill_parent"
-                android:layout_height="wrap_content"
-                android:text="Evidence Screenshots"
-                android:textColor="#64748B"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/txtNoScreenshots"
-                android:layout_width="fill_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dip"
-                android:text="No screenshots attached."
-                android:textColor="#94A3B8"
-                android:textSize="13sp" />
-
-            <LinearLayout
-                android:id="@+id/containerScreenshots"
-                android:layout_width="fill_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dip"
-                android:orientation="vertical" />
-        </LinearLayout>
-
-        <!-- AÇÕES -->
-        <LinearLayout
-            android:layout_width="fill_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dip"
-            android:background="#FFFFFF"
-            android:orientation="vertical"
-            android:padding="16dip">
-
-            <Button
-                android:id="@+id/btnViewViolation"
-                android:layout_width="fill_parent"
-                android:layout_height="46dip"
-                android:background="#0284C7"
-                android:text="View Where Violation Occurred"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/btnChangeInstance"
-                android:layout_width="fill_parent"
-                android:layout_height="46dip"
-                android:layout_marginTop="10dip"
-                android:background="#1E293B"
-                android:text="Switch Linka Instance"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/btnLogoutSoftBan"
-                android:layout_width="fill_parent"
-                android:layout_height="46dip"
-                android:layout_marginTop="10dip"
-                android:background="#DC2626"
-                android:text="Log Out of Account"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
-        </LinearLayout>
-
+            android:background="#991B1B"
+            android:paddingLeft="8dip"
+            android:paddingRight="8dip"
+            android:paddingTop="3dip"
+            android:paddingBottom="3dip"
+            android:text="BANNED"
+            android:textColor="#FEE2E2"
+            android:textSize="11sp"
+            android:textStyle="bold" />
     </LinearLayout>
-</ScrollView>
+
+    <!-- DIVISÓRIA AZUL HOL-STYLE -->
+    <View
+        android:layout_width="fill_parent"
+        android:layout_height="2dip"
+        android:background="#0284C7" />
+
+    <ScrollView
+        android:id="@+id/scrollBanned"
+        android:layout_width="fill_parent"
+        android:layout_height="0dip"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="12dip">
+
+            <!-- CARD PRINCIPAL: AVISO + TIPO + TEMPO -->
+            <LinearLayout
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:background="#FFFFFF"
+                android:orientation="vertical"
+                android:padding="14dip">
+
+                <TextView
+                    android:id="@+id/txtBanSubtitle"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Your access to this Linka instance is restricted."
+                    android:textColor="#334155"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <View
+                    android:layout_width="fill_parent"
+                    android:layout_height="1dip"
+                    android:layout_marginTop="10dip"
+                    android:layout_marginBottom="10dip"
+                    android:background="#E2E8F0" />
+
+                <TextView
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:text="BAN TYPE"
+                    android:textColor="#64748B"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/txtBanType"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dip"
+                    android:text="PERMA BAN"
+                    android:textColor="#0284C7"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dip"
+                    android:text="DURATION / REMAINING TIME"
+                    android:textColor="#64748B"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/txtBanTime"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dip"
+                    android:text="Permanent"
+                    android:textColor="#0F172A"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- CARD MOTIVO -->
+            <LinearLayout
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dip"
+                android:background="#FFFFFF"
+                android:orientation="vertical"
+                android:padding="14dip">
+
+                <TextView
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:text="REASON"
+                    android:textColor="#64748B"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <View
+                    android:layout_width="fill_parent"
+                    android:layout_height="1dip"
+                    android:layout_marginTop="6dip"
+                    android:layout_marginBottom="8dip"
+                    android:background="#E2E8F0" />
+
+                <TextView
+                    android:id="@+id/reason"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:lineSpacingExtra="2dip"
+                    android:text="Violation of platform rules."
+                    android:textColor="#0F172A"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <!-- CARD SCREENSHOTS -->
+            <LinearLayout
+                android:id="@+id/layoutScreenshotsCard"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dip"
+                android:background="#FFFFFF"
+                android:orientation="vertical"
+                android:padding="14dip">
+
+                <TextView
+                    android:id="@+id/txtScreenshotsTitle"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:text="EVIDENCE SCREENSHOTS"
+                    android:textColor="#64748B"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <View
+                    android:layout_width="fill_parent"
+                    android:layout_height="1dip"
+                    android:layout_marginTop="6dip"
+                    android:layout_marginBottom="8dip"
+                    android:background="#E2E8F0" />
+
+                <TextView
+                    android:id="@+id/txtNoScreenshots"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:text="No screenshots attached."
+                    android:textColor="#64748B"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:id="@+id/containerScreenshots"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dip"
+                    android:orientation="vertical" />
+            </LinearLayout>
+
+            <!-- CARD AÇÕES -->
+            <LinearLayout
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dip"
+                android:background="#FFFFFF"
+                android:orientation="vertical"
+                android:padding="14dip">
+
+                <Button
+                    android:id="@+id/btnViewViolation"
+                    android:layout_width="fill_parent"
+                    android:layout_height="44dip"
+                    android:background="#0284C7"
+                    android:text="View Where Violation Occurred"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btnChangeInstance"
+                    android:layout_width="fill_parent"
+                    android:layout_height="44dip"
+                    android:layout_marginTop="8dip"
+                    android:background="#1E293B"
+                    android:text="Switch Linka Instance"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btnLogoutSoftBan"
+                    android:layout_width="fill_parent"
+                    android:layout_height="44dip"
+                    android:layout_marginTop="8dip"
+                    android:background="#991B1B"
+                    android:text="Log Out of Account"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- BARRA INFERIOR ESCURA ESTILO LINKA -->
+    <LinearLayout
+        android:layout_width="fill_parent"
+        android:layout_height="38dip"
+        android:background="#1E293B"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="14dip"
+        android:paddingRight="14dip">
+
+        <TextView
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="Linka Lite • Moderation Notice"
+            android:textColor="#94A3B8"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+</LinearLayout>
