@@ -1255,22 +1255,31 @@ def trending_feed():
 def feed():
     current_user = getattr(g, "username", None) or request.args.get("username", "")
 
+    # scope: "feed" (padrão atual), "communities" (só comunidades que participa) ou "all" (feed + comunidades)
+    scope = (request.args.get("scope") or "").strip().lower()
+    include_communities = request.args.get("include_communities", "").strip().lower() in ("1", "true", "yes")
+
+    if scope not in ("feed", "communities", "all"):
+        scope = "all" if include_communities else "feed"
+
     has_page_param = 'page' in request.args
     has_limit_param = 'limit' in request.args
 
     if has_page_param or has_limit_param:
         page = request.args.get('page', default=1, type=int)
         limit = request.args.get('limit', default=20, type=int)
-        if page < 1: page = 1
-        if limit < 1: limit = 20
+        if page < 1:
+            page = 1
+        if limit < 1:
+            limit = 20
         offset = (page - 1) * limit
-        cache_key = f"feed:home:{current_user}:page_{page}_limit_{limit}"
+        cache_key = f"feed:home:{current_user}:scope_{scope}:page_{page}_limit_{limit}"
         sql_pagination = " LIMIT %s OFFSET %s"
-        query_params = (current_user, current_user, limit, offset)
+        pagination_params = (limit, offset)
     else:
-        cache_key = f"feed:home:{current_user}:all"
+        cache_key = f"feed:home:{current_user}:scope_{scope}:all"
         sql_pagination = ""
-        query_params = (current_user, current_user)
+        pagination_params = ()
 
     if root_flags.get("redis") and r:
         try:
@@ -1283,12 +1292,14 @@ def feed():
     conn = get_db()
     cur = conn.cursor()
     try:
-        query = f"""
-            SELECT 
-                p.id, 
-                p.username, 
-                p.text_post, 
-                p.datetime, 
+        regular_feed_sql = """
+            SELECT
+                'post'::text AS source_type,
+                p.id AS item_id,
+                p.id,
+                p.username,
+                p.text_post,
+                p.datetime,
                 p.media,
                 p.media_type,
                 p.width,
@@ -1305,11 +1316,15 @@ def feed():
                 m."ProfilePicture" AS avatar_url,
                 COUNT(c.id) AS comment_count,
                 EXISTS (
-                    SELECT 1 
-                    FROM followers fl 
+                    SELECT 1
+                    FROM followers fl
                     WHERE fl.username = %s AND fl.follow_username = p.username
                 ) AS is_following,
-                CASE 
+                NULL::integer AS community_id,
+                NULL::text AS community_name,
+                NULL::text AS community_icon,
+                NULL::text AS raw_media_attachments,
+                CASE
                     WHEN poll.id IS NULL THEN NULL
                     ELSE json_build_object(
                         'poll_id', poll.id,
@@ -1338,65 +1353,176 @@ def feed():
             LEFT JOIN comments c ON c.post_id = p.id
             LEFT JOIN poll ON poll.post_id = p.id::text
             LEFT JOIN poll_votes pv ON pv.poll_id = poll.id AND pv.username = %s
-            GROUP BY 
+            GROUP BY
                 p.id, p.username, p.text_post, m."ProfilePicture", rm."ProfilePicture",
-                p.thumbnail, p.datetime, p.media, p.media_type, 
+                p.thumbnail, p.datetime, p.media, p.media_type,
                 p.width, p.heigth, p.repost_id, p.repost_username, p.repost_text,
                 p.repost_datetime, p.repost_media_url, p.repost_media_width,
                 p.repost_media_height, poll.id, pv.option_id
-            ORDER BY p.id DESC
+        """
+
+        community_feed_sql = """
+            SELECT
+                'community_post'::text AS source_type,
+                cp.id AS item_id,
+                cp.id,
+                cp.username,
+                cp.text_post,
+                cp.datetime,
+                NULL::text AS media,
+                cp.media_type,
+                ''::text AS width,
+                ''::text AS heigth,
+                ''::text AS thumbnail,
+                NULL::integer AS repost_id,
+                ''::text AS repost_username,
+                ''::text AS repost_text,
+                ''::text AS repost_datetime,
+                ''::text AS repost_media_url,
+                ''::text AS repost_media_width,
+                ''::text AS repost_media_height,
+                ''::text AS repost_avatar_url,
+                m."ProfilePicture" AS avatar_url,
+                (
+                    SELECT COUNT(*)
+                    FROM community_post_comments cpc
+                    WHERE cpc.post_id = cp.id
+                ) AS comment_count,
+                EXISTS (
+                    SELECT 1
+                    FROM followers fl
+                    WHERE fl.username = %s AND fl.follow_username = cp.username
+                ) AS is_following,
+                ci.id AS community_id,
+                ci.name AS community_name,
+                ci.icon_image AS community_icon,
+                cp.media_attachments AS raw_media_attachments,
+                NULL::json AS poll
+            FROM community_posts cp
+            INNER JOIN community_index ci ON ci.id = cp.community_id
+            LEFT JOIN profile m ON cp.username = m.username
+            WHERE %s <> ''
+              AND (
+                  ci.owner = %s
+                  OR EXISTS (
+                      SELECT 1
+                      FROM members mem
+                      WHERE mem.community_id = cp.community_id
+                        AND mem.username = %s
+                  )
+              )
+        """
+
+        if scope == "communities":
+            union_sql = f"SELECT * FROM ({community_feed_sql}) combined"
+            sql_params = (current_user, current_user, current_user, current_user) + pagination_params
+        elif scope == "all":
+            union_sql = f"SELECT * FROM ({regular_feed_sql} UNION ALL {community_feed_sql}) combined"
+            sql_params = (current_user, current_user, current_user, current_user, current_user, current_user) + pagination_params
+        else:
+            union_sql = f"SELECT * FROM ({regular_feed_sql}) combined"
+            sql_params = (current_user, current_user) + pagination_params
+
+        final_query = f"""
+            {union_sql}
+            ORDER BY datetime DESC NULLS LAST, item_id DESC
             {sql_pagination}
         """
-        
-        cur.execute(query, query_params)
+
+        cur.execute(final_query, sql_params)
         posts = cur.fetchall()
 
         if not posts:
             return json.dumps([]), 200, {"Content-Type": "application/json"}
 
-        post_ids = [p["id"] for p in posts]
-        cur.execute("""
-            SELECT id, post_id, media_url, media_type, width, heigth, thumbnail
-            FROM post_media 
-            WHERE post_id = ANY(%s)
-        """, (post_ids,))
-        all_media_rows = cur.fetchall()
-
+        # Busca mídias apenas para posts normais ('post'), evitando colisão de ID com 'community_posts'
+        regular_post_ids = [p["id"] for p in posts if p.get("source_type") == "post"]
         media_by_post = {}
-        for row in all_media_rows:
-            pid = row["post_id"]
-            if pid not in media_by_post:
-                media_by_post[pid] = []
-            m_url = row["media_url"]
-            m_type = row["media_type"] or "image"
-            thumb = resolve_video_thumbnail_url(m_url, row["thumbnail"] or "") if (m_type == "video" or extract_video_uuid_from_url(m_url)) else (row["thumbnail"] or "")
-            media_by_post[pid].append({
-                "media_url": m_url,
-                "media_type": m_type,
-                "width": row["width"] or "",
-                "heigth": row["heigth"] or "",
-                "thumbnail": thumb,
-                "thumbnail_url": thumb
-            })
+
+        if regular_post_ids:
+            cur.execute("""
+                SELECT id, post_id, media_url, media_type, width, heigth, thumbnail
+                FROM post_media
+                WHERE post_id = ANY(%s)
+            """, (regular_post_ids,))
+            all_media_rows = cur.fetchall()
+
+            for row in all_media_rows:
+                pid = row["post_id"]
+                if pid not in media_by_post:
+                    media_by_post[pid] = []
+                m_url = row["media_url"]
+                m_type = row["media_type"] or "image"
+                thumb = resolve_video_thumbnail_url(m_url, row["thumbnail"] or "") if (m_type == "video" or extract_video_uuid_from_url(m_url)) else (row["thumbnail"] or "")
+                media_by_post[pid].append({
+                    "media_url": m_url,
+                    "media_type": m_type,
+                    "width": row["width"] or "",
+                    "heigth": row["heigth"] or "",
+                    "thumbnail": thumb,
+                    "thumbnail_url": thumb
+                })
 
         lista_posts = []
 
         for post in posts:
+            is_community_post = post.get("source_type") == "community_post"
             post_id = post["id"]
             text_content = post["text_post"] or ""
             match = re.search(r'\[IMAGE\]\s*(.*)', text_content)
             avatar_url = post["avatar_url"] or ""
-            media_url = match.group(1).strip() if match else post["media"]
-            media_type = "image" if match else post["media_type"]
             is_following = bool(post.get("is_following"))
-            main_width = post["width"] or ""
-            main_heigth = post["heigth"] or ""
-            main_thumbnail = resolve_video_thumbnail_url(media_url, post["thumbnail"] or "") if (media_type == "video" or extract_video_uuid_from_url(media_url)) else (post["thumbnail"] or "")
 
-            if post_id in media_by_post:
-                media_list = media_by_post[post_id]
+            if is_community_post:
+                parsed_attachments = []
+                raw_att = post.get("raw_media_attachments")
+                if raw_att:
+                    try:
+                        loaded = json.loads(raw_att) if isinstance(raw_att, str) else raw_att
+                        if isinstance(loaded, list):
+                            for item in loaded:
+                                if isinstance(item, dict):
+                                    u = item.get("media_url") or item.get("url") or ""
+                                    t = item.get("media_type") or "image"
+                                    th = item.get("thumbnail") or item.get("thumbnail_url") or (u if t == "image" else "")
+                                    parsed_attachments.append({
+                                        "media_url": u,
+                                        "media_type": t,
+                                        "width": str(item.get("width") or ""),
+                                        "heigth": str(item.get("heigth") or item.get("height") or ""),
+                                        "thumbnail": th,
+                                        "thumbnail_url": th
+                                    })
+                                elif isinstance(item, str) and item.strip():
+                                    parsed_attachments.append({
+                                        "media_url": item.strip(),
+                                        "media_type": "image",
+                                        "width": "",
+                                        "heigth": "",
+                                        "thumbnail": item.strip(),
+                                        "thumbnail_url": item.strip()
+                                    })
+                    except Exception:
+                        parsed_attachments = []
+
+                media_list = parsed_attachments
+                first_media = media_list[0] if media_list else {}
+                media_url = first_media.get("media_url") or (match.group(1).strip() if match else "")
+                media_type = first_media.get("media_type") or ("image" if match else (post["media_type"] or "image"))
+                main_width = first_media.get("width") or ""
+                main_heigth = first_media.get("heigth") or ""
+                main_thumbnail = first_media.get("thumbnail") or (media_url if media_type == "image" else "")
             else:
-                media_list = parse_media_list(media_url, media_type, main_width, main_heigth, default_thumb=main_thumbnail)
+                media_url = match.group(1).strip() if match else post["media"]
+                media_type = "image" if match else post["media_type"]
+                main_width = post["width"] or ""
+                main_heigth = post["heigth"] or ""
+                main_thumbnail = resolve_video_thumbnail_url(media_url, post["thumbnail"] or "") if (media_type == "video" or extract_video_uuid_from_url(media_url)) else (post["thumbnail"] or "")
+
+                if post_id in media_by_post:
+                    media_list = media_by_post[post_id]
+                else:
+                    media_list = parse_media_list(media_url, media_type, main_width, main_heigth, default_thumb=main_thumbnail)
 
             has_media = len(media_list) > 0 and bool(media_list[0].get("media_url"))
             embed_obj = build_post_embed(text_content, has_media)
@@ -1404,7 +1530,7 @@ def feed():
 
             dt_val = str(post["datetime"]) if post["datetime"] else ""
 
-            lista_posts.append({
+            item_payload = {
                 "id": post["id"],
                 "username": post["username"],
                 "text_post": text_content,
@@ -1424,6 +1550,10 @@ def feed():
                 "repost_media_height": post.get("repost_media_height") or "",
                 "repost_avatar_url": post.get("repost_avatar_url") or "",
                 "is_following": is_following,
+                "is_community_post": is_community_post,
+                "community_id": post.get("community_id"),
+                "community_name": post.get("community_name") or "",
+                "community_icon": post.get("community_icon") or "",
                 "media": {
                     "media_url": media_url or "",
                     "media_type": media_type or "image",
@@ -1436,7 +1566,8 @@ def feed():
                 "media_attachments": media_list,
                 "platform": "linka",
                 "origin_server": root_flags.get("url-server", "")
-            })
+            }
+            lista_posts.append(item_payload)
 
         payload_json = json.dumps(lista_posts, default=str)
 
@@ -1450,8 +1581,6 @@ def feed():
     finally:
         cur.close()
         conn.close()
-
-
 @post_bp.route("/star", methods=["POST"])
 def star():
     data = request.get_json(silent=True) or {}
