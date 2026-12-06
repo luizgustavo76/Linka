@@ -8,7 +8,7 @@
     <RelativeLayout
         android:layout_width="fill_parent"
         android:layout_height="fill_parent"
-        android:background="#F2F4F7">
+        android:background="#E9EEF4">
 
         <!-- CONTEÚDO PRINCIPAL (TIMELINE / CHAT) -->
         <HorizontalScrollView
@@ -32,12 +32,12 @@
                         android:id="@+id/listViewTimeline"
                         android:layout_width="fill_parent"
                         android:layout_height="fill_parent"
-                        android:background="#F2F4F7"
-                        android:cacheColorHint="#F2F4F7"
+                        android:background="#E9EEF4"
+                        android:cacheColorHint="#E9EEF4"
                         android:scrollingCache="true"
                         android:clipToPadding="false"
-                        android:paddingTop="54dip"
-                        android:paddingBottom="12dip"
+                        android:paddingTop="58dip"
+                        android:paddingBottom="16dip"
                         android:divider="@null"
                         android:dividerHeight="0dip" />
                 </FrameLayout>
@@ -46,13 +46,13 @@
                     android:id="@+id/pageChat"
                     android:layout_width="wrap_content"
                     android:layout_height="fill_parent"
-                    android:paddingTop="48dip">
+                    android:paddingTop="52dip">
                     <ListView
                         android:id="@+id/listViewChat"
                         android:layout_width="fill_parent"
                         android:layout_height="fill_parent"
-                        android:background="#F2F4F7"
-                        android:cacheColorHint="#F2F4F7"
+                        android:background="#E9EEF4"
+                        android:cacheColorHint="#E9EEF4"
                         android:scrollingCache="false"
                         android:divider="@null"
                         android:dividerHeight="0dip" />
@@ -61,6 +61,7 @@
             </LinearLayout>
         </HorizontalScrollView>
 
+        <!-- TOP BAR -->
         <LinearLayout
             android:id="@+id/topHeaderContainer"
             android:layout_width="fill_parent"
@@ -71,19 +72,20 @@
             <RelativeLayout
                 android:id="@+id/topBarContainer"
                 android:layout_width="fill_parent"
-                android:layout_height="46dip"
-                android:background="#14181C"
-                android:paddingLeft="8dip"
+                android:layout_height="48dip"
+                android:background="#151A21"
+                android:paddingLeft="10dip"
                 android:paddingRight="8dip">
 
                 <ImageButton
                     android:id="@+id/btnHamburger"
-                    android:layout_width="32dip"
-                    android:layout_height="32dip"
+                    android:layout_width="36dip"
+                    android:layout_height="36dip"
                     android:layout_alignParentLeft="true"
                     android:layout_centerVertical="true"
+                    android:padding="6dip"
                     android:background="@android:color/transparent"
-                    android:scaleType="centerInside"
+                    android:scaleType="fitCenter"
                     android:src="@drawable/icon_drawer" />
 
                 <Spinner
@@ -92,26 +94,26 @@
                     android:layout_height="fill_parent"
                     android:layout_toRightOf="@+id/btnHamburger"
                     android:layout_toLeftOf="@+id/logo"
-                    android:layout_marginLeft="6dip"
-                    android:layout_marginRight="6dip"
+                    android:layout_marginLeft="8dip"
+                    android:layout_marginRight="8dip"
                     android:background="@android:color/transparent" />
 
                 <ImageView
                     android:id="@+id/logo"
-                    android:layout_width="28dip"
-                    android:layout_height="28dip"
+                    android:layout_width="26dip"
+                    android:layout_height="26dip"
                     android:layout_centerInParent="true"
                     android:scaleType="fitCenter"
                     android:src="@drawable/linka_icon_bar" />
 
                 <ImageButton
                     android:id="@+id/btnTopSearch"
-                    android:layout_width="42dip"
-                    android:layout_height="42dip"
+                    android:layout_width="38dip"
+                    android:layout_height="38dip"
                     android:layout_toLeftOf="@+id/btnTopChat"
                     android:layout_centerVertical="true"
                     android:layout_marginRight="2dip"
-                    android:padding="7dip"
+                    android:padding="8dip"
                     android:background="@android:color/transparent"
                     android:scaleType="fitCenter"
                     android:src="@android:drawable/ic_menu_search" />
@@ -122,33 +124,36 @@
                     android:layout_height="38dip"
                     android:layout_alignParentRight="true"
                     android:layout_centerVertical="true"
-                    android:padding="7dip"
+                    android:padding="8dip"
                     android:background="@android:color/transparent"
                     android:scaleType="fitCenter"
                     android:src="@drawable/icon_chats" />
 
             </RelativeLayout>
+
             <View
                 android:layout_width="fill_parent"
                 android:layout_height="1dip"
-                android:background="#0A0C0E" />
+                android:background="#252E3A" />
         </LinearLayout>
+
+        <!-- BARRA DE BUSCA -->
         <LinearLayout
             android:id="@+id/searchContainer"
             android:layout_width="fill_parent"
-            android:layout_height="46dip"
+            android:layout_height="48dip"
             android:visibility="gone"
             android:layout_alignParentTop="true"
-            android:background="#14181C"
-            android:paddingLeft="8dip"
+            android:background="#151A21"
+            android:paddingLeft="10dip"
             android:paddingRight="8dip"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <ImageView
                 android:id="@+id/imgSearchLogo"
-                android:layout_width="28dip"
-                android:layout_height="28dip"
+                android:layout_width="26dip"
+                android:layout_height="26dip"
                 android:layout_marginRight="8dip"
                 android:layout_gravity="center_vertical"
                 android:scaleType="fitCenter"
@@ -161,6 +166,9 @@
                 android:layout_weight="1"
                 android:layout_gravity="center_vertical"
                 android:hint="Search"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#94A3B8"
+                android:textSize="14sp"
                 android:singleLine="true"
                 android:imeOptions="actionSearch" />
 
@@ -175,6 +183,8 @@
                 android:src="@android:drawable/ic_menu_close_clear_cancel" />
 
         </LinearLayout>
+
+        <!-- BANNER CONVIDADO -->
         <LinearLayout 
             android:id="@+id/layoutGuest"
             android:layout_width="fill_parent"
@@ -182,8 +192,8 @@
             android:layout_above="@+id/bottomBarContainer"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:background="#14181C"
-            android:padding="6dip"
+            android:background="#151A21"
+            android:padding="8dip"
             android:visibility="gone">
 
             <TextView
@@ -193,43 +203,48 @@
                 android:layout_weight="1"
                 android:text="You are browsing as a guest. Log in for full options!"
                 android:textSize="11sp"
-                android:textColor="#FFFFFF"
+                android:textColor="#E2E8F0"
                 android:gravity="center_vertical" />
 
             <Button 
                 android:id="@+id/btnLogin"
                 android:layout_width="wrap_content"
                 android:layout_height="30dip"
-                android:paddingLeft="10dip"
-                android:paddingRight="10dip"
-                android:background="#00BCD4"
+                android:paddingLeft="12dip"
+                android:paddingRight="12dip"
+                android:background="#0284C7"
                 android:textColor="#FFFFFF"
                 android:textStyle="bold"
                 android:text="Login"
                 android:textSize="11sp"
-                android:layout_marginLeft="4dip"
+                android:layout_marginLeft="6dip"
                 android:layout_marginRight="4dip" />
 
             <Button 
                 android:id="@+id/btnClose"
                 android:layout_width="28dip"
                 android:layout_height="30dip"
-                android:background="#262C33"
-                android:textColor="#CCCCCC"
+                android:background="#232B36"
+                android:textColor="#CBD5E1"
                 android:text="X"
                 android:textSize="11sp"
                 android:layout_marginLeft="2dip" />
         </LinearLayout>
 
-        <!-- BALÃO FLUTUANTE DE NOTIFICAÇÃO (ESTILO INSTAGRAM CLÁSSICO) -->
+        <!-- BALÃO FLUTUANTE DE NOTIFICAÇÃO -->
         <LinearLayout
             android:id="@+id/bubbleNotifContainer"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_above="@+id/bottomBarContainer"
             android:layout_alignParentRight="true"
-            android:layout_marginRight="52dip"
-            android:layout_marginBottom="4dip"
+            android:layout_marginRight="14dip"
+            android:layout_marginBottom="10dip"
+            android:paddingLeft="10dip"
+            android:paddingRight="10dip"
+            android:paddingTop="6dip"
+            android:paddingBottom="6dip"
+            android:background="#0284C7"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:visibility="gone">
@@ -247,23 +262,23 @@
                 android:layout_height="wrap_content"
                 android:text="1"
                 android:textColor="#FFFFFF"
-                android:textSize="13sp"
+                android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- BOTTOM BAR UNIFORME E LIMPA -->
+        <!-- BOTTOM BAR -->
         <LinearLayout
             android:id="@+id/bottomBarContainer"
             android:layout_width="fill_parent"
-            android:layout_height="46dip"
+            android:layout_height="48dip"
             android:layout_alignParentBottom="true"
-            android:background="#14181C"
+            android:background="#151A21"
             android:orientation="vertical">
 
             <View
                 android:layout_width="fill_parent"
                 android:layout_height="1dip"
-                android:background="#232930" />
+                android:background="#252E3A" />
 
             <LinearLayout
                 android:layout_width="fill_parent"
@@ -271,58 +286,53 @@
                 android:orientation="horizontal"
                 android:gravity="center_vertical">
 
-                <!-- 1. FEED / HOME -->
                 <ImageButton
                     android:id="@+id/navHome"
                     android:layout_width="0dip"
                     android:layout_height="fill_parent"
                     android:layout_weight="1"
                     android:background="@android:color/transparent"
-                    android:padding="11dip"
+                    android:padding="12dip"
                     android:scaleType="fitCenter"
                     android:src="@drawable/icon_feed" />
 
-                <!-- 2. COMMUNITIES -->
                 <ImageButton
                     android:id="@+id/navCommunities"
                     android:layout_width="0dip"
                     android:layout_height="fill_parent"
                     android:layout_weight="1"
                     android:background="@android:color/transparent"
-                    android:padding="11dip"
+                    android:padding="12dip"
                     android:scaleType="fitCenter"
                     android:src="@drawable/icon_community" />
 
-                <!-- 3. NOVO POST (INTEGRADO NA BARRA, SEM GRADIENTE) -->
                 <ImageButton
                     android:id="@+id/fabNewPost"
                     android:layout_width="0dip"
                     android:layout_height="fill_parent"
                     android:layout_weight="1"
-                    android:background="#222830"
+                    android:background="@android:color/transparent"
                     android:padding="11dip"
                     android:scaleType="fitCenter"
                     android:src="@drawable/icon_post" />
 
-                <!-- 4. INBOX / NOTIFICAÇÕES -->
                 <ImageButton
                     android:id="@+id/btnNotifications"
                     android:layout_width="0dip"
                     android:layout_height="fill_parent"
                     android:layout_weight="1"
                     android:background="@android:color/transparent"
-                    android:padding="11dip"
+                    android:padding="12dip"
                     android:scaleType="fitCenter"
                     android:src="@drawable/icon_inbox" />
 
-                <!-- 5. PERFIL / ACCOUNT -->
                 <ImageButton
                     android:id="@+id/btnProfile"
                     android:layout_width="0dip"
                     android:layout_height="fill_parent"
                     android:layout_weight="1"
                     android:background="@android:color/transparent"
-                    android:padding="11dip"
+                    android:padding="12dip"
                     android:scaleType="fitCenter"
                     android:src="@drawable/icon_profile" />
 

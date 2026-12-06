@@ -657,10 +657,9 @@ public class HomeActivity extends ActivityGroup {
             schedulerNotifications.scheduleAtFixedRate(new Runnable() {
                 @Override
                 public void run() {
-                    notificationManager.createNotification(HomeActivity.this);
                     checkUnreadBadges();
                 }
-            }, 2, 60, TimeUnit.SECONDS);
+            }, 15, 60, TimeUnit.SECONDS);
         }
 
         if (scheduler == null || scheduler.isShutdown()) {
