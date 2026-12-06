@@ -52,13 +52,41 @@ public class LoginActivity extends BaseActivity {
 
     private static class LoginResult {
         final boolean success;
+        final boolean banned;
+        final String banJson;
         final String title;
         final String message;
 
-        LoginResult(boolean success, String title, String message) {
+        LoginResult(boolean success, boolean banned, String banJson, String title, String message) {
             this.success = success;
+            this.banned = banned;
+            this.banJson = banJson;
             this.title = title;
             this.message = message;
+        }
+    }
+
+    private boolean isBannedPayload(String rawJson) {
+        if (rawJson == null || rawJson.trim().length() == 0) return false;
+        try {
+            JSONObject obj = new JSONObject(rawJson);
+            String st = obj.optString("status", "");
+            return "BANNED".equalsIgnoreCase(st) || obj.optBoolean("banned", false);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void redirectToBan(String banJson) {
+        try {
+            Intent intent = new Intent(LoginActivity.this, Class.forName("com.linka.app.BannedActivity"));
+            intent.putExtra("ban_json", banJson);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+        } catch (Exception e) {
+            Log.e(TAG, "Error opening BannedActivity", e);
+            LinkaDialog.showAlert(LoginActivity.this, "Banned", "Your account or device is banned from Linka.");
         }
     }
 
@@ -273,7 +301,11 @@ public class LoginActivity extends BaseActivity {
 
                 String result = request.requestHTTP(baseUrl + "/login", "POST", jsonParam, 0, LoginActivity.this);
                 if (result == null || result.length() == 0) {
-                    return new LoginResult(false, "Connection Error", "Could not connect to the server. Check your internet connection.");
+                    return new LoginResult(false, false, null, "Connection Error", "Could not connect to the server. Check your internet connection.");
+                }
+
+                if (isBannedPayload(result)) {
+                    return new LoginResult(false, true, result, "", "");
                 }
 
                 JSONObject responseJson = new JSONObject(result);
@@ -284,6 +316,9 @@ public class LoginActivity extends BaseActivity {
                     status.equalsIgnoreCase("success")) {
 
                     String newToken = tokenManager.newSession(LoginActivity.this, attemptedUsername, attemptedPassword, baseUrl);
+                    if (isBannedPayload(newToken)) {
+                        return new LoginResult(false, true, newToken, "", "");
+                    }
 
                     config cfg = new config();
                     cfg.updateCfg(LoginActivity.this, "config.cfg", "FAST_LOGIN", "username", attemptedUsername);
@@ -292,13 +327,13 @@ public class LoginActivity extends BaseActivity {
                         cfg.updateCfg(LoginActivity.this, "config.cfg", "FAST_LOGIN", "token_session", newToken);
                     }
 
-                    return new LoginResult(true, "", "Login successful!");
+                    return new LoginResult(true, false, null, "", "Login successful!");
                 } else {
-                    return new LoginResult(false, "Incorrect Login", "The username or password you entered is incorrect. Please try again.");
+                    return new LoginResult(false, false, null, "Incorrect Login", "The username or password you entered is incorrect. Please try again.");
                 }
             } catch (Exception e) {
                 Log.e(TAG, "[LOGIN EXCEPTION] Error during login: ", e);
-                return new LoginResult(false, "Error", "Error processing data: " + e.getMessage());
+                return new LoginResult(false, false, null, "Error", "Error processing data: " + e.getMessage());
             }
         }
 
@@ -306,6 +341,11 @@ public class LoginActivity extends BaseActivity {
         protected void onPostExecute(LoginResult loginResult) {
             dismissDialogSafely();
             if (isCancelled() || LoginActivity.this.isFinishing() || loginResult == null) return;
+
+            if (loginResult.banned) {
+                redirectToBan(loginResult.banJson);
+                return;
+            }
 
             if (loginResult.success) {
                 Toast.makeText(LoginActivity.this, loginResult.message, Toast.LENGTH_SHORT).show();
