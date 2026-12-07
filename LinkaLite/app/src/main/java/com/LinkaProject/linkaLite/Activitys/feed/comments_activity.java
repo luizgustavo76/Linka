@@ -1,7 +1,5 @@
 package com.LinkaProject.linkaLite;
 
-import android.app.AlertDialog;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.AsyncTask;
@@ -9,6 +7,7 @@ import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
@@ -41,6 +40,7 @@ public class comments_activity extends BaseActivity {
     private ImageButton btnImage;
     private String originalUrl = "";
     private boolean isExternal = false;
+    private boolean isGuest = false;
     private LinearLayout layoutComment;
     private String baseUrl = "";
     private String uniqueId = "";
@@ -51,10 +51,7 @@ public class comments_activity extends BaseActivity {
     private TextView txtCommunity;
     private TextView postDate;
     private TextView postText;
-    private TextView txtReply;
     private TextView txtCommentCount;
-    private ImageButton itemComments;
-    private TextView itemCommentCount;
     private LinearLayout layoutReply;
     private ImageButton btnCloseReply;
     private ImageView imgPost;
@@ -64,8 +61,11 @@ public class comments_activity extends BaseActivity {
     private TextView textComment;
     private ImageLoader imageLoader;
     private int replyToCommentId = -1;
+    private String lastCommentsJson = "";
+    private List<Comment> currentRootComments = new ArrayList<Comment>();
     private Map<Integer, List<Comment>> repliesByParentId = new HashMap<Integer, List<Comment>>();
     private static final int REQUEST_PICK_PROFILE_IMAGE = 3001;
+    private static final int REQUEST_OPEN_THREAD = 3002;
     private Uri selectedProfileUri;
     private String uploadedProfileUrl = "";
 
@@ -80,6 +80,15 @@ public class comments_activity extends BaseActivity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         Log.d(TAG, "onActivityResult: requestCode=" + requestCode + ", resultCode=" + resultCode + ", hasData=" + (data != null));
+
+        if (requestCode == REQUEST_OPEN_THREAD && resultCode == RESULT_OK) {
+            if (isExternal && uniqueId.length() > 0) {
+                new FetchCommentsTask().execute(uniqueId);
+            } else if (postId != null && postId.trim().length() > 0) {
+                new FetchCommentsTask().execute(postId);
+            }
+            return;
+        }
 
         if (requestCode == REQUEST_PICK_PROFILE_IMAGE && resultCode == RESULT_OK && data != null) {
             selectedProfileUri = data.getData();
@@ -136,6 +145,7 @@ public class comments_activity extends BaseActivity {
             externalUrl = intent.getStringExtra("externalUrl");
             uniqueId = intent.getStringExtra("uniqueId");
             originalUrl = intent.getStringExtra("originalUrl");
+            isGuest = intent.getBooleanExtra("isGuest", false);
 
             if (externalUrl == null) externalUrl = "";
             if (uniqueId == null) uniqueId = "";
@@ -206,12 +216,23 @@ public class comments_activity extends BaseActivity {
 
         setupPostHeader(intent);
 
-        boolean isGuest = intent != null && intent.getBooleanExtra("isGuest", false);
         Log.d(TAG, "onCreate: isGuest=" + isGuest);
 
         if (isGuest && layoutComment != null && layoutGuest != null) {
             layoutComment.setVisibility(View.GONE);
             layoutGuest.setVisibility(View.VISIBLE);
+        }
+
+        if (lvComments != null) {
+            lvComments.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+                @Override
+                public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
+                    Object item = parent.getItemAtPosition(position);
+                    if (item instanceof Comment) {
+                        openThreadActivity((Comment) item);
+                    }
+                }
+            });
         }
 
         btnSend.setOnClickListener(new View.OnClickListener() {
@@ -289,46 +310,23 @@ public class comments_activity extends BaseActivity {
         }
     }
 
-    private void showRepliesDialog(final Comment parentComment) {
+    private void openThreadActivity(Comment parentComment) {
         if (parentComment == null) return;
 
-        List<Comment> children = repliesByParentId.get(parentComment.getCommentId());
-        Log.d(TAG, "showRepliesDialog: parentId=" + parentComment.getCommentId()
-                + ", childrenCount=" + (children != null ? children.size() : 0));
-        if (children == null || children.isEmpty()) {
-            Toast.makeText(comments_activity.this, "Sem respostas ainda", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < children.size(); i++) {
-            Comment reply = children.get(i);
-            String rawUser = reply.getUsername();
-            String formattedUser = (rawUser != null && rawUser.startsWith("@"))
-                    ? rawUser
-                    : "@" + (rawUser != null ? rawUser : "Anonimo");
-            sb.append(formattedUser).append(": ").append(reply.getTextComment());
-            if (i < children.size() - 1) {
-                sb.append("\n\n");
-            }
-        }
-
-        String parentUser = parentComment.getUsername();
-        String formattedParent = (parentUser != null && parentUser.startsWith("@"))
-                ? parentUser
-                : "@" + (parentUser != null ? parentUser : "Anonimo");
-
-        new AlertDialog.Builder(comments_activity.this)
-                .setTitle("Respostas para " + formattedParent + " (" + children.size() + ")")
-                .setMessage(sb.toString())
-                .setPositiveButton("Responder", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        showReplyBox(parentComment);
-                    }
-                })
-                .setNegativeButton("Fechar", null)
-                .show();
+        Intent threadIntent = new Intent(comments_activity.this, CommentThreadActivity.class);
+        threadIntent.putExtra("post_id", postId);
+        threadIntent.putExtra("isExternal", isExternal);
+        threadIntent.putExtra("externalUrl", externalUrl);
+        threadIntent.putExtra("uniqueId", uniqueId);
+        threadIntent.putExtra("originalUrl", originalUrl);
+        threadIntent.putExtra("isGuest", isGuest);
+        threadIntent.putExtra("parent_comment_id", parentComment.getCommentId());
+        threadIntent.putExtra("parent_username", parentComment.getUsername());
+        threadIntent.putExtra("parent_text", parentComment.getTextComment());
+        threadIntent.putExtra("parent_image", parentComment.getImage());
+        threadIntent.putExtra("parent_reply_count", parentComment.getReplyCount());
+        threadIntent.putExtra("comments_json", lastCommentsJson);
+        startActivityForResult(threadIntent, REQUEST_OPEN_THREAD);
     }
 
     private void showReplyBox(Comment comment) {
@@ -631,6 +629,7 @@ public class comments_activity extends BaseActivity {
 
     public void popularLista(String jsonResult) {
         Log.d(TAG, "popularLista: iniciando");
+        lastCommentsJson = jsonResult != null ? jsonResult : "";
         List<ParsedCommentItem> allItems = parseAllComments(jsonResult);
         List<Comment> rootComments = new ArrayList<Comment>();
 
@@ -641,6 +640,7 @@ public class comments_activity extends BaseActivity {
             }
         }
 
+        currentRootComments = rootComments;
         Log.d(TAG, "popularLista: rootComments=" + rootComments.size() + ", replies=" + (allItems.size() - rootComments.size()));
 
         if (txtCommentCount != null) {
@@ -660,7 +660,7 @@ public class comments_activity extends BaseActivity {
 
                 @Override
                 public void onCommentsClick(Comment comment, int position) {
-                    showRepliesDialog(comment);
+                    openThreadActivity(comment);
                 }
             }
         );

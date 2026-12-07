@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="fill_parent"
+    android:layout_height="fill_parent"
+    android:orientation="vertical"
+    android:background="#ffffff">
+
+    <!-- Comentário principal (pai) em cima -->
+    <LinearLayout
+        android:id="@+id/layoutParentComment"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="#ffffff">
+
+        <include
+            android:id="@+id/includeParentComment"
+            layout="@layout/item_comment" />
+
+        <View
+            android:layout_width="fill_parent"
+            android:layout_height="1dip"
+            android:background="#EEEEEE" />
+    </LinearLayout>
+
+    <!-- Área de respostas ("tab" + linha lateral esquerda) -->
+    <LinearLayout
+        android:id="@+id/layoutThreadIndent"
+        android:layout_width="fill_parent"
+        android:layout_height="0dip"
+        android:layout_weight="1"
+        android:orientation="horizontal"
+        android:paddingLeft="20dip"
+        android:paddingRight="8dip"
+        android:paddingTop="4dip"
+        android:paddingBottom="4dip"
+        android:background="#ffffff">
+
+        <LinearLayout
+            android:layout_width="fill_parent"
+            android:layout_height="fill_parent"
+            android:orientation="vertical"
+            android:paddingLeft="10dip"
+            android:background="@drawable/bg_thread_line">
+
+            <ListView
+                android:id="@+id/lvComments"
+                android:layout_width="fill_parent"
+                android:layout_height="fill_parent"
+                android:divider="#EEEEEE"
+                android:dividerHeight="1dip" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/layoutReply"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:visibility="gone"
+        android:padding="6dip"
+        android:background="#F5F5F5">
+
+        <ImageView
+            android:id="@+id/imgCommentAvatar"
+            android:layout_width="32dip"
+            android:layout_height="32dip"
+            android:layout_marginRight="10dip"
+            android:background="#b2b2b2"
+            android:layout_marginTop="2dip"
+            android:scaleType="centerCrop"
+            android:src="@drawable/account" />
+
+        <LinearLayout
+            android:layout_width="0dip"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/commentUsername"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:textColor="#111111"
+                android:singleLine="true"
+                android:ellipsize="end" />
+
+            <TextView
+                android:id="@+id/textComment"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:textSize="14sp"
+                android:textColor="#222222"
+                android:layout_marginTop="2dip"
+                android:lineSpacingExtra="2dip"
+                android:autoLink="web|email" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btnCloseSearch"
+            android:layout_width="24dip"
+            android:layout_height="24dip"
+            android:layout_marginLeft="6dip"
+            android:layout_gravity="center_vertical"
+            android:background="@android:color/transparent"
+            android:scaleType="fitCenter"
+            android:src="@android:drawable/ic_menu_close_clear_cancel" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/layoutComment"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:padding="6dip"
+        android:background="#F5F5F5">
+
+        <ImageButton
+            android:id="@+id/btnImage"
+            android:layout_width="38dip"
+            android:layout_height="38dip"
+            android:layout_marginRight="6dip"
+            android:padding="8dip"
+            android:scaleType="centerInside"
+            android:src="@android:drawable/ic_menu_camera"
+            android:background="@drawable/bg_insta_input" />
+
+        <EditText
+            android:id="@+id/commentEdt"
+            android:layout_width="0dip"
+            android:layout_height="38dip"
+            android:layout_weight="1"
+            android:background="@drawable/bg_insta_input"
+            android:hint="Write a Comment..."
+            android:textColorHint="#999999"
+            android:paddingLeft="14dip"
+            android:paddingRight="14dip"
+            android:textColor="#262626"
+            android:textSize="14sp"
+            android:inputType="textCapSentences|textMultiLine"
+            android:maxLines="4" />
+
+        <Button
+            android:id="@+id/btnSend"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@android:color/transparent"
+            android:textColor="#23b6df"
+            android:text="Send" />
+    </LinearLayout>
+
+    <!-- Aviso para visitante (Guest) -->
+    <LinearLayout
+        android:id="@+id/layoutGuest"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:padding="10dip"
+        android:gravity="center"
+        android:background="#F5F5F5"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="You need be logged to comment"
+            android:textColor="#666666"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+</LinearLayout>

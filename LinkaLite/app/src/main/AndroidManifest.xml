@@ -31,6 +31,8 @@
         <activity
             android:name=".Activitys.community.CommunityRedirect"
             android:exported="false" />
+        <activity
+            android:name=".CommentThreadActivity"/>
         <activity android:name=".Activitys.login.BannedActivity"/>
         <activity android:name=".CommunityIndex" android:label="community" />
         <activity android:name=".ExternalLogin" android:label="External Login" />
