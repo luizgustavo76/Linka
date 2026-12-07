@@ -1,18 +1,21 @@
 package com.LinkaProject.linkaLite;
 
 import android.content.Context;
+import android.graphics.drawable.Drawable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.List;
 
 public class CommentAdapter extends ArrayAdapter<Comment> {
     private static final int TYPE_EMPTY = 0;
     private static final int TYPE_COMMENT = 1;
+    private static final int MAX_COMMENT_IMAGE_HEIGHT_DP = 260;
 
     public interface OnCommentActionListener {
         void onReplyClick(Comment comment, int position);
@@ -25,6 +28,7 @@ public class CommentAdapter extends ArrayAdapter<Comment> {
     private String externalUrl;
     private ImageLoader imageLoader;
     private OnCommentActionListener listener;
+    private int maxCommentImageHeightPx;
 
     public CommentAdapter(Context context, List<Comment> comments, boolean isExternal, String externalUrl, OnCommentActionListener listener) {
         super(context, R.layout.item_comment, comments);
@@ -34,6 +38,8 @@ public class CommentAdapter extends ArrayAdapter<Comment> {
         this.externalUrl = externalUrl;
         this.imageLoader = new ImageLoader();
         this.listener = listener;
+        float density = context.getResources().getDisplayMetrics().density;
+        this.maxCommentImageHeightPx = (int) (MAX_COMMENT_IMAGE_HEIGHT_DP * density + 0.5f);
     }
 
     static class ViewHolder {
@@ -87,6 +93,60 @@ public class CommentAdapter extends ArrayAdapter<Comment> {
         return imageUrl;
     }
 
+    private void resetMediaLayout(ImageView imageView) {
+        ViewGroup.LayoutParams params = imageView.getLayoutParams();
+        if (params == null) {
+            params = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+        } else {
+            params.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            params.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+        }
+        imageView.setLayoutParams(params);
+    }
+
+    private void applySteppedScale(final ImageView imageView) {
+        imageView.post(new Runnable() {
+            @Override
+            public void run() {
+                Drawable drawable = imageView.getDrawable();
+                if (drawable == null || imageView.getVisibility() != View.VISIBLE) {
+                    return;
+                }
+
+                int imgW = drawable.getIntrinsicWidth();
+                int imgH = drawable.getIntrinsicHeight();
+                if (imgW <= 0 || imgH <= 0) {
+                    return;
+                }
+
+                int maxW = imageView.getWidth();
+                if (maxW <= 0) {
+                    maxW = context.getResources().getDisplayMetrics().widthPixels;
+                }
+                int maxH = maxCommentImageHeightPx;
+
+                // Escala em degraus inteiros (1, 2, 3, 4, 5...) até caber no limite
+                int step = 1;
+                while ((imgW / step) > maxW || (imgH / step) > maxH) {
+                    step++;
+                }
+
+                int targetW = Math.max(1, imgW / step);
+                int targetH = Math.max(1, imgH / step);
+
+                ViewGroup.LayoutParams params = imageView.getLayoutParams();
+                if (params != null && (params.width != targetW || params.height != targetH)) {
+                    params.width = targetW;
+                    params.height = targetH;
+                    imageView.setLayoutParams(params);
+                }
+            }
+        });
+    }
+
     @Override
     public View getView(final int position, View convertView, ViewGroup parent) {
         if (getItemViewType(position) == TYPE_EMPTY) {
@@ -132,10 +192,14 @@ public class CommentAdapter extends ArrayAdapter<Comment> {
         holder.tvText.setText(cleanText[0]);
 
         if (holder.mediaComment != null) {
+            resetMediaLayout(holder.mediaComment);
             if (!imageUrl.isEmpty()) {
+                holder.mediaComment.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                holder.mediaComment.setAdjustViewBounds(true);
                 holder.mediaComment.setVisibility(View.VISIBLE);
                 holder.mediaComment.setImageDrawable(null);
                 imageLoader.LoadImageUrl(imageUrl, holder.mediaComment);
+                applySteppedScale(holder.mediaComment);
             } else {
                 holder.mediaComment.setImageDrawable(null);
                 holder.mediaComment.setVisibility(View.GONE);
