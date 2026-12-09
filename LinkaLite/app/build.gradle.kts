@@ -4,7 +4,7 @@ plugins {
     id("com.android.application")
 }
 
-// Task personalizada para redimensionar ícones via ImageMagick
+// Task personalizada para redimensionar ícones via ImageMagick (focada em telas antigas)
 tasks.register("gerarResolucoesIcons") {
     doLast {
         val pastaOriginal = file("${projectDir}")
@@ -20,8 +20,7 @@ tasks.register("gerarResolucoesIcons") {
                         "drawable-ldpi" to "24x24",
                         "drawable-mdpi" to "32x32",
                         "drawable-hdpi" to "48x48",
-                        "drawable-xhdpi" to "64x64",
-                        "drawable-xxhdpi" to "96x96"
+                        "drawable-xhdpi" to "64x64"
                     )
 
                     tamanhos.forEach { (pasta, dimensao) ->
@@ -60,21 +59,17 @@ android {
         versionCode = 2
         versionName = "3.0"
 
-        // Configuração da ABI para o Galaxy Y (ARMv6 / armeabi)
+        // Mantém apenas ARMv6 (Galaxy Y) e ARMv7 (Android 2.3/4.x)
         ndk {
             abiFilters.clear()
+            abiFilters.addAll(listOf("armeabi", "armeabi-v7a"))
         }
     }
 
     sourceSets {
         getByName("main") {
-            // Garante o carregamento dos arquivos nativos (.so) em src/main/jniLibs
             jniLibs.srcDirs("src/main/jniLibs")
         }
-    }
-
-    androidResources {
-        // Gerenciamento de recursos nativos via AAPT2
     }
 
     signingConfigs {
@@ -94,7 +89,8 @@ android {
 
     buildTypes {
         getByName("release") {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             signingConfig = signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -114,8 +110,7 @@ android {
     }
 }
 
-// Dependências ficam FORA do bloco android { ... }
 dependencies {
     implementation("com.android.support:support-v4:23.4.0")
-    implementation("junit:junit:4.13.2")
+    testImplementation("junit:junit:4.13.2")
 }

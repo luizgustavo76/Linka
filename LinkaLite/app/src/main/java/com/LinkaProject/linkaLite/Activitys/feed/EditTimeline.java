@@ -23,10 +23,6 @@ public class EditTimeline extends BaseActivity {
     private Button btnNewer;
     private EditText edtUrl;
     private Button btnAdd;
-    private ImageButton btnHome;
-    private ImageButton btnChat;
-    private ImageButton btnOptions;
-    private ImageButton btnProfile;
     private ListView listView;
     private String url = "";
     private String nameTheme = "";
@@ -37,11 +33,6 @@ public class EditTimeline extends BaseActivity {
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_add_federation);
-
-        btnHome = (ImageButton) findViewById(R.id.btnHome);
-        btnChat = (ImageButton) findViewById(R.id.btnChat);
-        btnProfile = (ImageButton) findViewById(R.id.btnProfile);
-        btnOptions = (ImageButton) findViewById(R.id.btnOptions);
         listView = (ListView) findViewById(R.id.listFederations);
         btnAdd = (Button) findViewById(R.id.btnAdd);
         edtUrl = (EditText) findViewById(R.id.edtUrl);
@@ -76,15 +67,6 @@ public class EditTimeline extends BaseActivity {
                             fetchData();
                         }
                     }
-                }
-            });
-        }
-
-        if (btnHome != null) {
-            btnHome.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    finish();
                 }
             });
         }
