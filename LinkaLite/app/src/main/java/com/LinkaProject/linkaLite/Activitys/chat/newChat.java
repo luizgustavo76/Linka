@@ -30,9 +30,6 @@ public class newChat extends BaseActivity{
         setContentView(R.layout.activity_new_chat);
         btnNewGroup = (Button) findViewById(R.id.btnNewGroup);
         btnExternalServer = (Button) findViewById(R.id.btnExternalServer);
-        btnHome = (ImageButton) findViewById(R.id.btnHome);
-        btnChat = (ImageButton) findViewById(R.id.btnChat);
-        btnOptions = (ImageButton) findViewById(R.id.btnOptions);
         btnProfile = (ImageButton) findViewById(R.id.btnProfile);
         btnEnterGroup = (Button) findViewById(R.id.btnEnterGroup);
         btnEnterGroup.setOnClickListener(new View.OnClickListener(){
@@ -53,34 +50,6 @@ public class newChat extends BaseActivity{
             @Override
             public void onClick(View v){
                 Intent intent = new Intent(newChat.this, ExternalChat.class);
-                startActivity(intent);
-            }
-        });
-        btnHome.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v){
-                Intent intent = new Intent(newChat.this, HomeActivity.class);
-                startActivity(intent);
-            }
-        });
-        btnChat.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v){
-                Intent intent = new Intent(newChat.this, chatActivity.class);
-                startActivity(intent);
-            }
-        });
-        btnOptions.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v){
-                Intent intent = new Intent(newChat.this, optionActivity.class);
-                startActivity(intent);
-            }
-        });
-        btnProfile.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v){
-                Intent intent = new Intent(newChat.this, profile.class);
                 startActivity(intent);
             }
         });

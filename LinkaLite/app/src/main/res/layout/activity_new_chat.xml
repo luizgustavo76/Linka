@@ -1,76 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
-    android:background="#282c37" xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="fill_parent"
     android:layout_height="fill_parent"
-    android:orientation="vertical">
+    android:background="#ffffff"
+    android:orientation="vertical"
+    android:paddingLeft="14dip"
+    android:paddingRight="14dip"
+    android:paddingTop="16dip">
 
     <Button
         android:id="@+id/btnNewGroup"
         android:layout_width="fill_parent"
         android:layout_height="wrap_content"
+        android:minHeight="46dip"
+        android:paddingTop="12dip"
+        android:paddingBottom="12dip"
+        android:layout_marginBottom="14dip"
+        android:background="@drawable/bg_btn_classic_blue"
         android:text="New group"
-        android:layout_margin="12dip" />
+        android:textColor="#FFFFFF"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
     <Button
         android:id="@+id/btnEnterGroup"
         android:layout_width="fill_parent"
         android:layout_height="wrap_content"
+        android:minHeight="46dip"
+        android:paddingTop="12dip"
+        android:paddingBottom="12dip"
+        android:layout_marginBottom="14dip"
+        android:background="@drawable/bg_btn_classic_blue"
         android:text="Enter in a group with code"
-        android:layout_margin="12dip" />
+        android:textColor="#FFFFFF"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
     <Button
         android:id="@+id/btnExternalServer"
         android:layout_width="fill_parent"
         android:layout_height="wrap_content"
+        android:minHeight="46dip"
+        android:paddingTop="12dip"
+        android:paddingBottom="12dip"
+        android:layout_marginBottom="14dip"
+        android:background="@drawable/bg_btn_classic_blue"
         android:text="External Server"
-        android:layout_margin="12dip" />
-    
+        android:textColor="#FFFFFF"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
     <View
         android:layout_width="fill_parent"
         android:layout_height="0dip"
         android:layout_weight="1" />
 
-    <LinearLayout 
-            android:layout_width="fill_parent"
-            android:layout_height="40dip" 
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:background="#11111b">
-
-            <ImageButton
-                android:id="@+id/btnHome"
-                android:layout_width="0dip"
-                android:layout_height="fill_parent"
-                android:layout_weight="1"
-                android:src="@drawable/home"
-                android:scaleType="centerInside"
-                android:background="@android:color/transparent" />
-
-            <ImageButton
-                android:id="@+id/btnChat"
-                android:layout_width="0dip"
-                android:layout_height="fill_parent"
-                android:layout_weight="1"
-                android:src="@drawable/chat"
-                android:scaleType="centerInside"
-                android:background="@android:color/transparent" />
-
-            <ImageButton
-                android:id="@+id/btnOptions"
-                android:layout_width="0dip"
-                android:layout_height="fill_parent"
-                android:layout_weight="1"
-                android:src="@drawable/options"
-                android:scaleType="centerInside"
-                android:background="@android:color/transparent" />
-
-            <ImageButton
-                android:id="@+id/btnProfile"
-                android:layout_width="0dip"
-                android:layout_height="fill_parent"
-                android:layout_weight="1"
-                android:src="@drawable/account"
-                android:scaleType="centerInside"
-                android:background="@android:color/transparent" />
-
-        </LinearLayout>
 </LinearLayout>

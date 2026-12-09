@@ -58,7 +58,7 @@ android {
         minSdk = 3
         targetSdk = 9
         versionCode = 2
-        versionName = "2.2"
+        versionName = "3.0"
 
         // Configuração da ABI para o Galaxy Y (ARMv6 / armeabi)
         ndk {
