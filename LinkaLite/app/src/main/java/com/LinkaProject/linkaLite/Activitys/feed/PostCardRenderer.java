@@ -483,8 +483,14 @@ public class PostCardRenderer {
         }
 
         container.setVisibility(View.VISIBLE);
-        container.setBackgroundColor(Color.parseColor("#14888888"));
-        container.setPadding(12, 10, 12, 10);
+
+        GradientDrawable cardBg = new GradientDrawable();
+        cardBg.setShape(GradientDrawable.RECTANGLE);
+        cardBg.setColor(Color.parseColor("#F8FAFC"));
+        cardBg.setStroke(dp(1), Color.parseColor("#E2E8F0"));
+        cardBg.setCornerRadius(dp(8));
+        container.setBackgroundDrawable(cardBg);
+        container.setPadding(dp(10), dp(10), dp(10), dp(8));
 
         final int pollId = pollObj.optInt("poll_id", -1);
         final int votedOptionId = pollObj.optInt("user_voted_option_id", -1);
@@ -508,18 +514,30 @@ public class PostCardRenderer {
 
             LinearLayout row = new LinearLayout(context);
             row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setPadding(12, 10, 12, 10);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(10), dp(9), dp(10), dp(9));
             LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.FILL_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
             );
-            rowParams.setMargins(0, 0, 0, 6);
+            rowParams.setMargins(0, 0, 0, dp(6));
             row.setLayoutParams(rowParams);
-            row.setBackgroundColor(Color.parseColor(isSelectedOption ? "#330066CC" : "#22888888"));
+
+            GradientDrawable rowBg = new GradientDrawable();
+            rowBg.setShape(GradientDrawable.RECTANGLE);
+            rowBg.setCornerRadius(dp(6));
+            if (isSelectedOption) {
+                rowBg.setColor(Color.parseColor("#E0F2FE"));
+                rowBg.setStroke(dp(1), Color.parseColor("#7DD3FC"));
+            } else {
+                rowBg.setColor(Color.parseColor("#FFFFFF"));
+                rowBg.setStroke(dp(1), Color.parseColor("#E2E8F0"));
+            }
+            row.setBackgroundDrawable(rowBg);
 
             View radioDot = new View(context);
-            LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(16, 16);
-            dotParams.setMargins(0, 4, 10, 0);
+            LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(16), dp(16));
+            dotParams.setMargins(0, 0, dp(10), 0);
             radioDot.setLayoutParams(dotParams);
             radioDot.setBackgroundResource(isSelectedOption ? R.drawable.circle_selected : R.drawable.circle_normal);
             row.addView(radioDot);
@@ -527,11 +545,12 @@ public class PostCardRenderer {
             TextView txtOpt = new TextView(context);
             txtOpt.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
             txtOpt.setTextSize(13);
-            txtOpt.setTextColor(Color.parseColor("#222222"));
             if (isSelectedOption) {
+                txtOpt.setTextColor(Color.parseColor("#0F172A"));
                 txtOpt.setTypeface(null, Typeface.BOLD);
                 txtOpt.setText("✓ " + optionText);
             } else {
+                txtOpt.setTextColor(Color.parseColor("#1E293B"));
                 txtOpt.setText(optionText);
             }
             row.addView(txtOpt);
@@ -539,7 +558,8 @@ public class PostCardRenderer {
             if (hasVoted || totalVotes > 0) {
                 TextView txtPct = new TextView(context);
                 txtPct.setTextSize(12);
-                txtPct.setTextColor(Color.parseColor("#555555"));
+                txtPct.setTypeface(null, isSelectedOption ? Typeface.BOLD : Typeface.NORMAL);
+                txtPct.setTextColor(Color.parseColor(isSelectedOption ? "#0284C7" : "#64748B"));
                 txtPct.setText(percent + "% (" + votes + ")");
                 row.addView(txtPct);
             }
@@ -558,8 +578,8 @@ public class PostCardRenderer {
 
         TextView txtFooter = new TextView(context);
         txtFooter.setTextSize(11);
-        txtFooter.setTextColor(Color.parseColor("#666666"));
-        txtFooter.setPadding(2, 2, 2, 0);
+        txtFooter.setTextColor(Color.parseColor("#64748B"));
+        txtFooter.setPadding(dp(2), dp(2), dp(2), 0);
         txtFooter.setText(totalVotes == 1 ? "1 vote" : totalVotes + " votes");
         container.addView(txtFooter);
     }
