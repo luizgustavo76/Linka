@@ -189,7 +189,6 @@ def _probe_video_meta(input_path: str):
     except Exception:
         return None, None, None
 
-
 def _run_ffmpeg_encode(video_uuid: str, source_path: str, custom_thumb_path: str | None = None):
     out_dir = os.path.join(VIDEOS_STORAGE_DIR, video_uuid)
     os.makedirs(out_dir, exist_ok=True)
@@ -231,12 +230,36 @@ def _run_ffmpeg_encode(video_uuid: str, source_path: str, custom_thumb_path: str
             out_file = os.path.join(out_dir, f"{label}.mp4")
             file_url = f"{MY_DOMINIO_PROXY}/videos/{video_uuid}/{label}.mp4"
 
+            # Perfil estrito para hardware legado (Android 2.3 / ARMv6) nas qualidades baixas
+            if label in ("144p", "360p"):
+                level = "1.3" if label == "144p" else "3.0"
+                codec_flags = [
+                    "-c:v", "libx264",
+                    "-profile:v", "baseline",
+                    "-level", level,
+                    "-pix_fmt", "yuv420p",
+                    "-preset", "veryfast",
+                    "-crf", crf,
+                    "-c:a", "aac",
+                    "-ac", "2",
+                    "-ar", "44100",
+                    "-b:a", ab,
+                ]
+            else:
+                codec_flags = [
+                    "-c:v", "libx264",
+                    "-pix_fmt", "yuv420p",
+                    "-preset", "veryfast",
+                    "-crf", crf,
+                    "-c:a", "aac",
+                    "-b:a", ab,
+                ]
+
             subprocess.run(
                 [
                     "ffmpeg", "-y", "-i", source_path,
                     "-vf", f"scale=-2:{target_h}",
-                    "-c:v", "libx264", "-preset", "veryfast", "-crf", crf,
-                    "-c:a", "aac", "-b:a", ab,
+                    *codec_flags,
                     "-movflags", "+faststart",
                     out_file,
                 ],
@@ -292,7 +315,6 @@ def _run_ffmpeg_encode(video_uuid: str, source_path: str, custom_thumb_path: str
                 except OSError:
                     pass
 
-
 def _build_backblaze_incident_image(filename: str) -> bytes:
     if not HAS_PIL:
         return TINY_PNG_BYTES
@@ -337,11 +359,10 @@ def detect_video_format(raw_bytes: bytes, filename: str = "", content_type: str 
     ct_lower = (content_type or "").lower()
 
     if len(raw_bytes) >= 12 and raw_bytes[4:8] == b"ftyp":
-        brand = raw_bytes
+        brand = raw_bytes[8:12]
         if brand in (b"qt  ", b"MSNV", b"mmp4"):
             return "video/quicktime", ".mov"
         return "video/mp4", ".mp4"
-
     if len(raw_bytes) >= 4 and raw_bytes[:4] == b"\x1a\x45\xdf\xa3":
         if ext == ".mkv" or "matroska" in ct_lower:
             return "video/x-matroska", ".mkv"

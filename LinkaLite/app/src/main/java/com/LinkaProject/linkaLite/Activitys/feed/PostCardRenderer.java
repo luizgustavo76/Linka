@@ -20,6 +20,7 @@ import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -45,6 +46,7 @@ import java.util.regex.Pattern;
 
 public class PostCardRenderer {
 
+    private static final String TAG_VIDEO = "LinkaVideo";
     private static final int OVERLAY_TAG = 0x7F0A0101;
     private static final int CYAN_SOFT = Color.parseColor("#7DD3FC");
     private static final int CYAN_SOFT_GLOW = Color.parseColor("#387DD3FC");
@@ -648,6 +650,17 @@ public class PostCardRenderer {
     ) {
         hideDiscreetOverlay(containerMedia);
 
+        if (videoPost != null) {
+            try {
+                if (videoPost.isPlaying()) {
+                    videoPost.stopPlayback();
+                }
+            } catch (Exception ignored) {}
+            videoPost.setOnPreparedListener(null);
+            videoPost.setOnErrorListener(null);
+            videoPost.setOnCompletionListener(null);
+        }
+
         JSONObject mediaObj = mediaItems.get(index);
         final String rawUrl = mediaObj.optString("media_url", mediaObj.optString("url", ""));
         String mediaType = mediaObj.optString("media_type", "").toLowerCase();
@@ -732,7 +745,15 @@ public class PostCardRenderer {
                             applyDimensions(containerMedia, imgPost, videoPost, exactH, true);
                         }
 
-                        String playableUrl = VideoQualityResolver.applyQualityToVideoUrl(context, rawUrl);
+                        final String playableUrl = VideoQualityResolver.applyQualityToVideoUrl(context, rawUrl);
+                        Log.d(TAG_VIDEO, "Tentando reproduzir URL: " + playableUrl + " (rawUrl=" + rawUrl + ") | Dimensoes iniciais: " + w + "x" + h);
+
+                        if (playableUrl == null || playableUrl.trim().length() == 0) {
+                            Log.e(TAG_VIDEO, "URL do video veio vazia ou nula!");
+                            Toast.makeText(context, "URL de vídeo inválida", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+
                         final LinearLayout hud = getOrCreateDiscreetOverlay(containerMedia, videoPost);
                         if (hud != null) {
                             hud.setVisibility(View.GONE);
@@ -878,21 +899,15 @@ public class PostCardRenderer {
                             }
                         });
 
-                        videoPost.setVideoPath(playableUrl);
-                        videoPost.requestFocus();
-
                         videoPost.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
                             @Override
                             public void onPrepared(MediaPlayer mp) {
                                 int realW = mp.getVideoWidth();
                                 int realH = mp.getVideoHeight();
+                                Log.d(TAG_VIDEO, "onPrepared OK -> realW=" + realW + " realH=" + realH + " dur=" + mp.getDuration());
+
                                 if (realW > 0 && realH > 0) {
                                     videoPost.setVideoSize(realW, realH);
-                                    int exactH = (int) ((long) callbacks.getScreenWidth() * realH / realW);
-                                    applyDimensions(containerMedia, imgPost, videoPost, exactH, true);
-                                    videoPost.requestLayout();
-                                    if (containerMedia != null) containerMedia.requestLayout();
-                                    if (hud != null) hud.bringToFront();
                                 }
                                 if (txtTotal != null) {
                                     txtTotal.setText(formatDurationMs(mp.getDuration()));
@@ -900,8 +915,24 @@ public class PostCardRenderer {
                                 if (btnToggle != null) {
                                     btnToggle.setText("||");
                                 }
-                                mp.setLooping(true);
+
+                                // Inicia primeiro no SurfaceHolder já criado, sem setLooping(true)
                                 mp.start();
+
+                                // Ajusta o container apenas depois que o playback já engatou
+                                if (realW > 0 && realH > 0) {
+                                    final int exactH = (int) ((long) callbacks.getScreenWidth() * realH / realW);
+                                    uiHandler.postDelayed(new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            if (videoPost != null && videoPost.getVisibility() == View.VISIBLE) {
+                                                applyDimensions(containerMedia, imgPost, videoPost, exactH, true);
+                                                if (hud != null) hud.bringToFront();
+                                            }
+                                        }
+                                    }, 150);
+                                }
+
                                 uiHandler.removeCallbacks(progressRunnable);
                                 uiHandler.post(progressRunnable);
                             }
@@ -913,20 +944,36 @@ public class PostCardRenderer {
                                 try {
                                     mp.seekTo(0);
                                     mp.start();
-                                } catch (Exception ignored) {}
+                                } catch (Exception e) {
+                                    Log.e(TAG_VIDEO, "Erro no loop manual onCompletion", e);
+                                }
                             }
                         });
 
                         videoPost.setOnErrorListener(new MediaPlayer.OnErrorListener() {
                             @Override
                             public boolean onError(MediaPlayer mp, int what, int extra) {
+                                String whatDesc = (what == MediaPlayer.MEDIA_ERROR_SERVER_DIED) ? "SERVER_DIED" : "UNKNOWN(" + what + ")";
+                                String extraDesc;
+                                switch (extra) {
+                                    case -1004: extraDesc = "MEDIA_ERROR_IO (Rede/SSL/HTTP)"; break;
+                                    case -1007: extraDesc = "MEDIA_ERROR_MALFORMED (Container/Moov invalido)"; break;
+                                    case -1010: extraDesc = "MEDIA_ERROR_UNSUPPORTED (Codec/Resolucao/Perfil H264)"; break;
+                                    case -110:  extraDesc = "MEDIA_ERROR_TIMED_OUT"; break;
+                                    default:    extraDesc = "EXTRA(" + extra + ")"; break;
+                                }
+                                Log.e(TAG_VIDEO, "FALHA NO VIDEO | what=" + whatDesc + " | extra=" + extraDesc + " | url=" + playableUrl);
+
                                 uiHandler.removeCallbacks(progressRunnable);
                                 hideDiscreetOverlay(containerMedia);
                                 callbacks.onStopActiveVideo();
-                                Toast.makeText(context, "Erro ao reproduzir vídeo", Toast.LENGTH_SHORT).show();
+                                Toast.makeText(context, "Erro vídeo (" + what + "/" + extra + "): " + extraDesc, Toast.LENGTH_LONG).show();
                                 return true;
                             }
                         });
+
+                        videoPost.setVideoURI(Uri.parse(playableUrl));
+                        videoPost.requestFocus();
 
                         callbacks.onRegisterActiveVideo(videoPost, btnPlayVideo, imgPost);
                     }
