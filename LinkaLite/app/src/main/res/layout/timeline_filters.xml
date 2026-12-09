@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="fill_parent"
     android:layout_height="fill_parent"
-    android:background="#282c37"
+    android:background="#ffffff"
     android:orientation="vertical">
 
     <!-- 1. Botao de adicionar com altura wrap_content -->
@@ -21,7 +21,7 @@
         android:layout_width="fill_parent"
         android:layout_height="0dip"
         android:layout_weight="1"
-        android:background="#2f364a"
+        android:background="#ffffff"
         android:orientation="vertical">
 
         <!-- ListView expande para preencher o meio -->
@@ -31,7 +31,7 @@
             android:layout_height="0dip"
             android:layout_weight="1"
             android:scrollingCache="false"
-            android:divider="#2a2a3c"
+            android:divider="#ffffff"
             android:dividerHeight="1dip" />
 
         <!-- Botao de remover visivel logo abaixo da lista -->
@@ -43,52 +43,6 @@
             android:clickable="true"
             android:focusable="true"
             android:text="X remove"
-            android:textColor="#FFFFFF"/>
-    </LinearLayout>
-
-    <!-- 3. Barra de navegação fixa no rodape -->
-    <LinearLayout 
-        android:layout_width="fill_parent"
-        android:layout_height="40dip" 
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:background="#11111b">
-
-        <ImageButton
-            android:id="@+id/btnHome"
-            android:layout_width="0dip"
-            android:layout_height="fill_parent"
-            android:layout_weight="1"
-            android:src="@drawable/home"
-            android:scaleType="centerInside"
-            android:background="@android:color/transparent" />
-
-        <ImageButton
-            android:id="@+id/btnChat"
-            android:layout_width="0dip"
-            android:layout_height="fill_parent"
-            android:layout_weight="1"
-            android:src="@drawable/chat"
-            android:scaleType="centerInside"
-            android:background="@android:color/transparent" />
-
-        <ImageButton
-            android:id="@+id/btnOptions"
-            android:layout_width="0dip"
-            android:layout_height="fill_parent"
-            android:layout_weight="1"
-            android:src="@drawable/options"
-            android:scaleType="centerInside"
-            android:background="@android:color/transparent" />
-
-        <ImageButton
-            android:id="@+id/btnProfile"
-            android:layout_width="0dip"
-            android:layout_height="fill_parent"
-            android:layout_weight="1"
-            android:src="@drawable/account"
-            android:scaleType="centerInside"
-            android:background="@android:color/transparent" />
-
+            android:textColor="#000000"/>
     </LinearLayout>
 </LinearLayout>

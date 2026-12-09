@@ -5,7 +5,7 @@
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:padding="8dip"
-    android:background="#252830"
+    android:background="#e3e3e3"
     android:clickable="true"
     android:focusable="true">
 
@@ -22,7 +22,7 @@
         android:layout_width="fill_parent"
         android:layout_height="wrap_content"
         android:text="Name"
-        android:textColor="#FFFFFF"
+        android:textColor="#000000"
         android:textSize="14sp"
         android:textStyle="bold"
         android:maxLines="1"
@@ -33,7 +33,7 @@
         android:layout_width="fill_parent"
         android:layout_height="wrap_content"
         android:text="Desc"
-        android:textColor="#A0A5B5"
+        android:textColor="#000000"
         android:textSize="11sp"
         android:layout_marginTop="2dip"
         android:maxLines="3"

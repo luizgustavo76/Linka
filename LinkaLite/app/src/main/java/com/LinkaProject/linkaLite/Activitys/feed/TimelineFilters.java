@@ -18,10 +18,6 @@ import java.util.List;
 
 public class TimelineFilters extends BaseActivity {
 
-    private ImageButton btnHome;
-    private ImageButton btnChat;
-    private ImageButton btnOptions;
-    private ImageButton btnProfile;
     private TextView txtAdd;
     private TextView txtRemove;
     private ListView listFilters;
@@ -41,39 +37,7 @@ public class TimelineFilters extends BaseActivity {
 
         txtAdd = (TextView) findViewById(R.id.txtAdd);
         txtRemove = (TextView) findViewById(R.id.txtRemove);
-        listFilters = (ListView) findViewById(R.id.listFilters);
-
-        btnHome = (ImageButton) findViewById(R.id.btnHome);
-        btnChat = (ImageButton) findViewById(R.id.btnChat);
-        btnOptions = (ImageButton) findViewById(R.id.btnOptions);
-        btnProfile = (ImageButton) findViewById(R.id.btnProfile);
-        btnHome.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(TimelineFilters.this, HomeActivity.class));
-            }
-        });
-
-        btnOptions.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(TimelineFilters.this, optionActivity.class));
-            }
-        });
-
-        btnProfile.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(TimelineFilters.this, profile.class));
-            }
-        });
-
-        btnChat.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(TimelineFilters.this, chatActivity.class));
-            }
-        });
+        listFilters = (ListView) findViewById(R.id.listFilters);    
         refreshFilterList();
 
         txtAdd.setOnClickListener(new View.OnClickListener() {
@@ -104,7 +68,7 @@ public class TimelineFilters extends BaseActivity {
                 AlertDialog.Builder builder = new AlertDialog.Builder(TimelineFilters.this);
                 builder.setTitle("Remove filter");
                 builder.setMessage("Wanna remove? '" + selectedTag + "'?");
-                builder.setPositiveButton("Sim", new DialogInterface.OnClickListener() {
+                builder.setPositiveButton("Yes", new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface dialog, int which) {
                         cfg.removeFilter(TimelineFilters.this, selectedTag);
                         selectedPosition = -1;
