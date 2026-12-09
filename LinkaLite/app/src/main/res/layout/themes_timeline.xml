@@ -4,8 +4,80 @@
     android:layout_height="fill_parent"
     android:orientation="vertical"
     android:background="#ffffff">
+    <LinearLayout
+            android:id="@+id/topHeaderContainer"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:layout_alignParentTop="true"
+            android:orientation="vertical">
 
-    <!-- Conteúdo que ROLA (Toma todo o espaço restante) -->
+            <RelativeLayout
+                android:id="@+id/topBarContainer"
+                android:layout_width="fill_parent"
+                android:layout_height="48dip"
+                android:background="#151A21"
+                android:paddingLeft="10dip"
+                android:paddingRight="8dip">
+
+                <ImageButton
+                    android:id="@+id/btnHamburger"
+                    android:layout_width="36dip"
+                    android:layout_height="36dip"
+                    android:layout_alignParentLeft="true"
+                    android:layout_centerVertical="true"
+                    android:padding="6dip"
+                    android:background="@android:color/transparent"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/icon_drawer" />
+
+                <Spinner
+                    android:id="@+id/spinner_feeds"
+                    android:layout_width="wrap_content"
+                    android:layout_height="fill_parent"
+                    android:layout_toRightOf="@+id/btnHamburger"
+                    android:layout_toLeftOf="@+id/logo"
+                    android:layout_marginLeft="8dip"
+                    android:layout_marginRight="8dip"
+                    android:background="@android:color/transparent" />
+
+                <ImageView
+                    android:id="@+id/logo"
+                    android:layout_width="26dip"
+                    android:layout_height="26dip"
+                    android:layout_centerInParent="true"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/linka_icon_bar" />
+
+                <ImageButton
+                    android:id="@+id/btnTopSearch"
+                    android:layout_width="38dip"
+                    android:layout_height="38dip"
+                    android:layout_toLeftOf="@+id/btnTopChat"
+                    android:layout_centerVertical="true"
+                    android:layout_marginRight="2dip"
+                    android:padding="8dip"
+                    android:background="@android:color/transparent"
+                    android:scaleType="fitCenter"
+                    android:src="@android:drawable/ic_menu_search" />
+
+                <ImageButton
+                    android:id="@+id/btnTopChat"
+                    android:layout_width="38dip"
+                    android:layout_height="38dip"
+                    android:layout_alignParentRight="true"
+                    android:layout_centerVertical="true"
+                    android:padding="8dip"
+                    android:background="@android:color/transparent"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/icon_chats" />
+
+            </RelativeLayout>
+
+            <View
+                android:layout_width="fill_parent"
+                android:layout_height="1dip"
+                android:background="#252E3A" />
+        </LinearLayout>
     <ScrollView
         android:layout_width="fill_parent"
         android:layout_height="0dip"
