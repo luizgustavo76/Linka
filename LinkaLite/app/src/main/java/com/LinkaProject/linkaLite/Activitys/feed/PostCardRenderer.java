@@ -3,7 +3,13 @@ package com.LinkaProject.linkaLite;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.ClipDrawable;
 import android.graphics.drawable.Drawable;
@@ -23,7 +29,6 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.Button;
 import android.widget.FrameLayout;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
@@ -52,7 +57,7 @@ public class PostCardRenderer {
         void onOpenComments(JSONObject post);
         void onVotePoll(JSONObject post, JSONObject pollObj, int pollId, int optionId);
         void onStopActiveVideo();
-        void onRegisterActiveVideo(ProportionalVideoView videoView, ImageButton playButton, View thumbnail);
+        void onRegisterActiveVideo(ProportionalVideoView videoView, View playButton, View thumbnail);
         Bitmap getCachedAvatar(String usernameKey);
         int getScreenWidth();
     }
@@ -72,6 +77,52 @@ public class PostCardRenderer {
         return Math.max(1, Math.round(TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, value, context.getResources().getDisplayMetrics()
         )));
+    }
+
+    private Drawable createPlayCircleDrawable() {
+        return new Drawable() {
+            private final Paint circlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Paint triPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+            {
+                circlePaint.setColor(Color.parseColor("#99000000"));
+                circlePaint.setStyle(Paint.Style.FILL);
+
+                borderPaint.setColor(Color.parseColor("#4DFFFFFF"));
+                borderPaint.setStyle(Paint.Style.STROKE);
+                borderPaint.setStrokeWidth(dp(1.5f));
+
+                triPaint.setColor(Color.WHITE);
+                triPaint.setStyle(Paint.Style.FILL);
+            }
+
+            @Override
+            public void draw(Canvas canvas) {
+                Rect b = getBounds();
+                float cx = b.exactCenterX();
+                float cy = b.exactCenterY();
+                float radius = Math.min(b.width(), b.height()) / 2f;
+
+                canvas.drawCircle(cx, cy, radius - dp(1), circlePaint);
+                canvas.drawCircle(cx, cy, radius - dp(1), borderPaint);
+
+                float triW = radius * 0.68f;
+                float triH = radius * 0.78f;
+                float left = cx - (triW * 0.38f);
+
+                Path path = new Path();
+                path.moveTo(left, cy - (triH / 2f));
+                path.lineTo(left + triW, cy);
+                path.lineTo(left, cy + (triH / 2f));
+                path.close();
+                canvas.drawPath(path, triPaint);
+            }
+
+            @Override public void setAlpha(int alpha) {}
+            @Override public void setColorFilter(ColorFilter cf) {}
+            @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+        };
     }
 
     private LayerDrawable createSoftCyanProgressDrawable() {
@@ -588,7 +639,7 @@ public class PostCardRenderer {
             final FrameLayout containerMedia,
             final GifImageView imgPost,
             final ProportionalVideoView videoPost,
-            final ImageButton btnPlayVideo,
+            final TextView btnPlayVideo,
             final TextView txtMediaCount,
             final Button btnPrevImage,
             final Button btnNextImage,
@@ -639,6 +690,9 @@ public class PostCardRenderer {
 
         if (isVideo) {
             if (btnPlayVideo != null) {
+                btnPlayVideo.setText("");
+                btnPlayVideo.setPadding(0, 0, 0, 0);
+                btnPlayVideo.setBackgroundDrawable(createPlayCircleDrawable());
                 btnPlayVideo.setVisibility(View.VISIBLE);
                 btnPlayVideo.bringToFront();
             }
@@ -656,7 +710,7 @@ public class PostCardRenderer {
             } else {
                 imgPost.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
                 imgPost.setTag(null);
-                imgPost.setImageResource(android.R.drawable.ic_media_play);
+                imgPost.setImageDrawable(null);
             }
 
             if (btnPlayVideo != null) {

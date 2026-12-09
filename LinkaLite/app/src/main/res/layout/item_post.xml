@@ -273,14 +273,17 @@
                 android:layout_gravity="center"
                 android:visibility="gone" />
 
-            <ImageButton
+            <TextView
                 android:id="@+id/btnPlayVideo"
-                android:layout_width="50dip"
-                android:layout_height="50dip"
+                android:layout_width="54dip"
+                android:layout_height="54dip"
                 android:layout_gravity="center"
-                android:background="@android:color/transparent"
-                android:scaleType="fitCenter"
-                android:src="@android:drawable/ic_media_play"
+                android:background="@drawable/bg_play_circle"
+                android:gravity="center"
+                android:paddingLeft="4dip"
+                android:text="▶"
+                android:textColor="#FFFFFF"
+                android:textSize="20sp"
                 android:visibility="gone" />
 
             <TextView
@@ -431,4 +434,4 @@
 
     </LinearLayout>
 
-</LinearLayout>
+</LinearLayout> 

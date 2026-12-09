@@ -87,7 +87,7 @@ public class HomeActivity extends ActivityGroup {
     }
 
     private static ProportionalVideoView currentPlayingVideo = null;
-    private static ImageButton currentPlayButton = null;
+    private static View currentPlayButton = null;
     private static View currentThumbnail = null;
 
     private static void stopActiveVideo() {
@@ -1076,7 +1076,7 @@ public class HomeActivity extends ActivityGroup {
         FrameLayout containerMedia;
         GifImageView imgPost;
         ProportionalVideoView videoPost;
-        ImageButton btnPlayVideo;
+        TextView btnPlayVideo;
         TextView txtMediaCount;
         Button btnPrevImage;
         Button btnNextImage;
@@ -1132,7 +1132,7 @@ public class HomeActivity extends ActivityGroup {
                 }
 
                 @Override
-                public void onRegisterActiveVideo(ProportionalVideoView videoView, ImageButton playButton, View thumbnail) {
+                public void onRegisterActiveVideo(ProportionalVideoView videoView, View playButton, View thumbnail) {
                     currentPlayingVideo = videoView;
                     currentPlayButton = playButton;
                     currentThumbnail = thumbnail;
@@ -1201,7 +1201,7 @@ public class HomeActivity extends ActivityGroup {
                 holder.containerMedia = (FrameLayout) convertView.findViewById(R.id.containerMedia);
                 holder.imgPost = (GifImageView) convertView.findViewById(R.id.imgPost);
                 holder.videoPost = (ProportionalVideoView) convertView.findViewById(R.id.videoPost);
-                holder.btnPlayVideo = (ImageButton) convertView.findViewById(R.id.btnPlayVideo);
+                holder.btnPlayVideo = (TextView) convertView.findViewById(R.id.btnPlayVideo);
                 holder.txtMediaCount = (TextView) convertView.findViewById(R.id.txtMediaCount);
                 holder.btnPrevImage = (Button) convertView.findViewById(R.id.btnPrevImage);
                 holder.btnNextImage = (Button) convertView.findViewById(R.id.btnNextImage);
