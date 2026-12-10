@@ -127,6 +127,50 @@ public class PostCardRenderer {
         };
     }
 
+    private Drawable createFullscreenIconDrawable() {
+        return new Drawable() {
+            private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+            {
+                paint.setColor(CYAN_SOFT);
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(dp(1.8f));
+                paint.setStrokeCap(Paint.Cap.SQUARE);
+            }
+
+            @Override
+            public void draw(Canvas canvas) {
+                Rect b = getBounds();
+                int pad = dp(4);
+                float left = b.left + pad;
+                float top = b.top + pad;
+                float right = b.right - pad;
+                float bottom = b.bottom - pad;
+                float arm = Math.min(right - left, bottom - top) * 0.34f;
+
+                // Canto superior esquerdo
+                canvas.drawLine(left, top + arm, left, top, paint);
+                canvas.drawLine(left, top, left + arm, top, paint);
+
+                // Canto superior direito
+                canvas.drawLine(right - arm, top, right, top, paint);
+                canvas.drawLine(right, top, right, top + arm, paint);
+
+                // Canto inferior esquerdo
+                canvas.drawLine(left, bottom - arm, left, bottom, paint);
+                canvas.drawLine(left, bottom, left + arm, bottom, paint);
+
+                // Canto inferior direito
+                canvas.drawLine(right - arm, bottom, right, bottom, paint);
+                canvas.drawLine(right, bottom - arm, right, bottom, paint);
+            }
+
+            @Override public void setAlpha(int alpha) {}
+            @Override public void setColorFilter(ColorFilter cf) {}
+            @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+        };
+    }
+
     private LayerDrawable createSoftCyanProgressDrawable() {
         int lineHeight = dp(5);
 
@@ -273,7 +317,15 @@ public class PostCardRenderer {
         txtTotal.setText("00:00");
         txtTotal.setTextColor(Color.parseColor("#B5B5B5"));
         txtTotal.setTextSize(11);
+        txtTotal.setPadding(0, 0, dp(6), 0);
         hud.addView(txtTotal);
+
+        final View btnFullscreen = new View(context);
+        LinearLayout.LayoutParams fsParams = new LinearLayout.LayoutParams(dp(24), dp(24));
+        fsParams.setMargins(dp(4), 0, 0, 0);
+        btnFullscreen.setLayoutParams(fsParams);
+        btnFullscreen.setBackgroundDrawable(createFullscreenIconDrawable());
+        hud.addView(btnFullscreen);
 
         containerMedia.addView(hud);
         return hud;
@@ -637,6 +689,14 @@ public class PostCardRenderer {
         container.addView(txtFooter);
     }
 
+    public void openMediaFullscreen(String mediaUrl, boolean isVideo) {
+        if (mediaUrl == null || mediaUrl.trim().length() == 0) return;
+        Intent intent = new Intent(context, ViewPicture.class);
+        intent.putExtra("type", isVideo ? "Video" : "Image");
+        intent.putExtra("url", mediaUrl);
+        context.startActivity(intent);
+    }
+
     public void renderMediaItem(
             final FrameLayout containerMedia,
             final GifImageView imgPost,
@@ -764,6 +824,7 @@ public class PostCardRenderer {
                         final TextView txtCurrent = (hud != null && hud.getChildCount() > 1) ? (TextView) hud.getChildAt(1) : null;
                         final SeekBar seekBar = (hud != null && hud.getChildCount() > 2) ? (SeekBar) hud.getChildAt(2) : null;
                         final TextView txtTotal = (hud != null && hud.getChildCount() > 3) ? (TextView) hud.getChildAt(3) : null;
+                        final View btnFullscreen = (hud != null && hud.getChildCount() > 4) ? hud.getChildAt(4) : null;
 
                         final boolean[] isSeeking = new boolean[]{false};
                         final Runnable autoHideRunnable = new Runnable() {
@@ -796,6 +857,19 @@ public class PostCardRenderer {
                                 }
                             }
                         };
+
+                        if (btnFullscreen != null) {
+                            btnFullscreen.setOnClickListener(new View.OnClickListener() {
+                                @Override
+                                public void onClick(View fv) {
+                                    uiHandler.removeCallbacks(progressRunnable);
+                                    uiHandler.removeCallbacks(autoHideRunnable);
+                                    hideDiscreetOverlay(containerMedia);
+                                    callbacks.onStopActiveVideo();
+                                    openMediaFullscreen(playableUrl, true);
+                                }
+                            });
+                        }
 
                         if (btnToggle != null) {
                             btnToggle.setOnClickListener(new View.OnClickListener() {
@@ -905,7 +979,6 @@ public class PostCardRenderer {
                                 int realW = mp.getVideoWidth();
                                 int realH = mp.getVideoHeight();
                                 Log.d(TAG_VIDEO, "onPrepared OK -> realW=" + realW + " realH=" + realH + " dur=" + mp.getDuration());
-
                                 if (realW > 0 && realH > 0) {
                                     videoPost.setVideoSize(realW, realH);
                                 }
@@ -916,10 +989,8 @@ public class PostCardRenderer {
                                     btnToggle.setText("||");
                                 }
 
-                                // Inicia primeiro no SurfaceHolder já criado, sem setLooping(true)
                                 mp.start();
 
-                                // Ajusta o container apenas depois que o playback já engatou
                                 if (realW > 0 && realH > 0) {
                                     final int exactH = (int) ((long) callbacks.getScreenWidth() * realH / realW);
                                     uiHandler.postDelayed(new Runnable() {
@@ -987,10 +1058,7 @@ public class PostCardRenderer {
             imgPost.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    Intent intent = new Intent(context, ViewPicture.class);
-                    intent.putExtra("type", "Image");
-                    intent.putExtra("url", rawUrl);
-                    context.startActivity(intent);
+                    openMediaFullscreen(rawUrl, false);
                 }
             });
 
