@@ -174,9 +174,9 @@ public class EditAccount extends BaseActivity {
     }
 
     private void openGallery() {
-        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+        Intent intent = new Intent(Intent.ACTION_PICK, android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
         intent.setType("image/*");
-        startActivityForResult(Intent.createChooser(intent, "Select the profile picture"), PICK_IMAGE_REQUEST);
+        startActivityForResult(intent, PICK_IMAGE_REQUEST);
     }
 
     @Override
@@ -185,7 +185,15 @@ public class EditAccount extends BaseActivity {
 
         if (requestCode == PICK_IMAGE_REQUEST && resultCode == RESULT_OK && data != null && data.getData() != null) {
             Uri selectedImageUri = data.getData();
-            new UploadProfilePicTask().execute(selectedImageUri);
+            Uri safeUri = UploadTask.copyUriToCache(this, selectedImageUri, "avatar_upload_temp.jpg");
+
+            ImageView imgProfile = (ImageView) findViewById(R.id.imgProfile);
+            if (imgProfile != null && safeUri != null) {
+                imgProfile.setImageURI(null);
+                imgProfile.setImageURI(safeUri);
+            }
+
+            new UploadProfilePicTask().execute(safeUri);
         }
     }
 

@@ -3,6 +3,8 @@ package com.LinkaProject.linkaLite;
 import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.OpenableColumns;
@@ -12,6 +14,9 @@ import org.json.JSONObject;
 
 import java.io.BufferedReader;
 import java.io.DataOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -22,9 +27,68 @@ public class UploadTask {
 
     private static final String TAG = "Linka_UploadTask";
 
+    // Se usar um proxy HTTP para Android 2.3 (sem TLS 1.2), preencha aqui (ex: "http://seu-proxy.com")
+    private static final String LEGACY_HTTP_PROXY_BASE = "";
+
     public interface UploadUrlCallback {
         void onSuccess(String imageUrl, String rawResponse);
         void onError(String errorMessage);
+    }
+
+    /**
+     * Copia a Uri selecionada para o cache interno do app na UI thread (onActivityResult).
+     * Inclui fallback direto para o armazenamento externo caso o MediaProvider/AppOps
+     * do Waydroid estoure NullPointerException ao resolver o pacote chamador.
+     */
+    public static Uri copyUriToCache(Context context, Uri sourceUri, String tempFileName) {
+        if (context == null || sourceUri == null) return null;
+        if ("file".equalsIgnoreCase(sourceUri.getScheme())) {
+            return sourceUri;
+        }
+
+        InputStream in = null;
+        FileOutputStream out = null;
+        File tempFile = new File(context.getCacheDir(), tempFileName);
+
+        try {
+            in = context.getContentResolver().openInputStream(sourceUri);
+        } catch (Exception e) {
+            Log.w(TAG, "ContentResolver falhou (" + e.getClass().getSimpleName() + "), tentando caminho direto...", e);
+            try {
+                String decoded = Uri.decode(sourceUri.toString());
+                int primaryIdx = decoded.indexOf("primary:");
+                if (primaryIdx != -1) {
+                    String relPath = decoded.substring(primaryIdx + "primary:".length());
+                    File directFile = new File(Environment.getExternalStorageDirectory(), relPath);
+                    if (directFile.exists() && directFile.canRead()) {
+                        in = new FileInputStream(directFile);
+                    }
+                }
+            } catch (Exception fallbackEx) {
+                Log.e(TAG, "Fallback direto tambem falhou", fallbackEx);
+            }
+        }
+
+        if (in == null) {
+            return sourceUri;
+        }
+
+        try {
+            out = new FileOutputStream(tempFile);
+            byte[] buffer = new byte[8192];
+            int bytesRead;
+            while ((bytesRead = in.read(buffer)) != -1) {
+                out.write(buffer, 0, bytesRead);
+            }
+            out.flush();
+            return Uri.fromFile(tempFile);
+        } catch (Exception e) {
+            Log.e(TAG, "Erro ao gravar arquivo no cache: " + e.getMessage(), e);
+            return sourceUri;
+        } finally {
+            if (in != null) { try { in.close(); } catch (Exception ignored) {} }
+            if (out != null) { try { out.close(); } catch (Exception ignored) {} }
+        }
     }
 
     public static String uploadProfilePicture(Context context, Uri imageUri, String requestUrl) {
@@ -129,8 +193,9 @@ public class UploadTask {
             }
             String fileName = json.optString("file_name", json.optString("filename", "")).trim();
             if (!fileName.isEmpty() && !"null".equalsIgnoreCase(fileName) && requestUrl != null) {
-                String base = normalizeHttps(requestUrl.trim());
-                int slash = base.indexOf('/', "https://".length());
+                String base = normalizeProtocol(requestUrl.trim());
+                int protoEnd = base.indexOf("://");
+                int slash = protoEnd >= 0 ? base.indexOf('/', protoEnd + 3) : -1;
                 String origin = slash > 0 ? base.substring(0, slash) : base;
                 return origin + "/midia/" + fileName;
             }
@@ -157,7 +222,7 @@ public class UploadTask {
 
         String ext = guessExtension(context, videoUri);
         String contentType = guessVideoMimeType(ext);
-        String uploadEndpoint = resolveUploadVideoUrl(normalizeHttps(requestUrl.trim()));
+        String uploadEndpoint = resolveUploadVideoUrl(normalizeProtocol(requestUrl.trim()));
 
         long reportedSize = getFileSize(context, videoUri);
         Log.d(TAG, "Enviando vídeo via multipart para: " + uploadEndpoint + " | ext=" + ext + " | reportedSize=" + reportedSize);
@@ -203,7 +268,17 @@ public class UploadTask {
         InputStream inputStream = null;
 
         try {
-            String finalUrl = normalizeHttps(requestUrl.trim());
+            if ("file".equalsIgnoreCase(fileUri.getScheme()) && fileUri.getPath() != null) {
+                inputStream = new FileInputStream(new File(fileUri.getPath()));
+            } else {
+                inputStream = context.getContentResolver().openInputStream(fileUri);
+            }
+
+            if (inputStream == null) {
+                return makeJsonError("UploadTask", "Falha ao abrir InputStream do arquivo.");
+            }
+
+            String finalUrl = normalizeProtocol(requestUrl.trim());
             Log.d(TAG, "Iniciando upload para: " + finalUrl + " | file=" + fileName + " | mime=" + mimeType);
 
             URL url = new URL(finalUrl);
@@ -247,11 +322,6 @@ public class UploadTask {
                     "Content-Disposition: form-data; name=\"" + fieldName + "\"; filename=\"" + fileName + "\"" + lineEnd +
                     "Content-Type: " + mimeType + lineEnd + lineEnd;
             dos.write(fileHeader.getBytes("UTF-8"));
-
-            inputStream = context.getContentResolver().openInputStream(fileUri);
-            if (inputStream == null) {
-                return makeJsonError("UploadTask", "Falha ao abrir InputStream do arquivo.");
-            }
 
             byte[] buffer = new byte[8192];
             int bytesRead;
@@ -323,7 +393,20 @@ public class UploadTask {
         return base + "/upload-video";
     }
 
-    private static String normalizeHttps(String url) {
+    private static String normalizeProtocol(String url) {
+        if (Build.VERSION.SDK_INT < 16) {
+            if (LEGACY_HTTP_PROXY_BASE.length() > 0 && url.contains("workers.dev")) {
+                int protoEnd = url.indexOf("://");
+                int slash = protoEnd >= 0 ? url.indexOf('/', protoEnd + 3) : -1;
+                String path = slash >= 0 ? url.substring(slash) : "";
+                return LEGACY_HTTP_PROXY_BASE + path;
+            }
+            if (url.startsWith("https://")) {
+                return "http://" + url.substring("https://".length());
+            }
+            return url;
+        }
+
         if (url.startsWith("http://")) {
             return "https://" + url.substring("http://".length());
         }
@@ -331,6 +414,10 @@ public class UploadTask {
     }
 
     private static long getFileSize(Context context, Uri uri) {
+        if ("file".equalsIgnoreCase(uri.getScheme()) && uri.getPath() != null) {
+            File f = new File(uri.getPath());
+            return f.exists() ? f.length() : -1L;
+        }
         Cursor cursor = null;
         try {
             cursor = context.getContentResolver().query(

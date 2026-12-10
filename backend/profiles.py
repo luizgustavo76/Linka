@@ -309,10 +309,6 @@ def update_hex_banner():
     return jsonify({"status": "forbidden"}), 403
 
 
-import io
-from datetime import datetime
-from PIL import Image
-
 @profile_bp.route("/upload-profile", methods=["POST"])
 def upload_profile_pic():
     username = (getattr(g, "username", None) or request.form.get("username") or "").strip()
@@ -401,12 +397,13 @@ def upload_profile_pic():
             cur.close()
             conn.close()
 
-        # Limpa cache da home para o post aparecer imediatamente
-        if root_flags.get("redis") and r:
-            try:
-                r.delete("feed:home:page_1")
-            except Exception:
-                pass
+        # Limpa cache da home para o post aparecer imediatamente (sem depender de root_flags)
+        try:
+            redis_client = globals().get("r")
+            if redis_client is not None:
+                redis_client.delete("feed:home:page_1")
+        except Exception:
+            pass
 
         print(f"[UPLOAD-PROFILE] Sucesso para {username}: {public_url} ({img_width}x{img_height})")
         return jsonify({
@@ -420,7 +417,6 @@ def upload_profile_pic():
     except Exception as e:
         print(f"[UPLOAD-PROFILE ERRO]: {e}")
         return jsonify({"status": "error", "message": str(e)}), 500
-
 @profile_bp.route("/view-profile-picture", methods=["POST"])
 def get_profile_pic():
     data = request.get_json(silent=True) or {}
