@@ -4,56 +4,206 @@
     android:layout_width="fill_parent"
     android:layout_height="fill_parent"
     android:background="#ffffff"
-    android:orientation="vertical"
-    android:paddingLeft="14dip"
-    android:paddingRight="14dip"
-    android:paddingTop="16dip">
+    android:orientation="vertical">
 
-    <Button
-        android:id="@+id/btnNewGroup"
+    <LinearLayout
+        android:id="@+id/topHeaderContainer"
         android:layout_width="fill_parent"
         android:layout_height="wrap_content"
-        android:minHeight="46dip"
-        android:paddingTop="12dip"
-        android:paddingBottom="12dip"
-        android:layout_marginBottom="14dip"
-        android:background="@drawable/bg_btn_classic_blue"
-        android:text="New group"
-        android:textColor="#FFFFFF"
-        android:textSize="14sp"
-        android:textStyle="bold" />
+        android:orientation="vertical">
 
-    <Button
-        android:id="@+id/btnEnterGroup"
-        android:layout_width="fill_parent"
-        android:layout_height="wrap_content"
-        android:minHeight="46dip"
-        android:paddingTop="12dip"
-        android:paddingBottom="12dip"
-        android:layout_marginBottom="14dip"
-        android:background="@drawable/bg_btn_classic_blue"
-        android:text="Enter in a group with code"
-        android:textColor="#FFFFFF"
-        android:textSize="14sp"
-        android:textStyle="bold" />
+        <RelativeLayout
+            android:id="@+id/topBarContainer"
+            android:layout_width="fill_parent"
+            android:layout_height="48dip"
+            android:background="#151A21"
+            android:paddingLeft="10dip"
+            android:paddingRight="8dip">
 
-    <Button
-        android:id="@+id/btnExternalServer"
-        android:layout_width="fill_parent"
-        android:layout_height="wrap_content"
-        android:minHeight="46dip"
-        android:paddingTop="12dip"
-        android:paddingBottom="12dip"
-        android:layout_marginBottom="14dip"
-        android:background="@drawable/bg_btn_classic_blue"
-        android:text="External Server"
-        android:textColor="#FFFFFF"
-        android:textSize="14sp"
-        android:textStyle="bold" />
+            <ImageButton
+                android:id="@+id/btnHamburger"
+                android:layout_width="36dip"
+                android:layout_height="36dip"
+                android:layout_alignParentLeft="true"
+                android:layout_centerVertical="true"
+                android:padding="6dip"
+                android:background="@android:color/transparent"
+                android:scaleType="fitCenter"
+                android:src="@drawable/icon_drawer" />
 
-    <View
+            <Spinner
+                android:id="@+id/spinner_feeds"
+                android:layout_width="wrap_content"
+                android:layout_height="fill_parent"
+                android:layout_toRightOf="@+id/btnHamburger"
+                android:layout_toLeftOf="@+id/logo"
+                android:layout_marginLeft="8dip"
+                android:layout_marginRight="8dip"
+                android:background="@android:color/transparent" />
+
+            <ImageView
+                android:id="@+id/logo"
+                android:layout_width="26dip"
+                android:layout_height="26dip"
+                android:layout_centerInParent="true"
+                android:scaleType="fitCenter"
+                android:src="@drawable/linka_icon_bar" />
+
+            <ImageButton
+                android:id="@+id/btnTopSearch"
+                android:layout_width="38dip"
+                android:layout_height="38dip"
+                android:layout_toLeftOf="@+id/btnTopChat"
+                android:layout_centerVertical="true"
+                android:layout_marginRight="2dip"
+                android:padding="8dip"
+                android:background="@android:color/transparent"
+                android:scaleType="fitCenter"
+                android:src="@android:drawable/ic_menu_search" />
+
+            <ImageButton
+                android:id="@+id/btnTopChat"
+                android:layout_width="38dip"
+                android:layout_height="38dip"
+                android:layout_alignParentRight="true"
+                android:layout_centerVertical="true"
+                android:padding="8dip"
+                android:background="@android:color/transparent"
+                android:scaleType="fitCenter"
+                android:src="@drawable/icon_chats" />
+
+        </RelativeLayout>
+
+        <View
+            android:layout_width="fill_parent"
+            android:layout_height="1dip"
+            android:background="#252E3A" />
+
+    </LinearLayout>
+
+    <LinearLayout
         android:layout_width="fill_parent"
         android:layout_height="0dip"
-        android:layout_weight="1" />
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingLeft="14dip"
+        android:paddingRight="14dip"
+        android:paddingTop="16dip">
+
+        <Button
+            android:id="@+id/btnNewGroup"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="46dip"
+            android:paddingTop="12dip"
+            android:paddingBottom="12dip"
+            android:layout_marginBottom="14dip"
+            android:background="@drawable/bg_btn_classic_blue"
+            android:text="New group"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnEnterGroup"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="46dip"
+            android:paddingTop="12dip"
+            android:paddingBottom="12dip"
+            android:layout_marginBottom="14dip"
+            android:background="@drawable/bg_btn_classic_blue"
+            android:text="Enter in a group with code"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnExternalServer"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="46dip"
+            android:paddingTop="12dip"
+            android:paddingBottom="12dip"
+            android:layout_marginBottom="14dip"
+            android:background="@drawable/bg_btn_classic_blue"
+            android:text="External Server"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/bottomBarContainer"
+        android:layout_width="fill_parent"
+        android:layout_height="48dip"
+        android:background="#151A21"
+        android:orientation="vertical">
+
+        <View
+            android:layout_width="fill_parent"
+            android:layout_height="1dip"
+            android:background="#252E3A" />
+
+        <LinearLayout
+            android:layout_width="fill_parent"
+            android:layout_height="fill_parent"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <ImageButton
+                android:id="@+id/navHome"
+                android:layout_width="0dip"
+                android:layout_height="fill_parent"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:padding="12dip"
+                android:scaleType="fitCenter"
+                android:src="@drawable/icon_feed" />
+
+            <ImageButton
+                android:id="@+id/navCommunities"
+                android:layout_width="0dip"
+                android:layout_height="fill_parent"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:padding="12dip"
+                android:scaleType="fitCenter"
+                android:src="@drawable/icon_community" />
+
+            <ImageButton
+                android:id="@+id/fabNewPost"
+                android:layout_width="0dip"
+                android:layout_height="fill_parent"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:padding="11dip"
+                android:scaleType="fitCenter"
+                android:src="@drawable/icon_post" />
+
+            <ImageButton
+                android:id="@+id/btnNotifications"
+                android:layout_width="0dip"
+                android:layout_height="fill_parent"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:padding="12dip"
+                android:scaleType="fitCenter"
+                android:src="@drawable/icon_inbox" />
+
+            <ImageButton
+                android:id="@+id/btnProfile"
+                android:layout_width="0dip"
+                android:layout_height="fill_parent"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:padding="12dip"
+                android:scaleType="fitCenter"
+                android:src="@drawable/icon_profile" />
+
+        </LinearLayout>
+
+    </LinearLayout>
 
 </LinearLayout>

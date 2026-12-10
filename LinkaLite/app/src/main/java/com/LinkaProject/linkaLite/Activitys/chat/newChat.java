@@ -1,57 +1,94 @@
 package com.LinkaProject.linkaLite;
-import android.widget.ImageButton;
-import android.app.Activity;
-import android.app.ProgressDialog;
+
 import android.content.Intent;
-import android.os.AsyncTask;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
-import android.widget.EditText;
-import android.widget.TextView;
-import android.widget.Toast;
-import org.json.JSONException;
-import org.json.JSONObject;
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
-public class newChat extends BaseActivity{
+import android.widget.ImageButton;
+
+import com.LinkaProject.linkaLite.BaseActivity;
+import com.LinkaProject.linkaLite.CommunityIndex;
+import com.LinkaProject.linkaLite.EnterGroup;
+import com.LinkaProject.linkaLite.ExternalChat;
+import com.LinkaProject.linkaLite.InboxActivity;
+import com.LinkaProject.linkaLite.NewGroupActivity;
+import com.LinkaProject.linkaLite.R;
+import com.LinkaProject.linkaLite.profile;
+
+public class newChat extends BaseActivity {
     private Button btnNewGroup;
     private Button btnExternalServer;
-    private ImageButton btnHome;
-    private ImageButton btnChat;
-    private ImageButton btnOptions;
-    private ImageButton btnProfile;
     private Button btnEnterGroup;
+    private ImageButton navHome;
+    private ImageButton navCommunities;
+    private ImageButton fabNewPost;
+    private ImageButton btnNotifications;
+    private ImageButton btnProfile;
+
+    @Override
     public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);        
+        super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_new_chat);
+
+        navHome = (ImageButton) findViewById(R.id.navHome);
+        navCommunities = (ImageButton) findViewById(R.id.navCommunities);
+        fabNewPost = (ImageButton) findViewById(R.id.fabNewPost);
+        btnNotifications = (ImageButton) findViewById(R.id.btnNotifications);
+        btnProfile = (ImageButton) findViewById(R.id.btnProfile);
+
         btnNewGroup = (Button) findViewById(R.id.btnNewGroup);
         btnExternalServer = (Button) findViewById(R.id.btnExternalServer);
-        btnProfile = (ImageButton) findViewById(R.id.btnProfile);
         btnEnterGroup = (Button) findViewById(R.id.btnEnterGroup);
-        btnEnterGroup.setOnClickListener(new View.OnClickListener(){
+
+        btnEnterGroup.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void onClick(View v){
+            public void onClick(View v) {
                 Intent intent = new Intent(newChat.this, EnterGroup.class);
                 startActivity(intent);
             }
         });
-        btnNewGroup.setOnClickListener(new View.OnClickListener(){
+
+        btnNewGroup.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void onClick(View v){
+            public void onClick(View v) {
                 Intent intent = new Intent(newChat.this, NewGroupActivity.class);
                 startActivity(intent);
             }
         });
-        btnExternalServer.setOnClickListener(new View.OnClickListener(){
+
+        btnExternalServer.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void onClick(View v){
+            public void onClick(View v) {
                 Intent intent = new Intent(newChat.this, ExternalChat.class);
                 startActivity(intent);
             }
         });
-    };
+
+        if (navCommunities != null) {
+            navCommunities.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    startActivity(new Intent(newChat.this, CommunityIndex.class));
+                }
+            });
+        }
+
+        if (btnNotifications != null) {
+            btnNotifications.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    startActivity(new Intent(newChat.this, InboxActivity.class));
+                }
+            });
+        }
+
+        if (btnProfile != null) {
+            btnProfile.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    startActivity(new Intent(newChat.this, profile.class));
+                }
+            });
+        }
+    }
 }

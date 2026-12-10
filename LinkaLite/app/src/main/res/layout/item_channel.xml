@@ -51,16 +51,6 @@
                 android:singleLine="true"
                 android:ellipsize="end" />
 
-            <TextView
-                android:id="@+id/txtStatus"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dip"
-                android:text="Online"
-                android:textSize="13sp"
-                android:textColor="#757575"
-                android:singleLine="true"
-                android:ellipsize="end" />
         </LinearLayout>
     </LinearLayout>
     
