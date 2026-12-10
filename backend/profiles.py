@@ -309,6 +309,10 @@ def update_hex_banner():
     return jsonify({"status": "forbidden"}), 403
 
 
+import io
+from datetime import datetime
+from PIL import Image
+
 @profile_bp.route("/upload-profile", methods=["POST"])
 def upload_profile_pic():
     username = (getattr(g, "username", None) or request.form.get("username") or "").strip()
@@ -334,6 +338,17 @@ def upload_profile_pic():
         if not file_data:
             return jsonify({"status": "error", "message": "Empty file bytes"}), 400
 
+        # 0. Extrair medidas diretamente dos bytes da imagem antes de salvar
+        img_width = ""
+        img_height = ""
+        try:
+            with Image.open(io.BytesIO(file_data)) as img:
+                w, h = img.size
+                img_width = str(w)
+                img_height = str(h)
+        except Exception as img_err:
+            print(f"[UPLOAD-PROFILE] Aviso ao ler dimensoes: {img_err}")
+
         # 1. Salvar direto no armazenamento local fora do repositório
         target_path = os.path.join(MEDIA_STORAGE_DIR, unique_file_name)
         with open(target_path, "wb") as f:
@@ -341,21 +356,43 @@ def upload_profile_pic():
 
         # 2. Gerar URL com proxy
         public_url = get_optimized_url(unique_file_name)
+        datetime_post = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        post_text = f"{username} changed their profile picture"
 
         conn = get_db()
         cur = conn.cursor()
         try:
-            # Tenta atualizar ignorando diferença de maiúsculas/minúsculas
+            # Atualiza foto no perfil
             cur.execute(
                 'UPDATE profile SET "ProfilePicture" = %s WHERE LOWER(username) = LOWER(%s)',
                 (public_url, username)
             )
-            # Se o perfil ainda não existir na tabela, cria agora
             if cur.rowcount == 0:
                 cur.execute(
                     'INSERT INTO profile (username, "ProfilePicture") VALUES (%s, %s)',
                     (username, public_url)
                 )
+
+            # Cria o post já com media_type, datetime, width e heigth preenchidos
+            cur.execute(
+                """
+                INSERT INTO posts (username, text_post, datetime, media, media_type, width, heigth)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                RETURNING id
+                """,
+                (username, post_text, datetime_post, public_url, "image", img_width, img_height)
+            )
+            post_id = cur.fetchone()["id"]
+
+            # Insere também em post_media para compatibilidade com feeds que leem media_list
+            cur.execute(
+                """
+                INSERT INTO post_media (post_id, media_url, media_type, width, heigth)
+                VALUES (%s, %s, %s, %s, %s)
+                """,
+                (post_id, public_url, "image", img_width, img_height)
+            )
+
             conn.commit()
         except Exception as e:
             conn.rollback()
@@ -364,16 +401,25 @@ def upload_profile_pic():
             cur.close()
             conn.close()
 
-        print(f"[UPLOAD-PROFILE] Sucesso para {username}: {public_url}")
+        # Limpa cache da home para o post aparecer imediatamente
+        if root_flags.get("redis") and r:
+            try:
+                r.delete("feed:home:page_1")
+            except Exception:
+                pass
+
+        print(f"[UPLOAD-PROFILE] Sucesso para {username}: {public_url} ({img_width}x{img_height})")
         return jsonify({
             "status": "success",
-            "image_url": public_url
+            "image_url": public_url,
+            "post_id": post_id,
+            "width": img_width,
+            "height": img_height
         }), 200
 
     except Exception as e:
         print(f"[UPLOAD-PROFILE ERRO]: {e}")
         return jsonify({"status": "error", "message": str(e)}), 500
-
 
 @profile_bp.route("/view-profile-picture", methods=["POST"])
 def get_profile_pic():
