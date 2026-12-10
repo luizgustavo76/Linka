@@ -1,16 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <shape>
-            <gradient
-                android:angle="270"
-                android:endColor="#214669"
-                android:startColor="#346B99" />
-        </shape>
-    </item>
-    <item android:bottom="2dp">
-        <shape>
-            <solid android:color="@android:color/transparent" />
-        </shape>
-    </item>
-</layer-list>
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="#2C323B" />
+</shape>

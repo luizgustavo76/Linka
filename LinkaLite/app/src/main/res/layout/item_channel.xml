@@ -17,7 +17,7 @@
         android:layout_height="36dip"
         android:layout_marginRight="12dip"
         android:scaleType="centerInside"
-        android:src="@drawable/account" />
+        android:src="@drawable/icon_community" />
 
     <LinearLayout
         android:layout_width="0dip"
