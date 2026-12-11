@@ -50,7 +50,7 @@ public class CommunityFeedActivity extends BaseActivity {
     private static final Pattern MENTION_PATTERN = Pattern.compile("@([a-zA-Z0-9_]+(@[a-zA-Z0-9_.-]+)?)");
 
     private static ProportionalVideoView currentPlayingVideo = null;
-    private static ImageButton currentPlayButton = null;
+    private static TextView currentPlayButton = null;
     private static View currentThumbnail = null;
 
     private static void stopActiveVideo() {
@@ -620,7 +620,7 @@ public class CommunityFeedActivity extends BaseActivity {
         FrameLayout containerMedia;
         GifImageView imgPost;
         ProportionalVideoView videoPost;
-        ImageButton btnPlayVideo;
+        TextView btnPlayVideo;
         TextView txtMediaCount;
         Button btnPrevImage;
         Button btnNextImage;
@@ -818,7 +818,7 @@ public class CommunityFeedActivity extends BaseActivity {
                 holder.containerMedia = (FrameLayout) convertView.findViewById(R.id.containerMedia);
                 holder.imgPost = (GifImageView) convertView.findViewById(R.id.imgPost);
                 holder.videoPost = (ProportionalVideoView) convertView.findViewById(R.id.videoPost);
-                holder.btnPlayVideo = (ImageButton) convertView.findViewById(R.id.btnPlayVideo);
+                holder.btnPlayVideo = (TextView) convertView.findViewById(R.id.btnPlayVideo);
                 holder.txtMediaCount = (TextView) convertView.findViewById(R.id.txtMediaCount);
                 holder.btnPrevImage = (Button) convertView.findViewById(R.id.btnPrevImage);
                 holder.btnNextImage = (Button) convertView.findViewById(R.id.btnNextImage);
