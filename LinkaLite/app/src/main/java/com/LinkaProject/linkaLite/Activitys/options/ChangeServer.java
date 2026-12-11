@@ -32,20 +32,12 @@ import java.util.concurrent.TimeUnit;
 public class ChangeServer extends Activity{
     private EditText edtServer;
     private Button sendButton;
-    private ImageButton btnHome;
-    private ImageButton btnChat;
-    private ImageButton btnOptions;
-    private ImageButton btnProfile;
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_change_server);
         edtServer = (EditText) findViewById(R.id.edtServer);
         sendButton = (Button) findViewById(R.id.sendButton);
-        btnHome = (ImageButton) findViewById(R.id.btnHome);
-        btnChat = (ImageButton) findViewById(R.id.btnChat);
-        btnOptions = (ImageButton) findViewById(R.id.btnOptions);
-        btnProfile = (ImageButton) findViewById(R.id.btnProfile);
         sendButton.setOnClickListener(new View.OnClickListener(){
             public void onClick(View v){
                 String url = edtServer.getText().toString();
@@ -55,36 +47,6 @@ public class ChangeServer extends Activity{
                 }catch(Exception e){
                     e.printStackTrace();
                 }
-            }
-        });
-        btnHome.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(ChangeServer.this, HomeActivity.class);
-                startActivity(intent);
-            }
-        });
-
-        btnOptions.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(ChangeServer.this, optionActivity.class);
-                startActivity(intent);
-            }
-        });
-
-        btnProfile.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(ChangeServer.this, profile.class);
-                startActivity(intent);
-            }
-        });
-        btnChat.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(ChangeServer.this, chatActivity.class);
-                startActivity(intent);
             }
         });
     }
