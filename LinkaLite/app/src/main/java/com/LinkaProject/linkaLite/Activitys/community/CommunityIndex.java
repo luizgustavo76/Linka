@@ -2,6 +2,7 @@ package com.LinkaProject.linkaLite;
 
 import android.content.Intent;
 import android.os.AsyncTask;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -28,6 +29,7 @@ public class CommunityIndex extends BaseActivity {
     private EditText editSearch;
     private ImageButton btnBack, btnRefreshCommunities, btnProfile;
     private String username = "";
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         ThemeManager.applyTheme(this);
@@ -63,7 +65,7 @@ public class CommunityIndex extends BaseActivity {
             btnRefreshCommunities.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    new FetchCommunitiesTask().executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
+                    loadCommunities();
                 }
             });
         }
@@ -84,7 +86,9 @@ public class CommunityIndex extends BaseActivity {
                 JSONObject jsonCfg = new JSONObject(raw);
                 JSONObject server = jsonCfg.optJSONObject("SERVER");
                 JSONObject fastLogin = jsonCfg.optJSONObject("FAST_LOGIN");
-                username = fastLogin.optString("username", "");
+                if (fastLogin != null) {
+                    username = fastLogin.optString("username", "");
+                }
                 if (server != null) {
                     String cfgUrl = server.optString("url", "").trim();
                     if (cfgUrl.length() > 0) {
@@ -114,14 +118,21 @@ public class CommunityIndex extends BaseActivity {
                 }
             });
         }
-
-        new FetchCommunitiesTask().executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        new FetchCommunitiesTask().executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
+        loadCommunities();
+    }
+
+    private void loadCommunities() {
+        FetchCommunitiesTask task = new FetchCommunitiesTask();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.HONEYCOMB) {
+            task.executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
+        } else {
+            task.execute();
+        }
     }
 
     private void filterCommunities(String query) {
