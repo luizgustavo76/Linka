@@ -3,36 +3,52 @@
     android:layout_width="fill_parent"
     android:layout_height="fill_parent"
     android:orientation="vertical"
-    android:background="#F2F4F7">
+    android:background="#E9EEF4">
 
-    <!-- Barra Superior -->
-    <LinearLayout
+    <!-- TOP BAR (Idêntica à Home) -->
+    <RelativeLayout
         android:layout_width="fill_parent"
         android:layout_height="48dip"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:background="#243447"
-        android:paddingLeft="8dip"
+        android:background="#151A21"
+        android:paddingLeft="10dip"
         android:paddingRight="12dip">
 
         <ImageButton
             android:id="@+id/btnBack"
             android:layout_width="36dip"
             android:layout_height="36dip"
+            android:layout_alignParentLeft="true"
+            android:layout_centerVertical="true"
+            android:padding="8dip"
             android:background="@android:color/transparent"
+            android:scaleType="fitCenter"
             android:src="@android:drawable/ic_menu_revert"
             android:contentDescription="Back" />
 
         <TextView
-            android:layout_width="0dip"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginLeft="8dip"
+            android:layout_toRightOf="@+id/btnBack"
+            android:layout_centerVertical="true"
+            android:layout_marginLeft="6dip"
             android:text="Add Friend"
             android:textColor="#FFFFFF"
-            android:textSize="17sp"
+            android:textSize="16sp"
             android:textStyle="bold" />
-    </LinearLayout>
+
+        <ImageView
+            android:layout_width="24dip"
+            android:layout_height="24dip"
+            android:layout_alignParentRight="true"
+            android:layout_centerVertical="true"
+            android:scaleType="fitCenter"
+            android:src="@drawable/linka_icon_bar" />
+    </RelativeLayout>
+
+    <View
+        android:layout_width="fill_parent"
+        android:layout_height="1dip"
+        android:background="#252E3A" />
 
     <ScrollView
         android:layout_width="fill_parent"
@@ -65,9 +81,9 @@
 
                     <ImageView
                         android:id="@+id/imgProfile"
-                        android:layout_width="76dip"
-                        android:layout_height="76dip"
-                        android:background="#D0D7DE"
+                        android:layout_width="72dip"
+                        android:layout_height="72dip"
+                        android:background="#E9EEF4"
                         android:scaleType="centerCrop" />
 
                     <TextView
@@ -75,7 +91,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dip"
-                        android:textColor="#243447"
+                        android:textColor="#151A21"
                         android:textSize="13sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -83,17 +99,22 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Username"
-                    android:textColor="#333333"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:layout_marginBottom="4dip" />
+                    android:layout_marginBottom="4dip"
+                    android:text="USERNAME"
+                    android:textColor="#475569"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
 
                 <EditText
                     android:id="@+id/edtUsername"
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
+                    android:background="@drawable/bg_input_box"
+                    android:padding="10dip"
                     android:hint="Ex: luizgustavo"
+                    android:textColor="#151A21"
+                    android:textColorHint="#94A3B8"
+                    android:textSize="14sp"
                     android:singleLine="true"
                     android:inputType="textNoSuggestions"
                     android:imeOptions="actionNext" />
@@ -103,16 +124,21 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dip"
                     android:layout_marginBottom="4dip"
-                    android:text="Message (optional)"
-                    android:textColor="#333333"
-                    android:textSize="13sp"
+                    android:text="MESSAGE (OPTIONAL)"
+                    android:textColor="#475569"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
 
                 <EditText
                     android:id="@+id/edtMessage"
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
+                    android:background="@drawable/bg_input_box"
+                    android:padding="10dip"
                     android:hint="Hi! Let's connect on Linka."
+                    android:textColor="#151A21"
+                    android:textColorHint="#94A3B8"
+                    android:textSize="14sp"
                     android:minLines="3"
                     android:maxLines="5"
                     android:maxLength="180"
@@ -124,20 +150,18 @@
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dip"
-                    android:textColor="#CC0000"
+                    android:textColor="#DC2626"
                     android:textSize="12sp"
                     android:visibility="gone" />
 
                 <Button
                     android:id="@+id/btnSend"
                     android:layout_width="fill_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="42dip"
                     android:layout_marginTop="14dip"
-                    android:minHeight="44dip"
-                    android:paddingTop="10dip"
-                    android:paddingBottom="10dip"
-                    android:background="@drawable/bg_btn_classic_blue"
+                    android:background="#0284C7"
                     android:textColor="#FFFFFF"
+                    android:textSize="14sp"
                     android:textStyle="bold"
                     android:text="Send Friend Request" />
 
@@ -150,7 +174,7 @@
                 android:paddingLeft="4dip"
                 android:paddingRight="4dip"
                 android:text="Tip: Enter the exact username without spaces. They will see your message with the request."
-                android:textColor="#667085"
+                android:textColor="#64748B"
                 android:textSize="12sp" />
 
         </LinearLayout>
