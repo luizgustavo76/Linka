@@ -1,7 +1,9 @@
 package com.LinkaProject.linkaLite;
 
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -13,17 +15,23 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.widget.Button;
+
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
 public class NewCommunity extends BaseActivity {
+    private static final int REQ_PICK_ICON = 1001;
+    private static final int REQ_PICK_BANNER = 1002;
+
     private String url = "";
     private String username = "";
+    private String tokenSession = "";
 
     private EditText edtName;
     private EditText edtDescription;
@@ -38,10 +46,17 @@ public class NewCommunity extends BaseActivity {
     private EditText edtReferenceName;
     private Button btnUrlIcon;
     private Button btnUrlBanner;
+    private Button btnUploadIcon;
+    private Button btnUploadBanner;
+
     private String lastLoadedIconUrl = "";
     private String lastLoadedBannerUrl = "";
     private boolean iconToggled = false;
     private boolean bannerToggled = false;
+
+    private boolean isUploadingIcon = false;
+    private boolean isUploadingBanner = false;
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         try {
@@ -52,6 +67,7 @@ public class NewCommunity extends BaseActivity {
             JSONObject fastLogin = jsonCfg.optJSONObject("FAST_LOGIN");
             url = (server != null) ? server.optString("url", "http://linkaProject.pythonanywhere.com") : "http://linkaProject.pythonanywhere.com";
             username = (fastLogin != null) ? fastLogin.optString("username", "") : "";
+            tokenSession = (fastLogin != null) ? fastLogin.optString("token_session", "") : "";
         } catch (JSONException e) {
             e.printStackTrace();
         }
@@ -71,35 +87,70 @@ public class NewCommunity extends BaseActivity {
         btnCreateCommunity = (Button) findViewById(R.id.btnCreateCommunity);
         btnUrlBanner = (Button) findViewById(R.id.btnUrlBanner);
         btnUrlIcon = (Button) findViewById(R.id.btnUrlIcon);
+        btnUploadIcon = (Button) findViewById(R.id.btnUploadIcon);
+        btnUploadBanner = (Button) findViewById(R.id.btnUploadBanner);
+
         setupLiveTextPreview();
         setupImageUrlPreview();
-        btnUrlBanner.setOnClickListener(new View.OnClickListener(){
-            public void onClick(View v){
-                if(!bannerToggled){
+
+        btnUrlBanner.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (!bannerToggled) {
                     edtBannerUrl.setVisibility(View.GONE);
                     bannerToggled = true;
-                }else{
+                } else {
                     edtBannerUrl.setVisibility(View.VISIBLE);
                     bannerToggled = false;
                     btnUrlBanner.setText("close");
                 }
             }
         });
-        btnUrlIcon.setOnClickListener(new View.OnClickListener(){
-            public void onClick(View v){
-                if(!bannerToggled){
+
+        btnUrlIcon.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (!iconToggled) {
                     edtIconUrl.setVisibility(View.GONE);
                     iconToggled = true;
-                }else{
+                } else {
                     edtIconUrl.setVisibility(View.VISIBLE);
                     iconToggled = false;
                     btnUrlIcon.setText("close");
                 }
             }
         });
+
+        btnUploadIcon.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (isUploadingIcon) {
+                    Toast.makeText(NewCommunity.this, "Icon upload in progress...", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                openImagePicker(REQ_PICK_ICON);
+            }
+        });
+
+        btnUploadBanner.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (isUploadingBanner) {
+                    Toast.makeText(NewCommunity.this, "Banner upload in progress...", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                openImagePicker(REQ_PICK_BANNER);
+            }
+        });
+
         btnCreateCommunity.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                if (isUploadingIcon || isUploadingBanner) {
+                    Toast.makeText(NewCommunity.this, "Wait for image upload to finish", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
                 String name = edtName.getText().toString().trim();
                 String description = edtDescription.getText().toString().trim();
                 String iconUrl = edtIconUrl.getText().toString().trim();
@@ -113,6 +164,154 @@ public class NewCommunity extends BaseActivity {
                 createCommunity(name, description, iconUrl, bannerUrl, referenceName);
             }
         });
+    }
+
+    private void openImagePicker(int requestCode) {
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+        intent.setType("image/*");
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        startActivityForResult(Intent.createChooser(intent, "Select Image"), requestCode);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) {
+            return;
+        }
+
+        Uri selectedUri = data.getData();
+        String uploadEndpoint = resolveUploadImageEndpoint();
+
+        if (requestCode == REQ_PICK_ICON) {
+            Uri cachedUri = UploadTask.copyUriToCache(this, selectedUri, "community_icon_temp.jpg");
+            loadLocalPreviewAsync(cachedUri, imgIcon, 128);
+            startIconUpload(cachedUri, uploadEndpoint);
+        } else if (requestCode == REQ_PICK_BANNER) {
+            Uri cachedUri = UploadTask.copyUriToCache(this, selectedUri, "community_banner_temp.jpg");
+            loadLocalPreviewAsync(cachedUri, imgBanner, 512);
+            startBannerUpload(cachedUri, uploadEndpoint);
+        }
+    }
+
+    private String resolveUploadImageEndpoint() {
+        String base = (url != null) ? url.trim() : "";
+        if (base.endsWith("/")) {
+            base = base.substring(0, base.length() - 1);
+        }
+        return base + "/upload-image";
+    }
+
+    private void startIconUpload(Uri fileUri, String uploadEndpoint) {
+        isUploadingIcon = true;
+        btnUploadIcon.setEnabled(false);
+        btnUploadIcon.setText("Uploading...");
+
+        UploadTask.uploadProfilePictureAndGetUrl(
+                this,
+                fileUri,
+                uploadEndpoint,
+                username,
+                tokenSession,
+                new UploadTask.UploadUrlCallback() {
+                    @Override
+                    public void onSuccess(String imageUrl, String rawResponse) {
+                        isUploadingIcon = false;
+                        btnUploadIcon.setEnabled(true);
+                        btnUploadIcon.setText("Upload");
+                        lastLoadedIconUrl = imageUrl;
+                        edtIconUrl.setText(imageUrl);
+                        Toast.makeText(NewCommunity.this, "Icon uploaded!", Toast.LENGTH_SHORT).show();
+                    }
+
+                    @Override
+                    public void onError(String errorMessage) {
+                        isUploadingIcon = false;
+                        btnUploadIcon.setEnabled(true);
+                        btnUploadIcon.setText("Upload");
+                        Toast.makeText(NewCommunity.this, "Icon upload failed: " + errorMessage, Toast.LENGTH_LONG).show();
+                    }
+                }
+        );
+    }
+
+    private void startBannerUpload(Uri fileUri, String uploadEndpoint) {
+        isUploadingBanner = true;
+        btnUploadBanner.setEnabled(false);
+        btnUploadBanner.setText("Uploading...");
+
+        UploadTask.uploadProfilePictureAndGetUrl(
+                this,
+                fileUri,
+                uploadEndpoint,
+                username,
+                tokenSession,
+                new UploadTask.UploadUrlCallback() {
+                    @Override
+                    public void onSuccess(String imageUrl, String rawResponse) {
+                        isUploadingBanner = false;
+                        btnUploadBanner.setEnabled(true);
+                        btnUploadBanner.setText("Upload");
+                        lastLoadedBannerUrl = imageUrl;
+                        edtBannerUrl.setText(imageUrl);
+                        Toast.makeText(NewCommunity.this, "Banner uploaded!", Toast.LENGTH_SHORT).show();
+                    }
+
+                    @Override
+                    public void onError(String errorMessage) {
+                        isUploadingBanner = false;
+                        btnUploadBanner.setEnabled(true);
+                        btnUploadBanner.setText("Upload");
+                        Toast.makeText(NewCommunity.this, "Banner upload failed: " + errorMessage, Toast.LENGTH_LONG).show();
+                    }
+                }
+        );
+    }
+
+    private void loadLocalPreviewAsync(final Uri localUri, final ImageView targetView, final int maxSide) {
+        if (localUri == null) return;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                InputStream input = null;
+                Bitmap decoded = null;
+                try {
+                    if ("file".equalsIgnoreCase(localUri.getScheme()) && localUri.getPath() != null) {
+                        input = new FileInputStream(new File(localUri.getPath()));
+                    } else {
+                        input = getContentResolver().openInputStream(localUri);
+                    }
+                    if (input != null) {
+                        Bitmap raw = BitmapFactory.decodeStream(input);
+                        if (raw != null) {
+                            decoded = scaleDownIfNeeded(raw, maxSide);
+                            if (decoded != raw) {
+                                raw.recycle();
+                            }
+                        }
+                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                } finally {
+                    if (input != null) {
+                        try {
+                            input.close();
+                        } catch (Exception ignored) {
+                        }
+                    }
+                }
+
+                final Bitmap finalBitmap = decoded;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!isFinishing() && finalBitmap != null) {
+                            targetView.setImageBitmap(finalBitmap);
+                        }
+                    }
+                });
+            }
+        }).start();
     }
 
     private void setupLiveTextPreview() {
