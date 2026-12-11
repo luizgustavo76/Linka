@@ -119,7 +119,7 @@ public class CommunityAdapter extends BaseAdapter {
                     intent.putExtra("banner_url", item.getBannerUrl());
                     intent.putExtra("icon_url", item.getIconUrl());
                     intent.putExtra("description", item.getDescription());
-                    Toast.makeText(context, "Opening " + item.getName(), Toast.LENGTH_SHORT).show();
+                    intent.putExtra("community_name", item.getName());
                     context.startActivity(intent);
                 }
             });
