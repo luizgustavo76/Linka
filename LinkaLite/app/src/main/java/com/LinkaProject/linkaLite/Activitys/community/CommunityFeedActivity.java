@@ -9,6 +9,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.media.MediaPlayer;
 import android.os.AsyncTask;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.SpannableString;
 import android.text.Spanned;
@@ -52,6 +53,14 @@ public class CommunityFeedActivity extends BaseActivity {
     private static ProportionalVideoView currentPlayingVideo = null;
     private static TextView currentPlayButton = null;
     private static View currentThumbnail = null;
+
+    private static void executeTask(AsyncTask<Void, ?, ?> task) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.HONEYCOMB) {
+            task.executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
+        } else {
+            task.execute();
+        }
+    }
 
     private static void stopActiveVideo() {
         if (currentPlayingVideo != null) {
@@ -443,7 +452,7 @@ public class CommunityFeedActivity extends BaseActivity {
     private void loadCommunityPosts(int page, boolean forceClear) {
         if (isLoading) return;
         isLoading = true;
-        new FetchCommunityPostsTask(page, forceClear).executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
+        executeTask(new FetchCommunityPostsTask(page, forceClear));
     }
 
     @Override
@@ -789,7 +798,7 @@ public class CommunityFeedActivity extends BaseActivity {
                             return;
                         }
                         if (pollId != -1 && optionId != -1) {
-                            new VotePollTask(post, pollObj, pollId, optionId).executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
+                            executeTask(new VotePollTask(post, pollObj, pollId, optionId));
                         }
                     }
                 });
@@ -875,7 +884,7 @@ public class CommunityFeedActivity extends BaseActivity {
                                         intent.putExtra("community_id", communityId);
                                         startActivity(intent);
                                     } else if ("Delete Post".equals(chosen)) {
-                                        new AsyncTask<Void, Void, Void>() {
+                                        executeTask(new AsyncTask<Void, Void, Void>() {
                                             @Override
                                             protected Void doInBackground(Void... params) {
                                                 try {
@@ -889,7 +898,7 @@ public class CommunityFeedActivity extends BaseActivity {
                                                 }
                                                 return null;
                                             }
-                                        }.executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
+                                        });
 
                                         if (position >= 0 && position < list.size()) {
                                             list.remove(position);
@@ -1336,3 +1345,4 @@ public class CommunityFeedActivity extends BaseActivity {
         }
     }
 }
+
