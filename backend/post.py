@@ -652,14 +652,20 @@ def new_comment():
 @post_bp.route("/edit-post", methods=["POST"])
 def edit_post():
     data = request.get_json(silent=True) or {}
-    username = data.get("username")
-    if username == getattr(g, "username", None):
+    username = getattr(g, "username", None)
+    if username and data.get("username") == username:
         text_post = data.get("text_post")
         post_id = data.get("post_id")
         conn = get_db()
         cur = conn.cursor()
         try:
-            cur.execute("UPDATE posts SET text_post = %s WHERE id = %s", (text_post, post_id))
+            cur.execute(
+                "UPDATE posts SET text_post = %s WHERE id = %s AND username = %s",
+                (text_post, post_id, username)
+            )
+            if cur.rowcount == 0:
+                conn.rollback()
+                return jsonify({"status": "post not found"}), 404
             conn.commit()
 
             if root_flags.get("redis") and r:
@@ -682,13 +688,16 @@ def edit_post():
 @post_bp.route("/delete-post", methods=["POST"])
 def delete_post():
     data = request.get_json(silent=True) or {}
-    username = data.get("username")
-    if username == getattr(g, "username", None):
+    username = getattr(g, "username", None)
+    if username and data.get("username") == username:
         post_id = data.get("post_id")
         conn = get_db()
         cur = conn.cursor()
         try:
-            cur.execute("DELETE FROM posts WHERE id = %s", (post_id,))
+            cur.execute("DELETE FROM posts WHERE id = %s AND username = %s", (post_id, username))
+            if cur.rowcount == 0:
+                conn.rollback()
+                return jsonify({"status": "post not found"}), 404
             cur.execute("DELETE FROM post_media WHERE post_id = %s", (post_id,))
             conn.commit()
 
