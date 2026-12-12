@@ -1,171 +1,241 @@
 <?xml version="1.0" encoding="utf-8"?>
-<TabHost xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@android:id/tabhost"
-    android:layout_width="fill_parent"
-    android:layout_height="fill_parent"
-    android:background="#282c37">
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#E9EEF4">
 
+    <!-- TOP BAR (Padrão Linka #151A21) -->
     <LinearLayout
-        android:layout_width="fill_parent"
-        android:layout_height="fill_parent"
-        android:orientation="vertical">
-        <LinearLayout
-            android:layout_width="fill_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:background="#1e1e2e"
-            android:padding="6dip">
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="#151A21"
+        android:paddingLeft="10dp"
+        android:paddingRight="12dp">
 
-            <ImageButton
-                android:id="@+id/btnBack"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:src="@drawable/back"
-                android:background="@android:color/transparent" />
+        <ImageButton
+            android:id="@+id/btnBack"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:padding="6dp"
+            android:src="@drawable/back"
+            android:scaleType="fitCenter"
+            android:background="@android:color/transparent" />
+
+        <TextView
+            android:id="@+id/textGroup"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Group"
+            android:textColor="#FFFFFF"
+            android:textSize="17sp"
+            android:textStyle="bold"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:paddingLeft="8dp" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#252E3A" />
+
+    <!-- ABAS (Dark Header #151A21 + Indicador Azul Linka #0284C7) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:orientation="horizontal"
+        android:background="#151A21">
+
+        <!-- Aba 1: Channels -->
+        <LinearLayout
+            android:id="@+id/tabBtnChannels"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center">
 
             <TextView
-                android:id="@+id/textGroup"
-                android:layout_width="0dip"
-                android:layout_height="wrap_content"
+                android:id="@+id/txtTabChannels"
+                android:layout_width="wrap_content"
+                android:layout_height="0dp"
                 android:layout_weight="1"
-                android:text="Group"
-                android:textColor="#FFFFFF"
-                android:textSize="18sp"
-                android:textStyle="bold"
-                android:paddingLeft="8dip" />
+                android:gravity="center"
+                android:text="CHANNELS"
+                android:textColor="#0284C7"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <View
+                android:id="@+id/indicatorChannels"
+                android:layout_width="match_parent"
+                android:layout_height="3dp"
+                android:background="#0284C7" />
         </LinearLayout>
 
-        <TabWidget
-            android:id="@android:id/tabs"
-            android:layout_width="fill_parent"
-            android:layout_height="wrap_content"
-            android:background="#1e1e2e" />
+        <!-- Aba 2: Members & Options -->
+        <LinearLayout
+            android:id="@+id/tabBtnOptions"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center">
 
-        <FrameLayout
-            android:id="@android:id/tabcontent"
-            android:layout_width="fill_parent"
-            android:layout_height="0dip"
-            android:layout_weight="1">
+            <TextView
+                android:id="@+id/txtTabOptions"
+                android:layout_width="wrap_content"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="MEMBERS &amp; OPTIONS"
+                android:textColor="#94A3B8"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <View
+                android:id="@+id/indicatorOptions"
+                android:layout_width="match_parent"
+                android:layout_height="3dp"
+                android:background="#00000000" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#252E3A" />
+
+    <!-- CONTEÚDO DAS ABAS (Fundo Claro Linka #E9EEF4 / #FFFFFF) -->
+    <FrameLayout
+        android:id="@+id/tabcontent"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="#E9EEF4">
+
+        <!-- ABA 1: CHANNELS -->
+        <LinearLayout
+            android:id="@+id/tabChannels"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:visibility="visible">
 
             <LinearLayout
-                android:id="@+id/tabChannels"
-                android:layout_width="fill_parent"
-                android:layout_height="fill_parent"
-                android:orientation="vertical"
-                android:padding="4dip">
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="#DDE1E6"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp">
 
                 <Button
                     android:id="@+id/btnAddChannel"
-                    android:layout_width="fill_parent"
-                    android:layout_height="36dip"
+                    android:layout_width="match_parent"
+                    android:layout_height="38dp"
                     android:text="+ New channel"
-                    android:textSize="11sp"
-                    android:layout_marginBottom="4dip" 
-                    android:visibility="gone"/>
-
-                <ListView
-                    android:id="@+id/listChannels"
-                    android:layout_width="fill_parent"
-                    android:layout_height="fill_parent"
-                    android:scrollingCache="false"
-                    android:divider="#2a2a3c"
-                    android:dividerHeight="1dip" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/tabOptions"
-                android:layout_width="fill_parent"
-                android:layout_height="fill_parent"
-                android:orientation="vertical"
-                android:padding="4dip">
-
-                <LinearLayout
-                    android:layout_width="fill_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:layout_marginBottom="6dip">
-
-                    <Button
-                        android:id="@+id/btnAddMember"
-                        android:layout_width="0dip"
-                        android:layout_height="36dip"
-                        android:layout_weight="1"
-                        android:text="+ Add Member"
-                        android:textSize="11sp" />
-
-                    <Button
-                        android:id="@+id/btnConfig"
-                        android:layout_width="0dip"
-                        android:layout_height="36dip"
-                        android:layout_weight="1"
-                        android:text="Configurations"
-                        android:textSize="11sp"
-                        android:layout_marginLeft="4dip" />
-                </LinearLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Group members"
-                    android:textColor="#AAAAAA"
-                    android:textSize="12sp"
+                    android:textColor="#FFFFFF"
                     android:textStyle="bold"
-                    android:layout_marginBottom="4dip" />
-
-                <ListView
-                    android:id="@+id/listViewMembers"
-                    android:layout_width="fill_parent"
-                    android:layout_height="fill_parent"
-                    android:scrollingCache="false"
-                    android:divider="#2a2a3c"
-                    android:dividerHeight="1dip" />
+                    android:textSize="13sp"
+                    android:background="@drawable/bg_btn_classic_blue"
+                    android:visibility="gone" />
             </LinearLayout>
 
-        </FrameLayout>
-        <LinearLayout
-            android:layout_width="fill_parent"
-            android:layout_height="40dip"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:background="#11111b">
-
-            <ImageButton
-                android:id="@+id/btnHome"
-                android:layout_width="0dip"
-                android:layout_height="fill_parent"
-                android:layout_weight="1"
-                android:src="@drawable/home"
-                android:scaleType="centerInside"
-                android:background="@android:color/transparent" />
-
-            <ImageButton
-                android:id="@+id/btnChat"
-                android:layout_width="0dip"
-                android:layout_height="fill_parent"
-                android:layout_weight="1"
-                android:src="@drawable/chat"
-                android:scaleType="centerInside"
-                android:background="@android:color/transparent" />
-
-            <ImageButton
-                android:id="@+id/btnOptions"
-                android:layout_width="0dip"
-                android:layout_height="fill_parent"
-                android:layout_weight="1"
-                android:src="@drawable/options"
-                android:scaleType="centerInside"
-                android:background="@android:color/transparent" />
-
-            <ImageButton
-                android:id="@+id/btnProfile"
-                android:layout_width="0dip"
-                android:layout_height="fill_parent"
-                android:layout_weight="1"
-                android:src="@drawable/account"
-                android:scaleType="centerInside"
-                android:background="@android:color/transparent" />
+            <ListView
+                android:id="@+id/listChannels"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="#FFFFFF"
+                android:cacheColorHint="#FFFFFF"
+                android:scrollingCache="false"
+                android:divider="#E5E8EC"
+                android:dividerHeight="1dp" />
         </LinearLayout>
 
-    </LinearLayout>
-</TabHost>
+        <!-- ABA 2: MEMBERS & OPTIONS -->
+        <LinearLayout
+            android:id="@+id/tabOptions"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <!-- Barra de botões igual ao padrão da tela de Chats -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="#DDE1E6"
+                android:orientation="horizontal"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp">
+
+                <Button
+                    android:id="@+id/btnAddMember"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:layout_marginRight="5dp"
+                    android:text="+ Add Member"
+                    android:textColor="#FFFFFF"
+                    android:textStyle="bold"
+                    android:textSize="13sp"
+                    android:background="@drawable/bg_btn_classic_blue" />
+
+                <Button
+                    android:id="@+id/btnConfig"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:layout_marginLeft="5dp"
+                    android:text="Configurations"
+                    android:textColor="#222222"
+                    android:textStyle="bold"
+                    android:textSize="13sp"
+                    android:background="@drawable/bg_btn_outline_light" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="#CFD5DC" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="#E9EEF4"
+                android:text="GROUP MEMBERS"
+                android:textColor="#475569"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:paddingLeft="10dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="#CFD5DC" />
+
+            <ListView
+                android:id="@+id/listViewMembers"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="#FFFFFF"
+                android:cacheColorHint="#FFFFFF"
+                android:scrollingCache="false"
+                android:divider="#E5E8EC"
+                android:dividerHeight="1dp" />
+        </LinearLayout>
+
+    </FrameLayout>
+
+
+</LinearLayout>

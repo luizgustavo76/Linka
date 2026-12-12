@@ -10,7 +10,6 @@ import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.ListView;
-import android.widget.TabHost;
 import android.widget.TextView;
 import android.widget.Toast;
 import org.json.JSONArray;
@@ -22,16 +21,11 @@ import java.util.List;
 
 public class ChannelsGroupActivity extends Activity {
 
-    private TabHost tabHost;
     private ImageButton btnBack;
     private TextView textGroup;
     private Button btnAddChannel;
     private Button btnAddMember;
     private Button btnConfig;
-    private ImageButton btnHome;
-    private ImageButton btnChat;
-    private ImageButton btnOptions;
-    private ImageButton btnProfile;
     private ListView listChannelsView;
     private ListView listViewMembers;
     private String permissions = "";
@@ -41,6 +35,7 @@ public class ChannelsGroupActivity extends Activity {
     private List<Channel> channelList;
     private ChannelAdapter adapter;
     private String groupName = "";
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -67,38 +62,57 @@ public class ChannelsGroupActivity extends Activity {
             e.printStackTrace();
         }
 
-        tabHost = (TabHost) findViewById(android.R.id.tabhost);
-        tabHost.setup();
+        // Controle das Abas Modernas (substituindo o antigo TabHost)
+        final View tabChannels = findViewById(R.id.tabChannels);
+        final View tabOptions = findViewById(R.id.tabOptions);
+        final View indChannels = findViewById(R.id.indicatorChannels);
+        final View indOptions = findViewById(R.id.indicatorOptions);
+        final TextView txtChannels = (TextView) findViewById(R.id.txtTabChannels);
+        final TextView txtOptions = (TextView) findViewById(R.id.txtTabOptions);
 
-        TabHost.TabSpec specChannels = tabHost.newTabSpec("channels");
-        specChannels.setIndicator("Channels");
-        specChannels.setContent(R.id.tabChannels);
-        tabHost.addTab(specChannels);
+        findViewById(R.id.tabBtnChannels).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                tabChannels.setVisibility(View.VISIBLE);
+                tabOptions.setVisibility(View.GONE);
+                indChannels.setBackgroundColor(0xFF89B4FA);
+                indOptions.setBackgroundColor(0x00000000);
+                txtChannels.setTextColor(0xFF89B4FA);
+                txtOptions.setTextColor(0xFFA6ADC8);
+            }
+        });
 
-        TabHost.TabSpec specOptions = tabHost.newTabSpec("options");
-        specOptions.setIndicator("Options");
-        specOptions.setContent(R.id.tabOptions);
-        tabHost.addTab(specOptions);
+        findViewById(R.id.tabBtnOptions).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                tabChannels.setVisibility(View.GONE);
+                tabOptions.setVisibility(View.VISIBLE);
+                indChannels.setBackgroundColor(0x00000000);
+                indOptions.setBackgroundColor(0xFF89B4FA);
+                txtChannels.setTextColor(0xFFA6ADC8);
+                txtOptions.setTextColor(0xFF89B4FA);
+            }
+        });
+
         btnBack = (ImageButton) findViewById(R.id.btnBack);
         textGroup = (TextView) findViewById(R.id.textGroup);
         btnAddChannel = (Button) findViewById(R.id.btnAddChannel);
         btnAddMember = (Button) findViewById(R.id.btnAddMember);
         btnConfig = (Button) findViewById(R.id.btnConfig);
 
-        btnHome = (ImageButton) findViewById(R.id.btnHome);
-        btnChat = (ImageButton) findViewById(R.id.btnChat);
-        btnOptions = (ImageButton) findViewById(R.id.btnOptions);
-        btnProfile = (ImageButton) findViewById(R.id.btnProfile);
 
         listChannelsView = (ListView) findViewById(R.id.listChannels);
         listViewMembers = (ListView) findViewById(R.id.listViewMembers);
         channelList = new ArrayList<Channel>();
-        if(permissions.equals("admin")){
+
+        if ("admin".equals(permissions)) {
             btnAddChannel.setVisibility(View.VISIBLE);
         }
+
         new FetchMembersTask().execute();
         new FetchChannelsTask().execute();
         textGroup.setText(groupName);
+
         if (btnBack != null) {
             btnBack.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -135,34 +149,6 @@ public class ChannelsGroupActivity extends Activity {
             }
         });
 
-        // Listeners do Rodapé
-        btnHome.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(ChannelsGroupActivity.this, HomeActivity.class));
-            }
-        });
-
-        btnOptions.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(ChannelsGroupActivity.this, optionActivity.class));
-            }
-        });
-
-        btnProfile.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(ChannelsGroupActivity.this, profile.class));
-            }
-        });
-
-        btnChat.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(ChannelsGroupActivity.this, chatActivity.class));
-            }
-        });
     }
 
     private class FetchMembersTask extends AsyncTask<Void, Void, String> {
