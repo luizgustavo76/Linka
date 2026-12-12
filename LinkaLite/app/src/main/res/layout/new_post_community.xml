@@ -3,23 +3,33 @@
     android:layout_width="fill_parent"
     android:layout_height="fill_parent"
     android:orientation="vertical"
-    android:background="#E6E6E6">
+    android:background="#E9EEF4">
 
-    <!-- Top Bar Escura estilo Classic Edition -->
+    <!-- Top Bar no padrão da Home (#151A21) -->
     <RelativeLayout
         android:layout_width="fill_parent"
-        android:layout_height="46dip"
-        android:background="@drawable/bg_topbar_classic"
+        android:layout_height="48dip"
+        android:background="#151A21"
         android:paddingLeft="12dip"
         android:paddingRight="10dip">
+
+        <ImageView
+            android:id="@+id/imgLogoCommPost"
+            android:layout_width="24dip"
+            android:layout_height="24dip"
+            android:layout_alignParentLeft="true"
+            android:layout_centerVertical="true"
+            android:layout_marginRight="8dip"
+            android:scaleType="fitCenter"
+            android:src="@drawable/linka_icon_bar" />
 
         <TextView
             android:id="@+id/newPostText"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_alignParentLeft="true"
+            android:layout_toRightOf="@+id/imgLogoCommPost"
             android:layout_centerVertical="true"
-            android:text="New Post"
+            android:text="New Community Post"
             android:textSize="16sp"
             android:textStyle="bold"
             android:textColor="#FFFFFF" />
@@ -39,11 +49,11 @@
             android:textStyle="bold" />
     </RelativeLayout>
 
-    <!-- Linha azul sutil abaixo da barra (assinatura Android 4.0 Holo) -->
+    <!-- Linha divisória padrão da Home -->
     <View
         android:layout_width="fill_parent"
-        android:layout_height="2dip"
-        android:background="#2B5B84" />
+        android:layout_height="1dip"
+        android:background="#252E3A" />
 
     <ScrollView
         android:layout_width="fill_parent"
@@ -64,7 +74,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:background="#FFEBEE"
-                android:padding="10dip"
+                android:padding="12dip"
                 android:layout_marginBottom="10dip"
                 android:visibility="gone">
 
@@ -72,8 +82,8 @@
                     android:id="@+id/guestText"
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
-                    :gravity="center"
-                    android:text="You are a guest! Create or login with an account to post."
+                    android:gravity="center"
+                    android:text="You are a guest! Create or login with an account to post in this community."
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="#C62828" />
@@ -81,20 +91,22 @@
                 <Button
                     android:id="@+id/btnLogin"
                     android:layout_width="fill_parent"
-                    android:layout_height="36dip"
+                    android:layout_height="38dip"
                     android:layout_marginTop="8dip"
-                    android:background="@drawable/bg_btn_classic_blue"
+                    android:background="#0284C7"
                     android:text="Click here to login"
                     android:textColor="#FFFFFF"
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Bloco Unificado: Caixa de Texto + Barra de Anexos acoplada -->
+            <!-- Bloco Unificado: Caixa de Texto + Barra de Anexos -->
             <LinearLayout
+                android:id="@+id/composerContainer"
                 android:layout_width="fill_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:background="#FFFFFF">
 
                 <EditText
                     android:id="@+id/textPost"
@@ -102,22 +114,26 @@
                     android:layout_height="wrap_content"
                     android:minLines="5"
                     android:gravity="top|left"
-                    android:background="@drawable/bg_composer_top"
+                    android:background="#FFFFFF"
                     android:padding="12dip"
-                    android:hint="What's happening?"
-                    android:textColor="#222222"
-                    android:textColorHint="#888888"
+                    android:hint="Share something with the community..."
+                    android:textColor="#151A21"
+                    android:textColorHint="#94A3B8"
                     android:textSize="15sp" />
 
-                <!-- Barra metálica acoplada embaixo -->
+                <View
+                    android:layout_width="fill_parent"
+                    android:layout_height="1dip"
+                    android:background="#E2E8F0" />
+
+                <!-- Barra de ações acoplada embaixo -->
                 <LinearLayout
                     android:layout_width="fill_parent"
-                    android:layout_height="40dip"
-                    android:layout_marginTop="-1dip"
-                    android:background="@drawable/bg_composer_bottom"
+                    android:layout_height="42dip"
+                    android:background="#F8FAFC"
                     android:gravity="center_vertical"
-                    android:paddingLeft="6dip"
-                    android:paddingRight="8dip"
+                    android:paddingLeft="8dip"
+                    android:paddingRight="10dip"
                     android:orientation="horizontal">
 
                     <Button
@@ -157,7 +173,6 @@
                         android:textColor="#333333"
                         android:textSize="11sp"
                         android:textStyle="bold" />
-
                     <TextView
                         android:id="@+id/newPostContent"
                         android:layout_width="0dip"
@@ -165,9 +180,9 @@
                         android:layout_weight="1"
                         android:gravity="right"
                         android:singleLine="true"
-                        android:text="Links supported"
+                        android:text="Community only"
                         android:textSize="10sp"
-                        android:textColor="#777777" />
+                        android:textColor="#64748B" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -177,8 +192,8 @@
                 android:layout_width="fill_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dip"
-                android:background="@drawable/bg_card_classic"
-                android:padding="8dip"
+                android:background="#FFFFFF"
+                android:padding="10dip"
                 android:visibility="gone">
 
                 <ImageView
@@ -188,12 +203,12 @@
                     android:layout_alignParentLeft="true"
                     android:layout_alignParentTop="true"
                     android:layout_marginRight="8dip"
-                    android:background="#BFBFBF" />
+                    android:background="#CBD5E1" />
 
                 <ImageButton
                     android:id="@+id/btnRemoveRepost"
-                    android:layout_width="20dip"
-                    android:layout_height="20dip"
+                    android:layout_width="22dip"
+                    android:layout_height="22dip"
                     android:layout_alignParentRight="true"
                     android:layout_alignParentTop="true"
                     android:background="@android:color/transparent"
@@ -203,60 +218,75 @@
                     android:id="@+id/txtRepostOriginalUser"
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
-                    android:layout_toRightOf="@id/avatarRepost"
-                    android:layout_toLeftOf="@id/btnRemoveRepost"
-                    android:layout_alignTop="@id/avatarRepost"
+                    android:layout_toRightOf="@+id/avatarRepost"
+                    android:layout_toLeftOf="@+id/btnRemoveRepost"
+                    android:layout_alignTop="@+id/avatarRepost"
                     android:singleLine="true"
                     android:ellipsize="end"
                     android:textStyle="bold"
-                    android:textColor="#222222"
+                    android:textColor="#151A21"
                     android:textSize="12sp" />
 
                 <TextView
                     android:id="@+id/txtRepostOriginalText"
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
-                    android:layout_below="@id/avatarRepost"
+                    android:layout_below="@+id/avatarRepost"
                     android:layout_marginTop="6dip"
                     android:maxLines="2"
                     android:ellipsize="end"
-                    android:textColor="#666666"
+                    android:textColor="#475569"
                     android:textSize="12sp" />
 
                 <ImageView
                     android:id="@+id/imgMedia"
                     android:layout_width="0dip"
                     android:layout_height="0dip"
-                    android:layout_below="@id/txtRepostOriginalText"
+                    android:layout_below="@+id/txtRepostOriginalText"
                     android:layout_marginTop="4dip"
-                    android:background="#BFBFBF" />
+                    android:background="#CBD5E1" />
             </RelativeLayout>
 
-            <!-- Preview de Mídia Anexada (estilo moldura Insta 2013) -->
+            <!-- Preview de Mídia Anexada (suporta até 2 imagens) -->
             <RelativeLayout
                 android:id="@+id/containerMediaPreview"
                 android:layout_width="fill_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dip"
-                android:padding="4dip"
-                android:background="@drawable/bg_card_classic"
+                android:padding="6dip"
+                android:background="#FFFFFF"
                 android:visibility="gone">
 
-                <com.LinkaProject.linkaLite.GifImageView
-                    android:id="@+id/imgMediaPreview"
+                <LinearLayout
                     android:layout_width="fill_parent"
-                    android:layout_height="190dip"
-                    android:adjustViewBounds="true"
-                    android:scaleType="centerCrop" />
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <com.LinkaProject.linkaLite.GifImageView
+                        android:id="@+id/imgMediaPreview"
+                        android:layout_width="fill_parent"
+                        android:layout_height="190dip"
+                        android:adjustViewBounds="true"
+                        android:scaleType="centerCrop" />
+
+                    <ImageView
+                        android:id="@+id/imgMediaPreview2"
+                        android:layout_width="fill_parent"
+                        android:layout_height="160dip"
+                        android:layout_marginTop="6dip"
+                        android:adjustViewBounds="true"
+                        android:scaleType="centerCrop"
+                        android:visibility="gone" />
+                </LinearLayout>
 
                 <ImageButton
                     android:id="@+id/btnRemoveMedia"
-                    android:layout_width="26dip"
-                    android:layout_height="26dip"
+                    android:layout_width="28dip"
+                    android:layout_height="28dip"
                     android:layout_alignParentRight="true"
                     android:layout_alignParentTop="true"
                     android:layout_margin="6dip"
-                    android:background="#B3000000"
+                    android:background="#B3151A21"
                     android:src="@android:drawable/ic_menu_close_clear_cancel" />
             </RelativeLayout>
 
@@ -266,103 +296,21 @@
                 android:layout_width="fill_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dip"
-                android:padding="8dip"
+                android:padding="10dip"
                 android:orientation="vertical"
-                android:background="@drawable/bg_card_classic"
+                android:background="#FFFFFF"
                 android:visibility="gone">
 
                 <Button
                     android:id="@+id/btnAddOption"
                     android:layout_width="fill_parent"
-                    android:layout_height="34dip"
+                    android:layout_height="36dip"
                     android:layout_marginTop="4dip"
-                    android:background="@drawable/bg_btn_toolbar_classic"
+                    android:background="#E2E8F0"
                     android:text="+ Add option"
-                    android:textColor="#333333"
+                    android:textColor="#151A21"
                     android:textSize="12sp"
                     android:textStyle="bold" />
-            </LinearLayout>
-
-            <!-- Painel "Share to / Post in" estilo Insta 2013 -->
-            <LinearLayout
-                android:layout_width="fill_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dip"
-                android:orientation="vertical"
-                android:background="@drawable/bg_card_classic">
-
-                <TextView
-                    android:layout_width="fill_parent"
-                    android:layout_height="wrap_content"
-                    android:background="#F3F3F3"
-                    android:paddingLeft="10dip"
-                    android:paddingTop="7dip"
-                    android:paddingBottom="7dip"
-                    android:text="POST IN"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:textColor="#2B5B84" />
-
-                <View
-                    android:layout_width="fill_parent"
-                    android:layout_height="1dip"
-                    android:background="#DCDCDC" />
-
-                <LinearLayout
-                    android:layout_width="fill_parent"
-                    android:layout_height="wrap_content"
-                    android:padding="6dip"
-                    android:orientation="horizontal">
-
-                    <CheckBox
-                        android:id="@+id/btnLinka"
-                        android:layout_width="0dip"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Linka"
-                        android:textSize="12sp"
-                        android:textColor="#222222"
-                        android:checked="true" />
-
-                    <CheckBox
-                        android:id="@+id/btnReddit"
-                        android:layout_width="0dip"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Reddit"
-                        android:textSize="12sp"
-                        android:textColor="#222222" />
-                </LinearLayout>
-
-                <View
-                    android:layout_width="fill_parent"
-                    android:layout_height="1dip"
-                    android:background="#EAEAEA" />
-
-                <LinearLayout
-                    android:layout_width="fill_parent"
-                    android:layout_height="wrap_content"
-                    android:padding="6dip"
-                    android:orientation="horizontal">
-
-                    <CheckBox
-                        android:id="@+id/btnMastodon"
-                        android:layout_width="0dip"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Mastodon"
-                        android:textSize="12sp"
-                        android:textColor="#222222" />
-
-                    <CheckBox
-                        android:id="@+id/btnBluesky"
-                        android:layout_width="0dip"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Bluesky"
-                        android:textSize="12sp"
-                        android:textColor="#222222" />
-                </LinearLayout>
             </LinearLayout>
 
         </LinearLayout>
