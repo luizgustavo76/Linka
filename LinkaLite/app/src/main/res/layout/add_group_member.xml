@@ -1,17 +1,127 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-    android:background="#282c37" 
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="fill_parent"
-    android:layout_height="fill_parent"
-    android:orientation="vertical">
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#E9EEF4">
+
+    <!-- TOP BAR (Padrão Linka #151A21) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="#151A21"
+        android:paddingLeft="10dp"
+        android:paddingRight="12dp">
+
+        <ImageButton
+            android:id="@+id/btnBack"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:padding="6dp"
+            android:src="@drawable/back"
+            android:scaleType="fitCenter"
+            android:background="@android:color/transparent" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Add Group Member"
+            android:textColor="#FFFFFF"
+            android:textSize="17sp"
+            android:textStyle="bold"
+            android:paddingLeft="8dp" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#252E3A" />
+
+    <!-- Sub-header informativo -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#DDE1E6"
+        android:text="SELECT A FRIEND TO SEND AN INVITE"
+        android:textColor="#475569"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:paddingLeft="12dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#CFD5DC" />
+
+    <!-- LISTA DE AMIGOS (ID corrigido para lvFriends e largura match_parent) -->
     <ListView
-        android:id="@+id/listViewFriends"
-        android:layout_width="0dip"
-        android:layout_height="fill_parent"
+        android:id="@+id/lvFriends"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
         android:layout_weight="1"
-        android:background="#282c37"
-        android:divider="#2a2a3c"
-        android:dividerHeight="1dip"
+        android:background="#FFFFFF"
+        android:cacheColorHint="#FFFFFF"
+        android:divider="#E5E8EC"
+        android:dividerHeight="1dp"
         android:scrollingCache="false" />
+
+    <!-- BOTTOM BAR (Padrão Linka #151A21) -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#252E3A" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="#151A21">
+
+        <ImageButton
+            android:id="@+id/btnHome"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:padding="12dp"
+            android:src="@drawable/icon_feed"
+            android:scaleType="fitCenter"
+            android:background="@android:color/transparent" />
+
+        <ImageButton
+            android:id="@+id/btnChat"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:padding="12dp"
+            android:src="@drawable/icon_chats"
+            android:scaleType="fitCenter"
+            android:background="@android:color/transparent" />
+
+        <ImageButton
+            android:id="@+id/btnOptions"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:padding="12dp"
+            android:src="@drawable/icon_community"
+            android:scaleType="fitCenter"
+            android:background="@android:color/transparent" />
+
+        <ImageButton
+            android:id="@+id/btnProfile"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:padding="12dp"
+            android:src="@drawable/icon_profile"
+            android:scaleType="fitCenter"
+            android:background="@android:color/transparent" />
+    </LinearLayout>
+
 </LinearLayout>
