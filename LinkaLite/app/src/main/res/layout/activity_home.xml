@@ -110,6 +110,7 @@
                     android:id="@+id/btnTopSearch"
                     android:layout_width="38dip"
                     android:layout_height="38dip"
+                    android:visibility="gone"
                     android:layout_toLeftOf="@+id/btnTopChat"
                     android:layout_centerVertical="true"
                     android:layout_marginRight="2dip"

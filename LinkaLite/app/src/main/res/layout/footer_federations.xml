@@ -1,26 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
-    android:background="#fcfcfc" xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="fill_parent"
     android:layout_height="wrap_content"
+    android:background="#fcfcfc"
     android:orientation="vertical"
     android:gravity="center"
     android:padding="16dip">
 
-    <TextView
-        android:id="@+id/tvFooterText"
+    <!-- Linha horizontal para alinhar a rodinha ao lado do texto -->
+    <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Is your feed empty? Edit and customize it!"
-        android:textColor="#1c1c1c"
-        android:textSize="13sp"
-        android:gravity="center" />
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <ProgressBar
+            android:id="@+id/pbFooterLoading"
+            style="?android:attr/progressBarStyleSmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:indeterminate="true"
+            android:layout_marginRight="8dip" />
+
+        <TextView
+            android:id="@+id/tvFooterText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Loading..."
+            android:textColor="#1c1c1c"
+            android:textSize="13sp"
+            android:gravity="center" />
+
+    </LinearLayout>
 
     <Button
         android:id="@+id/btnFooterFederations"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Personalize it!"
+        android:visibility="gone"
         android:layout_marginTop="8dip"
         android:onClick="personalizeTimeline" />
 
