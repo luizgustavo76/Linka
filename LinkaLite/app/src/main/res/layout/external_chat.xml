@@ -1,85 +1,230 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout 
+<LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="fill_parent"
     android:layout_height="fill_parent"
     android:orientation="vertical"
-    android:background="#fbfbfb">
+    android:background="#E3E8EE">
 
-    <TextView
+    <!-- Barra superior com contraste forte -->
+    <LinearLayout
         android:layout_width="fill_parent"
-        android:layout_height="wrap_content"
-        android:padding="16dip"
-        android:text="External Chat"
-        android:textSize="18sp" 
-        android:textColor="#282c37" />
+        android:layout_height="48dip"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingLeft="14dip"
+        android:paddingRight="14dip"
+        android:background="#1E242B">
 
-    <EditText
-        android:id="@+id/edtUrl"
-        android:layout_width="fill_parent"
-        android:layout_height="wrap_content"
-        android:hint="url federation" />
+        <TextView
+            android:id="@+id/txtExternalChatTitle"
+            android:layout_width="0dip"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="External Chat"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold" />
 
-    <EditText
-        android:id="@+id/edtUsername"
-        android:layout_width="fill_parent"
-        android:layout_height="wrap_content"
-        android:hint="username" />
- 
-    <Button
-        android:id="@+id/btnAdd"
-        android:layout_width="fill_parent"
-        android:layout_height="wrap_content"
-        android:text="Add!" />
+        <Button
+            android:id="@+id/btnAdd"
+            android:layout_width="wrap_content"
+            android:layout_height="34dip"
+            android:background="@drawable/bg_btn_classic_blue"
+            android:paddingLeft="10dip"
+            android:paddingRight="10dip"
+            android:text="Add!"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
-    <View
+    <ScrollView
         android:layout_width="fill_parent"
         android:layout_height="0dip"
-        android:layout_weight="1" />
+        android:layout_weight="1"
+        android:background="#E3E8EE">
 
-    <LinearLayout 
+        <LinearLayout
             android:layout_width="fill_parent"
-            android:layout_height="40dip" 
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:background="#11111b">
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="14dip">
 
-            <ImageButton
-                android:id="@+id/btnHome"
-                android:layout_width="0dip"
-                android:layout_height="fill_parent"
-                android:layout_weight="1"
-                android:src="@drawable/home"
-                android:scaleType="centerInside"
-                android:background="@android:color/transparent" />
+            <!-- Cartão da URL Federation -->
+            <LinearLayout
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="#FFFFFF"
+                android:padding="12dip"
+                android:layout_marginBottom="14dip">
 
-            <ImageButton
-                android:id="@+id/btnChat"
-                android:layout_width="0dip"
-                android:layout_height="fill_parent"
-                android:layout_weight="1"
-                android:src="@drawable/chat"
-                android:scaleType="centerInside"
-                android:background="@android:color/transparent" />
+                <LinearLayout
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="8dip">
 
-            <ImageButton
-                android:id="@+id/btnOptions"
-                android:layout_width="0dip"
-                android:layout_height="fill_parent"
-                android:layout_weight="1"
-                android:src="@drawable/options"
-                android:scaleType="centerInside"
-                android:background="@android:color/transparent" />
+                    <View
+                        android:layout_width="4dip"
+                        android:layout_height="14dip"
+                        android:background="#00BCD4"
+                        android:layout_marginRight="8dip" />
 
-            <ImageButton
-                android:id="@+id/btnProfile"
-                android:layout_width="0dip"
-                android:layout_height="fill_parent"
-                android:layout_weight="1"
-                android:src="@drawable/account"
-                android:scaleType="centerInside"
-                android:background="@android:color/transparent" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Federation URL"
+                        android:textColor="#11161C"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
 
-        
+                <EditText
+                    android:id="@+id/edtUrl"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:padding="10dip"
+                    android:hint="url federation"
+                    android:textColor="#11161C"
+                    android:textColorHint="#6B7280"
+                    android:background="@drawable/bg_insta_input"
+                    android:textSize="14sp"
+                    android:singleLine="true" />
+            </LinearLayout>
+
+            <!-- Cartão do Username -->
+            <LinearLayout
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="#FFFFFF"
+                android:padding="12dip"
+                android:layout_marginBottom="14dip">
+
+                <LinearLayout
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="8dip">
+
+                    <View
+                        android:layout_width="4dip"
+                        android:layout_height="14dip"
+                        android:background="#fc6762"
+                        android:layout_marginRight="8dip" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Username"
+                        android:textColor="#11161C"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <EditText
+                    android:id="@+id/edtUsername"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:padding="10dip"
+                    android:hint="username"
+                    android:textColor="#11161C"
+                    android:textColorHint="#6B7280"
+                    android:background="@drawable/bg_insta_input"
+                    android:textSize="14sp"
+                    android:singleLine="true" />
+            </LinearLayout>
+
+            <!-- Cartão de dicas -->
+            <LinearLayout
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="#FFFFFF"
+                android:padding="12dip">
+
+                <LinearLayout
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="6dip">
+
+                    <View
+                        android:layout_width="4dip"
+                        android:layout_height="14dip"
+                        android:background="#1E242B"
+                        android:layout_marginRight="8dip" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Federation Tips"
+                        android:textColor="#11161C"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:text="• Enter the external server domain or federation URL.\n• Type the exact username of the remote contact.\n• Tap Add! in the top bar when ready."
+                    android:textColor="#4B5563"
+                    android:textSize="12sp"
+                    android:lineSpacingExtra="3dip" />
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- Barra inferior mantida com os IDs originais -->
+    <LinearLayout
+        android:layout_width="fill_parent"
+        android:layout_height="40dip"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:visibility="gone"
+        android:background="#11111b">
+
+        <ImageButton
+            android:id="@+id/btnHome"
+            android:layout_width="0dip"
+            android:layout_height="fill_parent"
+            android:layout_weight="1"
+            android:src="@drawable/home"
+            android:scaleType="centerInside"
+            android:background="@android:color/transparent" />
+
+        <ImageButton
+            android:id="@+id/btnChat"
+            android:layout_width="0dip"
+            android:layout_height="fill_parent"
+            android:layout_weight="1"
+            android:src="@drawable/chat"
+            android:scaleType="centerInside"
+            android:background="@android:color/transparent" />
+
+        <ImageButton
+            android:id="@+id/btnOptions"
+            android:layout_width="0dip"
+            android:layout_height="fill_parent"
+            android:layout_weight="1"
+            android:src="@drawable/options"
+            android:scaleType="centerInside"
+            android:background="@android:color/transparent" />
+
+        <ImageButton
+            android:id="@+id/btnProfile"
+            android:layout_width="0dip"
+            android:layout_height="fill_parent"
+            android:layout_weight="1"
+            android:src="@drawable/account"
+            android:scaleType="centerInside"
+            android:background="@android:color/transparent" />
     </LinearLayout>
+
 </LinearLayout>

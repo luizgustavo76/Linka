@@ -1,19 +1,139 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
-    android:background="#282c37" xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="fill_parent"
     android:layout_height="fill_parent"
-    android:orientation="vertical">
-    <EditText
-        android:id="@+id/edtCode"
+    android:orientation="vertical"
+    android:background="#E3E8EE">
+
+    <!-- Barra superior com contraste forte -->
+    <LinearLayout
         android:layout_width="fill_parent"
-        android:layout_height="wrap_content"
-        android:hint="Code"
-        android:singleLine="true"
-        android:layout_marginTop="10dip"/>
-    <Button
+        android:layout_height="48dip"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingLeft="14dip"
+        android:paddingRight="14dip"
+        android:background="#1E242B">
+
+        <TextView
+            android:id="@+id/txtVerifyCodeTitle"
+            android:layout_width="0dip"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Verify Code"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnSend"
+            android:layout_width="wrap_content"
+            android:layout_height="34dip"
+            android:background="@drawable/bg_btn_classic_blue"
+            android:paddingLeft="10dip"
+            android:paddingRight="10dip"
+            android:text="Send!"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <ScrollView
         android:layout_width="fill_parent"
-        android:layout_height="wrap_content"
-        android:id="@+id/btnSend"
-        android:text="Send!" />
+        android:layout_height="fill_parent"
+        android:background="#E3E8EE">
+
+        <LinearLayout
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="14dip">
+
+            <!-- Cartão do Código -->
+            <LinearLayout
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="#FFFFFF"
+                android:padding="12dip"
+                android:layout_marginBottom="14dip">
+
+                <LinearLayout
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="8dip">
+
+                    <View
+                        android:layout_width="4dip"
+                        android:layout_height="14dip"
+                        android:background="#00BCD4"
+                        android:layout_marginRight="8dip" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Verification Code"
+                        android:textColor="#11161C"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <EditText
+                    android:id="@+id/edtCode"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:padding="10dip"
+                    android:hint="Code"
+                    android:textColor="#11161C"
+                    android:textColorHint="#6B7280"
+                    android:background="@drawable/bg_insta_input"
+                    android:textSize="14sp"
+                    android:singleLine="true" />
+            </LinearLayout>
+
+            <!-- Cartão de dicas -->
+            <LinearLayout
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="#FFFFFF"
+                android:padding="12dip">
+
+                <LinearLayout
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="6dip">
+
+                    <View
+                        android:layout_width="4dip"
+                        android:layout_height="14dip"
+                        android:background="#1E242B"
+                        android:layout_marginRight="8dip" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Code Tips"
+                        android:textColor="#11161C"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:text="• Enter the code exactly as you received it.\n• Check for extra spaces before or after the code.\n• Tap Send! in the top bar when ready."
+                    android:textColor="#4B5563"
+                    android:textSize="12sp"
+                    android:lineSpacingExtra="3dip" />
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
+
 </LinearLayout>

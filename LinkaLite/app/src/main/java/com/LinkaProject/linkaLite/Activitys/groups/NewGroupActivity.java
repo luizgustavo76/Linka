@@ -19,10 +19,7 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 public class NewGroupActivity extends BaseActivity{
-    private ImageButton btnHome;
-    private ImageButton btnChat;
-    private ImageButton btnOptions;
-    private ImageButton btnProfile;
+
     private EditText edtGroupName;
     private EditText edtDescription;
     private Button btnCreate;
@@ -31,10 +28,6 @@ public class NewGroupActivity extends BaseActivity{
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);        
         setContentView(R.layout.activity_new_group);
-        btnHome = (ImageButton) findViewById(R.id.btnHome);
-        btnChat = (ImageButton) findViewById(R.id.btnChat);
-        btnOptions = (ImageButton) findViewById(R.id.btnOptions);
-        btnProfile = (ImageButton) findViewById(R.id.btnProfile);
         edtGroupName = (EditText) findViewById(R.id.edtGroupName);
         edtDescription = (EditText) findViewById(R.id.edtDescription);
         btnCreate = (Button) findViewById(R.id.btnCreate);
@@ -64,33 +57,6 @@ public class NewGroupActivity extends BaseActivity{
                 }
             }
         });
-        btnHome.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v){
-                Intent intent = new Intent(NewGroupActivity.this, HomeActivity.class);
-                startActivity(intent);
-            }
-        });
-        btnChat.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v){
-                Intent intent = new Intent(NewGroupActivity.this, chatActivity.class);
-                startActivity(intent);
-            }
-        });
-        btnOptions.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v){
-                Intent intent = new Intent(NewGroupActivity.this, optionActivity.class);
-                startActivity(intent);
-            }
-        });
-        btnProfile.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v){
-                Intent intent = new Intent(NewGroupActivity.this, profile.class);
-                startActivity(intent);
-            }
-        });
+    
     }
 }
