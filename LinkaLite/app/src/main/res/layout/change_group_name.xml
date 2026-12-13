@@ -3,78 +3,139 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="fill_parent"
     android:layout_height="fill_parent"
-    android:background="#282c37"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    android:background="#E3E8EE">
 
-    <!-- Conteúdo principal que expande e empurra o menu para o rodapé -->
+    <!-- Barra superior com contraste forte -->
     <LinearLayout
         android:layout_width="fill_parent"
-        android:layout_height="0dip"
-        android:layout_weight="1"
-        android:orientation="vertical"
-        android:padding="16dip">
+        android:layout_height="48dip"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingLeft="14dip"
+        android:paddingRight="14dip"
+        android:background="#1E242B">
 
-        <EditText
-            android:id="@+id/edtName"
-            android:layout_width="fill_parent"
+        <TextView
+            android:id="@+id/txtChangeGroupNameTitle"
+            android:layout_width="0dip"
             android:layout_height="wrap_content"
-            android:hint="New group name"
+            android:layout_weight="1"
+            android:text="Change Group Name"
             android:textColor="#FFFFFF"
-            android:textColorHint="#888888" />
+            android:textSize="16sp"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/btnSend"
+            android:layout_width="wrap_content"
+            android:layout_height="34dip"
+            android:background="@drawable/bg_btn_classic_blue"
+            android:paddingLeft="10dip"
+            android:paddingRight="10dip"
+            android:text="Send"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="fill_parent"
+        android:layout_height="0dip"
+        android:layout_weight="1"
+        android:background="#E3E8EE">
+
+        <LinearLayout
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dip"
-            android:text="Send" />
+            android:orientation="vertical"
+            android:padding="14dip">
 
-    </LinearLayout>
+            <!-- Cartão do Novo Nome do Grupo -->
+            <LinearLayout
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="#FFFFFF"
+                android:padding="12dip"
+                android:layout_marginBottom="14dip">
 
-    <!-- Barra de Navegação fixada na parte inferior -->
-    <LinearLayout 
-        android:layout_width="fill_parent"
-        android:layout_height="40dip" 
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:background="#11111b">
+                <LinearLayout
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="8dip">
 
-        <ImageButton
-            android:id="@+id/btnHome"
-            android:layout_width="0dip"
-            android:layout_height="fill_parent"
-            android:layout_weight="1"
-            android:src="@drawable/home"
-            android:scaleType="centerInside"
-            android:background="@android:color/transparent" />
+                    <View
+                        android:layout_width="4dip"
+                        android:layout_height="14dip"
+                        android:background="#00BCD4"
+                        android:layout_marginRight="8dip" />
 
-        <ImageButton
-            android:id="@+id/btnChat"
-            android:layout_width="0dip"
-            android:layout_height="fill_parent"
-            android:layout_weight="1"
-            android:src="@drawable/chat"
-            android:scaleType="centerInside"
-            android:background="@android:color/transparent" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="New Group Name"
+                        android:textColor="#11161C"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
 
-        <ImageButton
-            android:id="@+id/btnOptions"
-            android:layout_width="0dip"
-            android:layout_height="fill_parent"
-            android:layout_weight="1"
-            android:src="@drawable/options"
-            android:scaleType="centerInside"
-            android:background="@android:color/transparent" />
+                <EditText
+                    android:id="@+id/edtName"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:padding="10dip"
+                    android:hint="New group name"
+                    android:textColor="#11161C"
+                    android:textColorHint="#6B7280"
+                    android:background="@drawable/bg_insta_input"
+                    android:textSize="14sp"
+                    android:singleLine="true" />
+            </LinearLayout>
 
-        <ImageButton
-            android:id="@+id/btnProfile"
-            android:layout_width="0dip"
-            android:layout_height="fill_parent"
-            android:layout_weight="1"
-            android:src="@drawable/account"
-            android:scaleType="centerInside"
-            android:background="@android:color/transparent" />
+            <!-- Cartão de dicas -->
+            <LinearLayout
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="#FFFFFF"
+                android:padding="12dip">
 
-    </LinearLayout>
+                <LinearLayout
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="6dip">
+
+                    <View
+                        android:layout_width="4dip"
+                        android:layout_height="14dip"
+                        android:background="#1E242B"
+                        android:layout_marginRight="8dip" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Rename Tips"
+                        android:textColor="#11161C"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:text="• Choose a clear, recognizable name for the group.\n• The new name updates immediately for all members.\n• Tap Send in the top bar when ready."
+                    android:textColor="#4B5563"
+                    android:textSize="12sp"
+                    android:lineSpacingExtra="3dip" />
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
+
 
 </LinearLayout>

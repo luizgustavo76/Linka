@@ -145,6 +145,7 @@ public class ChannelsGroupActivity extends Activity {
             public void onClick(View v) {
                 Intent intent = new Intent(ChannelsGroupActivity.this, ConfigGroup.class);
                 intent.putExtra("groupId", groupId);
+                intent.putExtra("permission", permissions);
                 startActivity(intent);
             }
         });

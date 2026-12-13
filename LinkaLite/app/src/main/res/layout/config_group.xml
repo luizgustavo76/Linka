@@ -1,76 +1,191 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
-    android:background="#282c37" 
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="fill_parent"
     android:layout_height="fill_parent"
-    android:orientation="vertical">
-    <Button
-        android:id="@+id/btnBanUser"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="ban user"/>
-    <Button
-        android:id="@+id/btnChangeName"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Change group name"/>
-    <Button
-        android:id="@+id/btnExit"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Exit group"/>
-    <Button
-        android:id="@+id/btnRemoveChannel"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Remove Channel"/>
-    <View
-        android:layout_width="fill_parent"
-        android:layout_height="0dip"
-        android:layout_weight="1" />
+    android:orientation="vertical"
+    android:background="#E3E8EE">
 
+    <!-- Barra superior com contraste forte -->
     <LinearLayout
         android:layout_width="fill_parent"
         android:layout_height="48dip"
-        android:background="#11111b"
+        android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:paddingLeft="14dip"
+        android:paddingRight="14dip"
+        android:background="#1E242B">
 
-        <ImageButton
-            android:id="@+id/btnHome"
+        <TextView
+            android:id="@+id/txtGroupSettingsTitle"
             android:layout_width="0dip"
-            android:layout_height="fill_parent"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:background="@android:color/transparent"
-            android:scaleType="centerInside"
-            android:src="@drawable/home" />
-
-        <ImageButton
-            android:id="@+id/btnChat"
-            android:layout_width="0dip"
-            android:layout_height="fill_parent"
-            android:layout_weight="1"
-            android:background="@android:color/transparent"
-            android:scaleType="centerInside"
-            android:src="@drawable/chat" />
-
-        <ImageButton
-            android:id="@+id/btnOptions"
-            android:layout_width="0dip"
-            android:layout_height="fill_parent"
-            android:layout_weight="1"
-            android:background="@android:color/transparent"
-            android:scaleType="centerInside"
-            android:src="@drawable/options" />
-
-        <ImageButton
-            android:id="@+id/btnProfile"
-            android:layout_width="0dip"
-            android:layout_height="fill_parent"
-            android:layout_weight="1"
-            android:background="@android:color/transparent"
-            android:scaleType="centerInside"
-            android:src="@drawable/account" />
+            android:text="Group Settings"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold" />
     </LinearLayout>
+
+    <ScrollView
+        android:layout_width="fill_parent"
+        android:layout_height="0dip"
+        android:layout_weight="1"
+        android:background="#E3E8EE">
+
+        <LinearLayout
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="14dip">
+
+            <!-- Cartão de Gerenciamento do Grupo -->
+            <LinearLayout
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="#FFFFFF"
+                android:padding="12dip"
+                android:layout_marginBottom="14dip">
+
+                <LinearLayout
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="10dip">
+
+                    <View
+                        android:layout_width="4dip"
+                        android:layout_height="14dip"
+                        android:background="#00BCD4"
+                        android:layout_marginRight="8dip" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Group Management"
+                        android:textColor="#11161C"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/btnChangeName"
+                    android:layout_width="fill_parent"
+                    android:layout_height="38dip"
+                    android:background="@drawable/bg_btn_classic_blue"
+                    android:text="Change group name"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="8dip" />
+
+                <Button
+                    android:id="@+id/btnBanUser"
+                    android:layout_width="fill_parent"
+                    android:layout_height="38dip"
+                    android:background="@drawable/bg_btn_classic_blue"
+                    android:text="Ban user"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Cartão de Ações Críticas (Danger Zone) -->
+            <LinearLayout
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="#FFFFFF"
+                android:padding="12dip"
+                android:layout_marginBottom="14dip">
+
+                <LinearLayout
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="10dip">
+
+                    <View
+                        android:layout_width="4dip"
+                        android:layout_height="14dip"
+                        android:background="#fc6762"
+                        android:layout_marginRight="8dip" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Danger Zone"
+                        android:textColor="#11161C"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/btnExit"
+                    android:layout_width="fill_parent"
+                    android:layout_height="38dip"
+                    android:background="#fc6762"
+                    android:text="Exit group"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="8dip" />
+
+                <Button
+                    android:id="@+id/btnRemoveChannel"
+                    android:layout_width="fill_parent"
+                    android:layout_height="38dip"
+                    android:background="#D9383A"
+                    android:text="Remove Channel"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Cartão de dicas -->
+            <LinearLayout
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="#FFFFFF"
+                android:padding="12dip">
+
+                <LinearLayout
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="6dip">
+
+                    <View
+                        android:layout_width="4dip"
+                        android:layout_height="14dip"
+                        android:background="#1E242B"
+                        android:layout_marginRight="8dip" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Admin Info"
+                        android:textColor="#11161C"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:text="• Admin actions apply immediately to all members.\n• Removing a channel cannot be undone."
+                    android:textColor="#4B5563"
+                    android:textSize="12sp"
+                    android:lineSpacingExtra="3dip" />
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
+
+
 </LinearLayout>

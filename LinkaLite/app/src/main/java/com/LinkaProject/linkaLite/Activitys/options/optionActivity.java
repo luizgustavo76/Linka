@@ -29,7 +29,6 @@ public class optionActivity extends BaseActivity {
         addItem(data, "Inbox", "View messages and notifications");
         addItem(data, "Friends", "Manage your contacts and federation friends");
         addItem(data, "Change server", "Switch or configure your current node server");
-        addItem(data, "Themes", "Change your theme, Linka is colorful now");
 
         // Utiliza o layout customizado da v3.0 (R.layout.item_option)
         SimpleAdapter adapter = new SimpleAdapter(
@@ -58,9 +57,6 @@ public class optionActivity extends BaseActivity {
                         break;
                     case 3: // Change server
                         startActivity(new Intent(optionActivity.this, ChangeServer.class));
-                        break;
-                    case 4:
-                        startActivity(new Intent(optionActivity.this, ThemesViewer.class));
                         break;
                 }
             }

@@ -29,21 +29,19 @@ public class ConfigGroup extends BaseActivity{
     private ImageButton btnHome;
     private ImageButton btnChat;
     private ImageButton btnOptions;
+    private String permission = "";
     private ImageButton btnProfile;
     private Button btnRemoveChannel;
     public void onCreate(Bundle savedInstanceState){
         super.onCreate(savedInstanceState);
         setContentView(R.layout.config_group);
-        btnHome = (ImageButton) findViewById(R.id.btnHome);
-        btnChat = (ImageButton) findViewById(R.id.btnChat);
-        btnOptions = (ImageButton) findViewById(R.id.btnOptions);
-        btnProfile = (ImageButton) findViewById(R.id.btnProfile);
         btnBanUser = (Button) findViewById(R.id.btnBanUser);
         btnChangeName = (Button) findViewById(R.id.btnChangeName);
         btnExit = (Button) findViewById(R.id.btnExit);
         btnRemoveChannel = (Button) findViewById(R.id.btnRemoveChannel);
         Intent intentGroup = getIntent();
         groupId = intentGroup.getIntExtra("groupId", -1);
+        permission = intentGroup.getStringExtra("permission");
         try{
             config cfg = new config();
             JSONObject jsonCfg = new JSONObject(cfg.loadCfgAsJson(ConfigGroup.this, "config.cfg"));
@@ -53,6 +51,11 @@ public class ConfigGroup extends BaseActivity{
             username = fastLogin.optString("username", "");
         }catch(JSONException e){
             e.printStackTrace();
+        }
+        if (!permission.equals("admin")){
+            btnBanUser.setVisibility(View.GONE);
+            btnChangeName.setVisibility(View.GONE);
+            btnRemoveChannel.setVisibility(View.GONE);
         }
         btnChangeName.setOnClickListener(new View.OnClickListener(){
             @Override
@@ -90,37 +93,6 @@ public class ConfigGroup extends BaseActivity{
             public void onClick(View v){
                 Intent intent = new Intent(ConfigGroup.this, BanUserGroup.class);
                 intent.putExtra("groupId", groupId);
-                startActivity(intent);
-            }
-        });
-        btnHome.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(ConfigGroup.this, HomeActivity.class);
-                startActivity(intent);
-            }
-        });
-
-        btnOptions.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(ConfigGroup.this, optionActivity.class);
-                startActivity(intent);
-            }
-        });
-
-        btnProfile.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(ConfigGroup.this, profile.class);
-                startActivity(intent);
-            }
-        });
-
-        btnChat.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(ConfigGroup.this, chatActivity.class);
                 startActivity(intent);
             }
         });

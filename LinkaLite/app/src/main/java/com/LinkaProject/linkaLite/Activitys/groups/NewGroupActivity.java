@@ -52,6 +52,7 @@ public class NewGroupActivity extends BaseActivity{
                     jsonGroup.put("name_group", name_group);
                     jsonGroup.put("description", description);
                     request.requestHTTP(url + "/create-group", "post", jsonGroup, NewGroupActivity.this);   
+                    finish();
                 }catch(JSONException e){
                     e.printStackTrace();
                 }

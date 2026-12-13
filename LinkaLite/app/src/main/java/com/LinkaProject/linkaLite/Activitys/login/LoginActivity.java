@@ -19,7 +19,7 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
-
+import com.LinkaProject.linkaLite.UpdateChecker;
 import com.LinkaProject.linkaLite.BaseActivity;
 import com.LinkaProject.linkaLite.ChangeServer;
 import com.LinkaProject.linkaLite.HomeActivity;
@@ -121,7 +121,7 @@ public class LoginActivity extends BaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_login);
-
+        UpdateChecker.check(this, serverUrl + "/meta");
         bgImageView = (ImageView) findViewById(R.id.img_bg_polaroid);
         btnServer = (Button) findViewById(R.id.btnServer);
         edtUsername = (EditText) findViewById(R.id.edtUsername);

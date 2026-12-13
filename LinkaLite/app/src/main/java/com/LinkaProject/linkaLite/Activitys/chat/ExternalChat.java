@@ -31,10 +31,6 @@ import java.util.concurrent.TimeUnit;
 public class ExternalChat extends BaseActivity{
     private String username = "";
     private String url = "";
-    private ImageButton btnHome;
-    private ImageButton btnChat;
-    private ImageButton btnOptions;
-    private ImageButton btnProfile;
     private EditText edtUrl;
     private EditText edtUsername;
     private Button btnAdd;
@@ -54,10 +50,6 @@ public class ExternalChat extends BaseActivity{
         edtUrl = (EditText) findViewById(R.id.edtUrl);
         edtUsername = (EditText) findViewById(R.id.edtUsername);
         btnAdd = (Button) findViewById(R.id.btnAdd);
-        btnHome = (ImageButton) findViewById(R.id.btnHome);
-        btnChat = (ImageButton) findViewById(R.id.btnChat);
-        btnOptions = (ImageButton) findViewById(R.id.btnOptions);
-        btnProfile = (ImageButton) findViewById(R.id.btnProfile);
         btnAdd.setOnClickListener(new View.OnClickListener(){
             @Override
             public void onClick(View v){
@@ -73,34 +65,6 @@ public class ExternalChat extends BaseActivity{
                 Intent intent = new Intent(ExternalChat.this, DmExternalChat.class);
                 intent.putExtra("destiny", edtUsername.getText());
                 intent.putExtra("urlDestiny", edtUrl.getText());
-                startActivity(intent);
-            }
-        });
-        btnHome.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(ExternalChat.this, HomeActivity.class);
-                startActivity(intent);
-            }
-        });
-        btnOptions.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(ExternalChat.this, optionActivity.class);
-                startActivity(intent);
-            }
-        });
-        btnProfile.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(ExternalChat.this, profile.class);
-                startActivity(intent);
-            }
-        });
-        btnChat.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(ExternalChat.this, chatActivity.class);
                 startActivity(intent);
             }
         });

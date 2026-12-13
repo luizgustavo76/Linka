@@ -26,10 +26,6 @@ public class RemoveGroupChannel extends BaseActivity {
     private TextView textGroup;
     private Button btnAdd;
     private Button btnConfig;
-    private ImageButton btnHome;
-    private ImageButton btnChat;
-    private ImageButton btnOptions;
-    private ImageButton btnProfile;
     private ListView listChannelsView;
     private ListView listViewMembers;
 
@@ -65,10 +61,6 @@ public class RemoveGroupChannel extends BaseActivity {
 
         btnBack = (ImageButton) findViewById(R.id.btnBack);
         textGroup = (TextView) findViewById(R.id.textGroup);
-        btnHome = (ImageButton) findViewById(R.id.btnHome);
-        btnChat = (ImageButton) findViewById(R.id.btnChat);
-        btnOptions = (ImageButton) findViewById(R.id.btnOptions);
-        btnProfile = (ImageButton) findViewById(R.id.btnProfile);
         listChannelsView = (ListView) findViewById(R.id.listChannels);
         listViewMembers = (ListView) findViewById(R.id.listViewMembers);
         channelList = new ArrayList<Channel>();
@@ -85,34 +77,6 @@ public class RemoveGroupChannel extends BaseActivity {
             });
         }
 
-        
-        btnHome.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(RemoveGroupChannel.this, HomeActivity.class));
-            }
-        });
-
-        btnOptions.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(RemoveGroupChannel.this, optionActivity.class));
-            }
-        });
-
-        btnProfile.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(RemoveGroupChannel.this, profile.class));
-            }
-        });
-
-        btnChat.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(RemoveGroupChannel.this, chatActivity.class));
-            }
-        });
     }
 
     private class FetchMembersTask extends AsyncTask<Void, Void, String> {

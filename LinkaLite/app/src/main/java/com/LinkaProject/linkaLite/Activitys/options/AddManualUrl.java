@@ -32,10 +32,6 @@ public class AddManualUrl extends BaseActivity{
     public void onCreate(Bundle savedInstanceState){
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_add_manual);
-        btnHome = (ImageButton) findViewById(R.id.btnHome);
-        btnChat = (ImageButton) findViewById(R.id.btnChat);
-        btnProfile = (ImageButton) findViewById(R.id.btnProfile);
-        btnOptions = (ImageButton) findViewById(R.id.btnOptions);
         edtUrl = (EditText) findViewById(R.id.edtUrl);
         btnAdd = (Button) findViewById(R.id.btnAdd);
         if (btnAdd != null) {
@@ -51,29 +47,5 @@ public class AddManualUrl extends BaseActivity{
                 }
             });
         }
-        btnHome.setOnClickListener(new View.OnClickListener(){
-            @Override
-            public void onClick(View v){
-                startActivity(new Intent(AddManualUrl.this, HomeActivity.class));
-            }
-        });
-        btnChat.setOnClickListener(new View.OnClickListener(){
-            @Override
-            public void onClick(View v){
-                startActivity(new Intent(AddManualUrl.this, chatActivity.class));
-            }
-        });
-        btnOptions.setOnClickListener(new View.OnClickListener(){
-            @Override
-            public void onClick(View v){
-                startActivity(new Intent(AddManualUrl.this, optionActivity.class));
-            }
-        });
-        btnProfile.setOnClickListener(new View.OnClickListener(){
-            @Override
-            public void onClick(View v){
-                startActivity(new Intent(AddManualUrl.this, profile.class));
-            }
-        });
     }   
 }
