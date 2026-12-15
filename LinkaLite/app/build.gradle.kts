@@ -54,16 +54,10 @@ android {
 
     defaultConfig {
         applicationId = "com.LinkaProject.linkaLite"
-        minSdk = 3
-        targetSdk = 9
-        versionCode = 2
-        versionName = "3.0"
-
-        // Mantém apenas ARMv6 (Galaxy Y) e ARMv7 (Android 2.3/4.x)
-        ndk {
-            abiFilters.clear()
-            abiFilters.addAll(listOf("armeabi", "armeabi-v7a"))
-        }
+        minSdk = 26
+        targetSdk = 34
+        versionCode = 3
+        versionName = "3.0.1"
     }
 
     sourceSets {
@@ -75,7 +69,7 @@ android {
     signingConfigs {
         getByName("debug") {
             enableV1Signing = true
-            enableV2Signing = false
+            enableV2Signing = true
         }
         create("release") {
             storeFile = file("chave-linka.jks")
@@ -83,7 +77,7 @@ android {
             keyAlias = "linka_key"
             keyPassword = "Luiz08102012"
             enableV1Signing = true
-            enableV2Signing = false
+            enableV2Signing = true
         }
     }
 

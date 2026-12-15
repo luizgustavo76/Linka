@@ -42,8 +42,14 @@ public class request {
     private static String normalizeUrlForSdk(String rawUrl) {
         if (rawUrl == null) return "";
         String url = rawUrl.trim();
-        if (Build.VERSION.SDK_INT < 16 && url.startsWith("https://")) {
-            return "http://" + url.substring(8);
+        if (Build.VERSION.SDK_INT < 16) {
+            if (url.startsWith("https://")) {
+                return "http://" + url.substring(8);
+            }
+        } else {
+            if (url.startsWith("http://")) {
+                return "https://" + url.substring(7);
+            }
         }
         return url;
     }
@@ -233,7 +239,32 @@ public class request {
         return null;
     }
 
-    public static String requestHTTP(String urlParam, String method, JSONObject json_body, int status_code, Context context) {
+    private static final java.util.concurrent.ExecutorService syncBridgeExecutor =
+            java.util.concurrent.Executors.newCachedThreadPool();
+
+    public static String requestHTTP(final String urlParam, final String method, final JSONObject json_body, final int status_code, final Context context) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            try {
+                java.util.concurrent.Future<String> future = syncBridgeExecutor.submit(new java.util.concurrent.Callable<String>() {
+                    @Override
+                    public String call() {
+                        return requestHTTPInternal(urlParam, method, json_body, status_code, context, 0);
+                    }
+                });
+                return future.get(28, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (Exception e) {
+                Log.e("LINKA_DEBUG", "Erro bridge UI->Worker em " + urlParam, e);
+                return "";
+            }
+        }
+        return requestHTTPInternal(urlParam, method, json_body, status_code, context, 0);
+    }
+
+    private static String requestHTTPInternal(String urlParam, String method, JSONObject json_body, int status_code, Context context, int redirectCount) {
+        if (redirectCount > 5) {
+            Log.e("LINKA_DEBUG", "Loop de redirecionamento abortado para: " + urlParam);
+            return "";
+        }
         HttpURLConnection connection = null;
         try {
             System.setProperty("http.keepAlive", "false");
@@ -285,11 +316,27 @@ public class request {
 
             int responseCode = connection.getResponseCode();
 
+            if (responseCode == HttpURLConnection.HTTP_MOVED_TEMP ||
+                responseCode == HttpURLConnection.HTTP_MOVED_PERM ||
+                responseCode == 307 || responseCode == 308 || responseCode == 303) {
+                String newUrl = connection.getHeaderField("Location");
+                if (newUrl != null && newUrl.length() > 0) {
+                    if (!newUrl.startsWith("http://") && !newUrl.startsWith("https://")) {
+                        if (!newUrl.startsWith("/")) newUrl = "/" + newUrl;
+                        newUrl = url.getProtocol() + "://" + url.getHost() + newUrl;
+                    }
+                    connection.disconnect();
+                    return requestHTTPInternal(newUrl, method, json_body, status_code, context, redirectCount + 1);
+                }
+            }
+
             if (responseCode == 403 && context != null) {
                 String newToken = tokenManager.newSession(context);
                 if (newToken != null && newToken.length() > 0) {
                     config cfg = new config();
                     cfg.updateCfg(context, "config.cfg", "FAST_LOGIN", "token_session", newToken);
+                    connection.disconnect();
+                    return requestHTTPInternal(urlParam, method, json_body, status_code, null, redirectCount + 1);
                 }
             }
 

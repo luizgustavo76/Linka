@@ -31,13 +31,13 @@ public class tokenManager {
                 if (rawJson != null && rawJson.length() > 0) {
                     JSONObject jsonCfg = new JSONObject(rawJson);
                     if (jsonCfg.has("SERVER")) {
-                        baseUrl = jsonCfg.getJSONObject("SERVER").optString("url", "http://patient-hall-2915.luizsgustavo76.workers.dev");
+                        baseUrl = jsonCfg.getJSONObject("SERVER").optString("url", "https://patient-hall-2915.luizsgustavo76.workers.dev");
                     }
                 }
             }
 
             if (baseUrl == null || baseUrl.trim().length() == 0) {
-                baseUrl = "http://patient-hall-2915.luizsgustavo76.workers.dev";
+                baseUrl = "https://patient-hall-2915.luizsgustavo76.workers.dev";
             }
 
             if (username == null || password == null || username.length() == 0 || password.length() == 0) {

@@ -11,7 +11,8 @@
     <application 
         android:label="Linka"
         android:icon="@drawable/icon"
-        android:theme="@android:style/Theme.NoTitleBar">  
+        android:theme="@android:style/Theme.NoTitleBar"
+        android:usesCleartextTraffic="true">  
 
         <activity 
             android:name=".LoginActivity" 

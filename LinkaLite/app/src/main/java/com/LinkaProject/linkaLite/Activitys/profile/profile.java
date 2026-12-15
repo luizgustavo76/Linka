@@ -303,60 +303,75 @@ public class profile extends BaseActivity {
     }
 
     private void fetchAndBindProfileData(final TextView btnReadMore) {
-        try {
-            JSONObject jsonProfile = new JSONObject();
-            JSONObject response = new JSONObject(request.requestHTTP(url + "/view_profile/" + usernameProfile, "get", jsonProfile, profile.this));
-            biography = response.optString("bio", "");
-            bannerColor = response.optString("profile_banner_color", "#1E242B");
-            profileAvatarUrl = response.optString("avatar_url", response.optString("profile_picture", ""));
-            followersCount = response.optInt("followers_count", 0);
-            followingCount = response.optInt("following_count", 0);
-            if (response.has("followers")) {
-                followersArray = response.getJSONArray("followers");
-            }
-            if (response.has("following")) {
-                followingArray = response.getJSONArray("following");
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-
         txtUsername.setText(usernameProfile);
-        txtBio.setText(biography);
-        txtFollowersCount.setText(followersCount + " Followers");
-        txtFollowingCount.setText(followingCount + " Following");
-
-        applyBannerColor(bannerColor);
-
-        if (btnReadMore != null) {
-            txtBio.post(new Runnable() {
-                @Override
-                public void run() {
-                    int lineCount = txtBio.getLineCount();
-                    if (lineCount >= 5) {
-                        btnReadMore.setVisibility(View.VISIBLE);
-                    } else {
-                        btnReadMore.setVisibility(View.GONE);
-                    }
-                }
-            });
-        }
-
-        imageLoader.viewProfilePicture(profile.this, usernameProfile, imgProfilePicture);
-
-        imgProfilePicture.post(new Runnable() {
+        new Thread(new Runnable() {
             @Override
             public void run() {
-                Drawable drawable = imgProfilePicture.getDrawable();
-                if (drawable instanceof BitmapDrawable) {
-                    Bitmap originalBitmap = ((BitmapDrawable) drawable).getBitmap();
-                    Bitmap circularBitmap = getCircularBitmap(originalBitmap);
-                    if (circularBitmap != null) {
-                        imgProfilePicture.setImageBitmap(circularBitmap);
+                try {
+                    JSONObject jsonProfile = new JSONObject();
+                    String raw = request.requestHTTP(url + "/view_profile/" + usernameProfile, "get", jsonProfile, profile.this);
+                    if (raw != null && raw.trim().length() > 0) {
+                        JSONObject response = new JSONObject(raw);
+                        biography = response.optString("bio", "");
+                        bannerColor = response.optString("profile_banner_color", "#1E242B");
+                        profileAvatarUrl = response.optString("avatar_url", response.optString("profile_picture", ""));
+                        followersCount = response.optInt("followers_count", 0);
+                        followingCount = response.optInt("following_count", 0);
+                        if (response.has("followers")) {
+                            followersArray = response.getJSONArray("followers");
+                        }
+                        if (response.has("following")) {
+                            followingArray = response.getJSONArray("following");
+                        }
                     }
+                } catch (Exception e) {
+                    e.printStackTrace();
                 }
+
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (isFinishing()) return;
+                        txtUsername.setText(usernameProfile);
+                        txtBio.setText(biography);
+                        txtFollowersCount.setText(followersCount + " Followers");
+                        txtFollowingCount.setText(followingCount + " Following");
+
+                        applyBannerColor(bannerColor);
+
+                        if (btnReadMore != null) {
+                            txtBio.post(new Runnable() {
+                                @Override
+                                public void run() {
+                                    int lineCount = txtBio.getLineCount();
+                                    if (lineCount >= 5) {
+                                        btnReadMore.setVisibility(View.VISIBLE);
+                                    } else {
+                                        btnReadMore.setVisibility(View.GONE);
+                                    }
+                                }
+                            });
+                        }
+
+                        imageLoader.viewProfilePicture(profile.this, usernameProfile, imgProfilePicture);
+
+                        imgProfilePicture.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                Drawable drawable = imgProfilePicture.getDrawable();
+                                if (drawable instanceof BitmapDrawable) {
+                                    Bitmap originalBitmap = ((BitmapDrawable) drawable).getBitmap();
+                                    Bitmap circularBitmap = getCircularBitmap(originalBitmap);
+                                    if (circularBitmap != null) {
+                                        imgProfilePicture.setImageBitmap(circularBitmap);
+                                    }
+                                }
+                            }
+                        });
+                    }
+                });
             }
-        });
+        }).start();
     }
 
     private void applyBannerColor(String rawColor) {

@@ -64,10 +64,10 @@ public class ChatBubbleView extends LinearLayout {
 
         if (isMe) {
             bubbleContainer.setGravity(Gravity.RIGHT);
-            txtMessage.setBackgroundResource(R.layout.bubble_mine);
+            txtMessage.setBackgroundResource(R.drawable.bg_bubble_mine);
         } else {
             bubbleContainer.setGravity(Gravity.LEFT);
-            txtMessage.setBackgroundResource(R.layout.bubble_other);
+            txtMessage.setBackgroundResource(R.drawable.bg_bubble_other);
         }
 
         // Verifica se a mensagem contém a tag [INVITE]

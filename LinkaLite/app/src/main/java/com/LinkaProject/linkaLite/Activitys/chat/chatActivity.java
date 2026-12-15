@@ -47,40 +47,55 @@ public class chatActivity extends Activity {
         } catch (JSONException e) {
             e.printStackTrace();
         }
-        try {
-            JSONObject jsonPayload = new JSONObject();
-            jsonPayload.put("username", myUsername);
-            String response = request.requestHTTP(url + "/friends", "post", jsonPayload, chatActivity.this);
-            String responseGroups = request.requestHTTP(url + "/my-groups", "post", jsonPayload, chatActivity.this);
-            if (responseGroups != null && !responseGroups.trim().equals("")) {
-                JSONObject jsonGroupsObj = new JSONObject(responseGroups);
-                if (jsonGroupsObj.has("groups")) {
-                    JSONArray groupsArray = jsonGroupsObj.getJSONArray("groups");
-                    for (int i = 0; i < groupsArray.length(); i++) {
-                        JSONObject groupObj = groupsArray.getJSONObject(i);
-                        String groupName = groupObj.isNull("group_name") ? "Group NONAME" : groupObj.getString("group_name");
-                        int id = groupObj.getInt("group_id");
-                        String permissions = groupObj.optString("permissions", "");
-                        friendsList.add(new FriendItem(id, groupName, permissions));
-                    }
-                }
-            }
-            if (response != null && !response.trim().equals("")) {
-                JSONObject jsonFriendsObj = new JSONObject(response);
-                if (jsonFriendsObj.has("friends")) {
-                    JSONArray friends = jsonFriendsObj.getJSONArray("friends");
-                    for (int i = 0; i < friends.length(); i++) {
-                        JSONArray pair = friends.getJSONArray(i);
-                        String friend = pair.getString(0).equalsIgnoreCase(myUsername) ? pair.getString(1) : pair.getString(0);
-                        friendsList.add(new FriendItem(friend));
-                    }
-                }
-            }
-        } catch (JSONException e) {
-            e.printStackTrace();
-        }
         adapter = new FriendsAdapter(chatActivity.this, friendsList);
         lvFriends.setAdapter(adapter);
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final ArrayList<FriendItem> loadedList = new ArrayList<FriendItem>();
+                try {
+                    JSONObject jsonPayload = new JSONObject();
+                    jsonPayload.put("username", myUsername);
+                    String response = request.requestHTTP(url + "/friends", "post", jsonPayload, chatActivity.this);
+                    String responseGroups = request.requestHTTP(url + "/my-groups", "post", jsonPayload, chatActivity.this);
+                    if (responseGroups != null && !responseGroups.trim().equals("")) {
+                        JSONObject jsonGroupsObj = new JSONObject(responseGroups);
+                        if (jsonGroupsObj.has("groups")) {
+                            JSONArray groupsArray = jsonGroupsObj.getJSONArray("groups");
+                            for (int i = 0; i < groupsArray.length(); i++) {
+                                JSONObject groupObj = groupsArray.getJSONObject(i);
+                                String groupName = groupObj.isNull("group_name") ? "Group NONAME" : groupObj.getString("group_name");
+                                int id = groupObj.getInt("group_id");
+                                String permissions = groupObj.optString("permissions", "");
+                                loadedList.add(new FriendItem(id, groupName, permissions));
+                            }
+                        }
+                    }
+                    if (response != null && !response.trim().equals("")) {
+                        JSONObject jsonFriendsObj = new JSONObject(response);
+                        if (jsonFriendsObj.has("friends")) {
+                            JSONArray friends = jsonFriendsObj.getJSONArray("friends");
+                            for (int i = 0; i < friends.length(); i++) {
+                                JSONArray pair = friends.getJSONArray(i);
+                                String friend = pair.getString(0).equalsIgnoreCase(myUsername) ? pair.getString(1) : pair.getString(0);
+                                loadedList.add(new FriendItem(friend));
+                            }
+                        }
+                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (isFinishing()) return;
+                        friendsList.clear();
+                        friendsList.addAll(loadedList);
+                        adapter.notifyDataSetChanged();
+                    }
+                });
+            }
+        }).start();
         lvFriends.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
