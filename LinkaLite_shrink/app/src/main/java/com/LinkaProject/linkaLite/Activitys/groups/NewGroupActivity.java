@@ -1,0 +1,63 @@
+package com.LinkaProject.linkaLite;
+import android.app.Activity;
+import android.app.ProgressDialog;
+import android.content.Intent;
+import android.os.AsyncTask;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.Button;
+import android.widget.Button;
+import android.widget.ImageButton;
+import android.widget.EditText;
+import android.widget.TextView;
+import android.widget.Toast;
+import org.json.JSONException;
+import org.json.JSONObject;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+public class NewGroupActivity extends BaseActivity{
+
+    private EditText edtGroupName;
+    private EditText edtDescription;
+    private Button btnCreate;
+    private String username = "";
+    private String url = "";
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);        
+        setContentView(com.LinkaProject.linkaLite.L.v_activity_new_group(this));
+        edtGroupName = (EditText) findViewById(R.id.edtGroupName);
+        edtDescription = (EditText) findViewById(R.id.edtDescription);
+        btnCreate = (Button) findViewById(R.id.btnCreate);
+        try{
+            config cfg = new config();
+            JSONObject jsonCfg = new JSONObject(cfg.loadCfgAsJson(NewGroupActivity.this, "config.cfg"));
+            JSONObject fastLogin = jsonCfg.optJSONObject("FAST_LOGIN");
+            JSONObject server  = jsonCfg.optJSONObject("SERVER");
+            url = server.getString("url").toString();
+            username = fastLogin.getString("username").toString();
+        }catch(JSONException e){
+            e.printStackTrace();
+        }
+        btnCreate.setOnClickListener(new View.OnClickListener(){
+            @Override
+            public void onClick(View v){
+                try{
+                    JSONObject jsonGroup = new JSONObject();
+                    String name_group = edtGroupName.getText().toString();
+                    String description = edtDescription.getText().toString();
+                    jsonGroup.put("username", username);
+                    jsonGroup.put("name_group", name_group);
+                    jsonGroup.put("description", description);
+                    request.requestHTTP(url + "/create-group", "post", jsonGroup, NewGroupActivity.this);   
+                    finish();
+                }catch(JSONException e){
+                    e.printStackTrace();
+                }
+            }
+        });
+    
+    }
+}

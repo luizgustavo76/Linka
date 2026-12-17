@@ -6,11 +6,13 @@ import android.graphics.BitmapFactory;
 import android.graphics.Movie;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Base64;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.widget.ImageView;
-import com.LinkaProject.linkaLite.GifImageView;
+
 import org.json.JSONObject;
+
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -27,7 +29,6 @@ import java.util.concurrent.Executors;
 public class ImageLoader {
 
     private static final String TAG = "ImageLoader";
-    public static final String B2_WORKER_BASE_URL = "https://b2-linka.luizsgustavo76.workers.dev";
     private static final Handler mainHandler = new Handler(Looper.getMainLooper());
     private static final ExecutorService executor = Executors.newFixedThreadPool(4);
     private static final HashMap<String, SoftReference<Bitmap>> memoryCache = new HashMap<String, SoftReference<Bitmap>>();
@@ -37,22 +38,60 @@ public class ImageLoader {
     public ImageLoader() {
     }
 
+    public static boolean isBase64DataUri(String value) {
+        if (value == null) return false;
+        String trimmed = value.trim();
+        return trimmed.startsWith("data:image/") && trimmed.contains(";base64,");
+    }
+
+    private static Bitmap decodeBase64DataUri(String dataUri, int reqWidth) {
+        try {
+            int commaIdx = dataUri.indexOf(";base64,");
+            if (commaIdx == -1) return null;
+            String base64Part = dataUri.substring(commaIdx + 8).trim();
+            byte[] decoded = Base64.decode(base64Part, Base64.DEFAULT);
+            if (decoded == null || decoded.length == 0) return null;
+
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(decoded, 0, decoded.length, options);
+
+            int inSampleSize = 1;
+            if (options.outWidth > reqWidth && reqWidth > 0) {
+                int halfWidth = options.outWidth / 2;
+                while ((halfWidth / inSampleSize) >= reqWidth) {
+                    inSampleSize *= 2;
+                }
+            }
+
+            options.inSampleSize = inSampleSize;
+            options.inJustDecodeBounds = false;
+            options.inPreferredConfig = Bitmap.Config.RGB_565;
+            options.inDither = true;
+            options.inPurgeable = true;
+            options.inInputShareable = true;
+            return BitmapFactory.decodeByteArray(decoded, 0, decoded.length, options);
+        } catch (Exception e) {
+            Log.e(TAG, "Erro ao decodificar data URI base64", e);
+            return null;
+        }
+    }
+
     public static String resolveMediaUrl(String rawMedia) {
         if (rawMedia == null) return "";
         String value = rawMedia.trim();
         if (value.length() == 0 || "null".equalsIgnoreCase(value)) return "";
 
-        if (value.startsWith("b2://")) {
-            String path = value.substring("b2://".length()).replaceAll("^/+", "");
-            return B2_WORKER_BASE_URL + "/" + path;
+        if (isBase64DataUri(value)) {
+            return value;
         }
 
         if (value.startsWith("http://") || value.startsWith("https://")) {
             return value;
         }
 
-        String cleanPath = value.replaceAll("^/+", "");
-        return B2_WORKER_BASE_URL + "/" + cleanPath;
+        Log.w(TAG, "[resolveMediaUrl] URL ignorada (sem http/https/base64): " + value);
+        return "";
     }
 
     private static synchronized String getBaseUrl(Context appContext) {
@@ -80,8 +119,10 @@ public class ImageLoader {
 
     private String cleanAndPrepareUrl(String rawUrl, int targetWidth, Integer targetHeight, int quality) {
         if (rawUrl == null || rawUrl.trim().length() == 0) return "";
+        if (isBase64DataUri(rawUrl)) return rawUrl.trim();
 
         String cleanUrl = resolveMediaUrl(rawUrl);
+        if (cleanUrl.length() == 0) return "";
 
         while (cleanUrl.contains("wsrv.nl/?url=")) {
             try {
@@ -99,10 +140,8 @@ public class ImageLoader {
         }
 
         cleanUrl = resolveMediaUrl(cleanUrl);
-
-        if (cleanUrl.contains(B2_WORKER_BASE_URL)) {
-            return cleanUrl;
-        }
+        if (cleanUrl.length() == 0) return "";
+        if (isBase64DataUri(cleanUrl)) return cleanUrl;
 
         if (cleanUrl.toLowerCase().contains(".gif")) {
             return cleanUrl;
@@ -135,7 +174,7 @@ public class ImageLoader {
             }
         }
 
-        return cleanUrl;
+        return "";
     }
 
     private String md5Key(String input) {
@@ -239,11 +278,18 @@ public class ImageLoader {
     }
 
     public void LoadImageUrl(final String imageUrl, final ImageView targetView) {
-        if (targetView == null || imageUrl == null || imageUrl.trim().length() == 0 || imageUrl.equals("null")) {
+        if (targetView == null || imageUrl == null || imageUrl.trim().length() == 0 || "null".equalsIgnoreCase(imageUrl.trim())) {
+            Log.d(TAG, "[LoadImageUrl] Ignorado (targetView nulo ou URL vazia/null): " + imageUrl);
             return;
         }
 
         final String resolvedInputUrl = resolveMediaUrl(imageUrl);
+        Log.d(TAG, "[LoadImageUrl] raw=" + imageUrl + " | resolved=" + (resolvedInputUrl.length() > 80 ? resolvedInputUrl.substring(0, 80) + "..." : resolvedInputUrl));
+
+        if (resolvedInputUrl.length() == 0) {
+            return;
+        }
+
         targetView.setTag(resolvedInputUrl);
 
         if (memoryCache.containsKey(resolvedInputUrl)) {
@@ -251,6 +297,7 @@ public class ImageLoader {
             if (ref != null) {
                 Bitmap cachedBitmap = ref.get();
                 if (cachedBitmap != null && !cachedBitmap.isRecycled()) {
+                    Log.d(TAG, "[LoadImageUrl] Cache de memória HIT");
                     targetView.setImageBitmap(cachedBitmap);
                     return;
                 }
@@ -263,16 +310,45 @@ public class ImageLoader {
         executor.submit(new Runnable() {
             @Override
             public void run() {
-                if (!resolvedInputUrl.equals(targetView.getTag())) return;
+                if (!resolvedInputUrl.equals(targetView.getTag())) {
+                    Log.d(TAG, "[LoadImageUrl] Cancelado antes de iniciar (view reciclada)");
+                    return;
+                }
 
                 try {
                     int targetWidth = getTargetWidth(appContext);
+
+                    if (isBase64DataUri(resolvedInputUrl)) {
+                        Log.d(TAG, "[LoadImageUrl] Decodificando Base64 Data URI");
+                        final Bitmap b64Bitmap = decodeBase64DataUri(resolvedInputUrl, targetWidth);
+                        if (b64Bitmap != null) {
+                            memoryCache.put(resolvedInputUrl, new SoftReference<Bitmap>(b64Bitmap));
+                            mainHandler.post(new Runnable() {
+                                @Override
+                                public void run() {
+                                    if (resolvedInputUrl.equals(targetView.getTag())) {
+                                        targetView.setImageBitmap(b64Bitmap);
+                                    }
+                                }
+                            });
+                        } else {
+                            Log.e(TAG, "[LoadImageUrl] Falha ao decodificar Base64 Data URI");
+                        }
+                        return;
+                    }
+
                     String fetchUrl = cleanAndPrepareUrl(resolvedInputUrl, targetWidth, null, 75);
+                    Log.d(TAG, "[LoadImageUrl] fetchUrl=" + fetchUrl);
+                    if (fetchUrl.length() == 0) return;
 
                     byte[] rawBytes = readFromDiskCache(appContext, fetchUrl);
-                    if (rawBytes == null || rawBytes.length == 0) {
+                    if (rawBytes != null && rawBytes.length > 0) {
+                        Log.d(TAG, "[LoadImageUrl] Cache de disco HIT (" + rawBytes.length + " bytes)");
+                    } else {
+                        Log.d(TAG, "[LoadImageUrl] Baixando da rede: " + fetchUrl);
                         rawBytes = request.requestBytes(fetchUrl, "GET", appContext);
                         if (rawBytes != null && rawBytes.length > 0) {
+                            Log.d(TAG, "[LoadImageUrl] Download OK (" + rawBytes.length + " bytes)");
                             writeToDiskCache(appContext, fetchUrl, rawBytes);
                         }
                     }
@@ -301,6 +377,7 @@ public class ImageLoader {
                         final Bitmap decodedBitmap = decodeSampledBitmap(rawBytes, targetWidth);
 
                         if (decodedBitmap != null) {
+                            Log.d(TAG, "[LoadImageUrl] Bitmap decodificado (" + decodedBitmap.getWidth() + "x" + decodedBitmap.getHeight() + ")");
                             memoryCache.put(resolvedInputUrl, new SoftReference<Bitmap>(decodedBitmap));
                             mainHandler.post(new Runnable() {
                                 @Override
@@ -310,6 +387,8 @@ public class ImageLoader {
                                     }
                                 }
                             });
+                        } else {
+                            Log.e(TAG, "[LoadImageUrl] decodeSampledBitmap retornou null para: " + fetchUrl);
                         }
                     } else {
                         Log.e(TAG, "[LoadImageUrl] Retorno dos bytes nulo ou 0 para a URL: " + fetchUrl);
@@ -399,29 +478,31 @@ public class ImageLoader {
                     if (avatarUrl != null && avatarUrl.length() > 0 && !avatarUrl.equals("null")) {
                         String fetchUrl = cleanAndPrepareUrl(avatarUrl, avatarPx, avatarPx, 80);
 
-                        byte[] rawBytes = readFromDiskCache(appContext, fetchUrl);
-                        if (rawBytes == null || rawBytes.length == 0) {
-                            rawBytes = request.requestBytes(fetchUrl, "GET", appContext);
-                            if (rawBytes != null && rawBytes.length > 0) {
-                                writeToDiskCache(appContext, fetchUrl, rawBytes);
+                        if (fetchUrl.length() > 0) {
+                            byte[] rawBytes = readFromDiskCache(appContext, fetchUrl);
+                            if (rawBytes == null || rawBytes.length == 0) {
+                                rawBytes = request.requestBytes(fetchUrl, "GET", appContext);
+                                if (rawBytes != null && rawBytes.length > 0) {
+                                    writeToDiskCache(appContext, fetchUrl, rawBytes);
+                                }
                             }
-                        }
 
-                        if (!tagKey.equals(targetImageView.getTag())) return;
+                            if (!tagKey.equals(targetImageView.getTag())) return;
 
-                        if (rawBytes != null && rawBytes.length > 0) {
-                            final Bitmap decodedBitmap = decodeSampledBitmap(rawBytes, avatarPx);
-                            if (decodedBitmap != null) {
-                                memoryCache.put(tagKey, new SoftReference<Bitmap>(decodedBitmap));
-                                mainHandler.post(new Runnable() {
-                                    @Override
-                                    public void run() {
-                                        if (tagKey.equals(targetImageView.getTag())) {
-                                            targetImageView.setImageBitmap(decodedBitmap);
+                            if (rawBytes != null && rawBytes.length > 0) {
+                                final Bitmap decodedBitmap = decodeSampledBitmap(rawBytes, avatarPx);
+                                if (decodedBitmap != null) {
+                                    memoryCache.put(tagKey, new SoftReference<Bitmap>(decodedBitmap));
+                                    mainHandler.post(new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            if (tagKey.equals(targetImageView.getTag())) {
+                                                targetImageView.setImageBitmap(decodedBitmap);
+                                            }
                                         }
-                                    }
-                                });
-                                return;
+                                    });
+                                    return;
+                                }
                             }
                         }
                     }

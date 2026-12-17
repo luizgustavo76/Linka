@@ -204,7 +204,6 @@ public class CommunityFeedActivity extends BaseActivity {
             isGuest = true;
         }
 
-        // Cabeçalho visual da comunidade adicionado como HeaderView do ListView
         View headerView = buildCommunityHeaderView();
         if (listViewCommunityFeed != null) {
             listViewCommunityFeed.addHeaderView(headerView, null, false);
@@ -814,6 +813,46 @@ public class CommunityFeedActivity extends BaseActivity {
             container.addView(txtFooter);
         }
 
+        private String extractMediaUrlFromObject(JSONObject item) {
+            if (item == null) return "";
+            String[] keys = new String[]{"media_url", "url", "image_url", "image", "src", "file", "path"};
+            for (int i = 0; i < keys.length; i++) {
+                String val = item.optString(keys[i], "").trim();
+                if (val.length() > 0 && !"null".equalsIgnoreCase(val)) {
+                    return val;
+                }
+            }
+            return "";
+        }
+
+        private void appendInlineImagesFromText(String text, ArrayList<JSONObject> mediaItems) {
+            if (text == null || text.length() == 0) return;
+            int searchFrom = 0;
+            while (true) {
+                int tagIdx = text.indexOf("[IMAGE]", searchFrom);
+                if (tagIdx == -1) break;
+                int startUrl = tagIdx + 7;
+                int endUrl = startUrl;
+                while (endUrl < text.length()) {
+                    char c = text.charAt(endUrl);
+                    if (c == ' ' || c == '\n' || c == '\r' || c == '\t') {
+                        break;
+                    }
+                    endUrl++;
+                }
+                String extracted = text.substring(startUrl, endUrl).trim();
+                if (extracted.length() > 0 && !"null".equalsIgnoreCase(extracted)) {
+                    try {
+                        JSONObject inlineObj = new JSONObject();
+                        inlineObj.put("media_url", extracted);
+                        inlineObj.put("media_type", "image");
+                        mediaItems.add(inlineObj);
+                    } catch (JSONException ignored) {}
+                }
+                searchFrom = endUrl;
+            }
+        }
+
         @Override
         public View getView(final int position, View convertView, ViewGroup parent) {
             final ViewHolder holder;
@@ -955,7 +994,7 @@ public class CommunityFeedActivity extends BaseActivity {
 
                 holder.avatarPost.setTag(null);
                 holder.avatarPost.setImageDrawable(null);
-                holder.imgPost.setTag(R.id.imgPost, null);
+                holder.imgPost.setTag(null);
                 holder.imgPost.setImageDrawable(null);
                 holder.imgPost.setMovie(null);
 
@@ -1091,10 +1130,8 @@ public class CommunityFeedActivity extends BaseActivity {
 
                 String avatarUrl = post.optString("avatar_url", "").trim();
                 if (!avatarUrl.isEmpty() && !"null".equalsIgnoreCase(avatarUrl)) {
-                    holder.avatarPost.setTag(avatarUrl);
                     imageLoader.LoadImageUrl(avatarUrl, holder.avatarPost);
                 } else {
-                    holder.avatarPost.setTag("avatar_" + postUsername);
                     imageLoader.viewProfilePicture(context, postUsername, holder.avatarPost);
                 }
 
@@ -1102,21 +1139,51 @@ public class CommunityFeedActivity extends BaseActivity {
                 JSONArray mediaList = post.optJSONArray("media_list");
                 if (mediaList == null) mediaList = post.optJSONArray("media_attachments");
 
+                if (mediaList == null) {
+                    String rawListStr = post.optString("media_list", post.optString("media_attachments", "")).trim();
+                    if (rawListStr.startsWith("[")) {
+                        try {
+                            mediaList = new JSONArray(rawListStr);
+                        } catch (Exception ignored) {}
+                    }
+                }
+
                 if (mediaList != null && mediaList.length() > 0) {
                     for (int i = 0; i < mediaList.length(); i++) {
-                        JSONObject item = mediaList.getJSONObject(i);
-                        String itemUrl = item.optString("media_url", item.optString("url", ""));
-                        if (itemUrl.length() > 0 && !itemUrl.equals("null")) {
-                            mediaItems.add(item);
+                        Object entry = mediaList.opt(i);
+                        if (entry instanceof JSONObject) {
+                            JSONObject item = (JSONObject) entry;
+                            String itemUrl = extractMediaUrlFromObject(item);
+                            if (itemUrl.length() > 0) {
+                                item.put("media_url", itemUrl);
+                                mediaItems.add(item);
+                            }
+                        } else if (entry instanceof String) {
+                            String strUrl = ((String) entry).trim();
+                            if (strUrl.length() > 0 && !"null".equalsIgnoreCase(strUrl)) {
+                                JSONObject obj = new JSONObject();
+                                obj.put("media_url", strUrl);
+                                obj.put("media_type", "image");
+                                mediaItems.add(obj);
+                            }
                         }
                     }
-                } else {
+                }
+
+                if (mediaItems.size() == 0) {
                     JSONObject singleMedia = post.optJSONObject("media");
-                    if (singleMedia != null && singleMedia.optString("media_url", "").length() > 0) {
-                        mediaItems.add(singleMedia);
+                    if (singleMedia != null) {
+                        String singleUrl = extractMediaUrlFromObject(singleMedia);
+                        if (singleUrl.length() > 0) {
+                            singleMedia.put("media_url", singleUrl);
+                            mediaItems.add(singleMedia);
+                        }
                     } else {
-                        String stringMedia = post.optString("media", "");
-                        if (stringMedia.length() > 0 && !stringMedia.equals("null") && stringMedia.startsWith("http")) {
+                        String stringMedia = extractMediaUrlFromObject(post);
+                        if (stringMedia.length() == 0) {
+                            stringMedia = post.optString("media", "").trim();
+                        }
+                        if (stringMedia.length() > 0 && !"null".equalsIgnoreCase(stringMedia)) {
                             JSONObject fallbackObj = new JSONObject();
                             fallbackObj.put("media_url", stringMedia);
                             fallbackObj.put("media_type", post.optString("media_type", "image"));
@@ -1126,6 +1193,16 @@ public class CommunityFeedActivity extends BaseActivity {
                         }
                     }
                 }
+
+                if (mediaItems.size() == 0 && textPost.indexOf("[IMAGE]") != -1) {
+                    appendInlineImagesFromText(textPost, mediaItems);
+                }
+
+                String rawPostDump = post.toString();
+                if (rawPostDump.length() > 350) {
+                    rawPostDump = rawPostDump.substring(0, 350) + "...";
+                }
+                Log.d("LINKA_DEBUG", "[COMM_POST] id=" + id + " mediaItems=" + mediaItems.size() + " json=" + rawPostDump);
 
                 if (mediaItems.size() > 0) {
                     holder.containerMedia.setVisibility(View.VISIBLE);
@@ -1196,9 +1273,9 @@ public class CommunityFeedActivity extends BaseActivity {
 
         private void renderMediaItem(final ViewHolder holder, final ArrayList<JSONObject> mediaItems, final int index) {
             JSONObject mediaObj = mediaItems.get(index);
-            final String rawUrl = mediaObj.optString("media_url", mediaObj.optString("url", ""));
+            final String rawUrl = extractMediaUrlFromObject(mediaObj);
             String mediaType = mediaObj.optString("media_type", "").toLowerCase();
-            String thumbUrl = mediaObj.optString("thumbnail_url", "");
+            String thumbUrl = mediaObj.optString("thumbnail_url", "").trim();
 
             String width = mediaObj.optString("width", "");
             String height = mediaObj.optString("height", mediaObj.optString("heigth", ""));
@@ -1208,7 +1285,7 @@ public class CommunityFeedActivity extends BaseActivity {
             int parsedW = 0;
             int parsedH = 0;
             try {
-                if (width.length() > 0 && height.length() > 0 && !width.equals("null") && !height.equals("null")) {
+                if (width.length() > 0 && height.length() > 0 && !"null".equalsIgnoreCase(width) && !"null".equalsIgnoreCase(height)) {
                     parsedW = Integer.parseInt(width);
                     parsedH = Integer.parseInt(height);
                 }
@@ -1238,12 +1315,10 @@ public class CommunityFeedActivity extends BaseActivity {
                 if (holder.videoPost != null) holder.videoPost.setVisibility(View.GONE);
                 holder.imgPost.setVisibility(View.VISIBLE);
 
-                String previewUrl = (thumbUrl.length() > 0 && !thumbUrl.endsWith(".mp4")) ? thumbUrl : "";
+                String previewUrl = (thumbUrl.length() > 0 && !thumbUrl.toLowerCase().endsWith(".mp4")) ? thumbUrl : "";
                 if (previewUrl.length() > 0) {
-                    holder.imgPost.setTag(previewUrl);
                     imageLoader.LoadImageUrl(previewUrl, holder.imgPost);
-                } else if (!rawUrl.endsWith(".mp4")) {
-                    holder.imgPost.setTag(rawUrl);
+                } else if (!rawUrl.toLowerCase().endsWith(".mp4") && rawUrl.length() > 0) {
                     imageLoader.LoadImageUrl(rawUrl, holder.imgPost);
                 } else {
                     holder.imgPost.setImageResource(android.R.drawable.ic_media_play);
@@ -1322,7 +1397,6 @@ public class CommunityFeedActivity extends BaseActivity {
                     }
                 });
 
-                holder.imgPost.setTag(rawUrl);
                 imageLoader.LoadImageUrl(rawUrl, holder.imgPost);
             }
 
@@ -1345,4 +1419,3 @@ public class CommunityFeedActivity extends BaseActivity {
         }
     }
 }
-
