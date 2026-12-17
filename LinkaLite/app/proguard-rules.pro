@@ -1,27 +1,29 @@
-# Otimização agressiva de bytecode (R8 / ProGuard)
--optimizationpasses 5
+# Otimização extrema de bytecode (R8 / ProGuard)
+-optimizationpasses 7
 -allowaccessmodification
--repackageclasses 'o'
+-repackageclasses ''
 -mergeinterfacesaggressively
+-overloadaggressively
 
-# Mantém suporte v4 sem gerar warnings desnecessários
--keep class android.support.v4.** { *; }
--dontwarn android.support.v4.**
--dontwarn org.conscrypt.**
+# Remove TODOS os logs de debug e suas strings do classes.dex final
+-assumenosideeffects class android.util.Log {
+    public static boolean isLoggable(java.lang.String, int);
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+    public static int w(...);
+    public static int e(...);
+    public static int wtf(...);
+}
 
 # Mantém métodos onClick declarados em XML (android:onClick="...")
 -keepclassmembers class * extends android.app.Activity {
     public void *(android.view.View);
 }
 
-# Mantém construtores de Views customizadas usadas em XML (ex: ChatBubbleView)
+# Mantém construtores de Views customizadas usadas em XML (SimpleDrawerLayout, GifImageView, etc.)
 -keepclassmembers class * extends android.view.View {
     public <init>(android.content.Context);
     public <init>(android.content.Context, android.util.AttributeSet);
     public <init>(android.content.Context, android.util.AttributeSet, int);
-}
-
-# Evita que R8 remova ou renomeie campos de modelos/JSON se houver reflexão
--keepclassmembers class com.LinkaProject.linkaLite.** {
-    <fields>;
 }

@@ -17,8 +17,6 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.AsyncTask;
 import android.os.Bundle;
-import android.support.v4.view.GravityCompat;
-import android.support.v4.widget.DrawerLayout;
 import android.util.Log;
 import android.view.Display;
 import android.view.LayoutInflater;
@@ -126,7 +124,7 @@ public class HomeActivity extends ActivityGroup {
     private JSONArray tags = new JSONArray();
     private boolean isGuest = false;
     private ScheduledExecutorService scheduler, schedulerNotifications, schedulerFeedPolling;
-    private DrawerLayout drawerLayout;
+    private SimpleDrawerLayout drawerLayout;
     private ImageView logo;
     private int feedPageTimeline = 1;
     private boolean isLoading = false;
@@ -171,6 +169,15 @@ public class HomeActivity extends ActivityGroup {
 
         updateNavSelection();
         startBackgroundSchedulers();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (drawerLayout != null && drawerLayout.isDrawerOpen()) {
+            drawerLayout.closeDrawer();
+            return;
+        }
+        super.onBackPressed();
     }
 
     private void loadConfigCredentials() {
@@ -261,10 +268,13 @@ public class HomeActivity extends ActivityGroup {
 
     private void setupPagesAndDrawer() {
         scrollViewPages = (HorizontalScrollView) findViewById(R.id.scrollViewPages);
+        if (scrollViewPages != null) {
+            scrollViewPages.setHorizontalFadingEdgeEnabled(false);
+        }
         setPageWidth(R.id.pageTimeline);
         setPageWidth(R.id.pageChat);
 
-        drawerLayout = (DrawerLayout) findViewById(R.id.drawerLayout);
+        drawerLayout = (SimpleDrawerLayout) findViewById(R.id.drawerLayout);
         setupDrawerMenu();
 
         btnHamburger = (ImageButton) findViewById(R.id.btnHamburger);
@@ -272,7 +282,7 @@ public class HomeActivity extends ActivityGroup {
             btnHamburger.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    if (drawerLayout != null) drawerLayout.openDrawer(GravityCompat.START);
+                    if (drawerLayout != null) drawerLayout.openDrawer();
                 }
             });
         }
@@ -418,6 +428,7 @@ public class HomeActivity extends ActivityGroup {
         listViewTimeline = (ListView) findViewById(R.id.listViewTimeline);
         if (listViewTimeline == null) return;
 
+        listViewTimeline.setVerticalFadingEdgeEnabled(false);
         listViewTimeline.setScrollingCacheEnabled(true);
         listViewTimeline.setAnimationCacheEnabled(true);
         listViewTimeline.setOnScrollListener(new AbsListView.OnScrollListener() {
@@ -748,7 +759,7 @@ public class HomeActivity extends ActivityGroup {
         if (btnDrawerOptions != null) {
             btnDrawerOptions.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
-                    if (drawerLayout != null) drawerLayout.closeDrawers();
+                    if (drawerLayout != null) drawerLayout.closeDrawer();
                     startActivity(new Intent(HomeActivity.this, optionActivity.class));
                 }
             });
@@ -756,7 +767,7 @@ public class HomeActivity extends ActivityGroup {
         if (btnDrawerEditTimeline != null) {
             btnDrawerEditTimeline.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
-                    if (drawerLayout != null) drawerLayout.closeDrawers();
+                    if (drawerLayout != null) drawerLayout.closeDrawer();
                     startActivity(new Intent(HomeActivity.this, MainEditTimeline.class));
                 }
             });
@@ -782,7 +793,7 @@ public class HomeActivity extends ActivityGroup {
         if (drawerHeader != null) {
             drawerHeader.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
-                    if (drawerLayout != null) drawerLayout.closeDrawers();
+                    if (drawerLayout != null) drawerLayout.closeDrawer();
                     Intent intent = new Intent(HomeActivity.this, ViewProfile.class);
                     intent.putExtra("usernameProfile", finalUsername);
                     startActivity(intent);
@@ -792,7 +803,7 @@ public class HomeActivity extends ActivityGroup {
         if (btnDrawerFavorites != null) {
             btnDrawerFavorites.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
-                    if (drawerLayout != null) drawerLayout.closeDrawers();
+                    if (drawerLayout != null) drawerLayout.closeDrawer();
                     startActivity(new Intent(HomeActivity.this, BookmarksFeed.class));
                 }
             });
@@ -800,7 +811,7 @@ public class HomeActivity extends ActivityGroup {
         if (btnDrawerLogout != null) {
             btnDrawerLogout.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
-                    if (drawerLayout != null) drawerLayout.closeDrawers();
+                    if (drawerLayout != null) drawerLayout.closeDrawer();
                     stopActiveVideo();
                     Intent intent = new Intent(HomeActivity.this, LoginActivity.class);
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);

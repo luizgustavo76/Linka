@@ -1,5 +1,7 @@
 package com.LinkaProject.linkaLite;
 
+import android.app.Notification;
+import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
@@ -7,13 +9,13 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.Build;
-import android.support.v4.app.NotificationCompat;
 import android.util.DisplayMetrics;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.lang.reflect.Method;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLDecoder;
@@ -24,6 +26,8 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 public class notificationManager {
+
+    private static final String CHANNEL_ID = "linka_default_channel";
 
     public static void createNotification(Context context) {
         String url = "";
@@ -51,8 +55,19 @@ public class notificationManager {
                 return;
             }
 
-            String ns = Context.NOTIFICATION_SERVICE;
-            NotificationManager navManager = (NotificationManager) context.getSystemService(ns);
+            NotificationManager navManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (navManager == null) {
+                return;
+            }
+
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationChannel channel = new NotificationChannel(
+                        CHANNEL_ID,
+                        "Linka Notifications",
+                        NotificationManager.IMPORTANCE_HIGH
+                );
+                navManager.createNotificationChannel(channel);
+            }
 
             DisplayMetrics metrics = context.getResources().getDisplayMetrics();
             int avatarPx = Math.round(64 * metrics.density);
@@ -71,7 +86,10 @@ public class notificationManager {
                     fromUser = fromUser.trim();
                 }
 
-                Bitmap largeIcon = loadUserAvatarBitmap(context, url, fromUser, avatarPx);
+                Bitmap largeIcon = null;
+                if (Build.VERSION.SDK_INT >= 11) {
+                    largeIcon = loadUserAvatarBitmap(context, url, fromUser, avatarPx);
+                }
 
                 CharSequence tickerText = fromUser + ": " + content;
                 long when = System.currentTimeMillis();
@@ -85,32 +103,24 @@ public class notificationManager {
                 }
 
                 PendingIntent contentIntent = PendingIntent.getActivity(
-                    context,
-                    id,
-                    notificationIntent,
-                    pendingFlags
+                        context,
+                        id,
+                        notificationIntent,
+                        pendingFlags
                 );
 
-                NotificationCompat.Builder builder = new NotificationCompat.Builder(context)
-                        .setSmallIcon(R.drawable.icon)
-                        .setTicker(tickerText)
-                        .setWhen(when)
-                        .setContentTitle(fromUser)
-                        .setContentText(content)
-                        .setContentIntent(contentIntent)
-                        .setAutoCancel(true)
-                        .setDefaults(NotificationCompat.DEFAULT_SOUND | NotificationCompat.DEFAULT_VIBRATE);
-
-                if (largeIcon != null && !largeIcon.isRecycled()) {
-                    builder.setLargeIcon(largeIcon);
-                }
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
-                    builder.setPriority(NotificationCompat.PRIORITY_HIGH);
-                }
+                Notification notification = buildNativeNotification(
+                        context,
+                        fromUser,
+                        content,
+                        tickerText,
+                        when,
+                        contentIntent,
+                        largeIcon
+                );
 
                 int notifyId = (id > 0) ? id : (int) (System.currentTimeMillis() % 10000);
-                navManager.notify(notifyId, builder.build());
+                navManager.notify(notifyId, notification);
 
                 try {
                     JSONObject jsonRead = new JSONObject();
@@ -125,6 +135,69 @@ public class notificationManager {
             e.printStackTrace();
         } catch (Exception e) {
             e.printStackTrace();
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static Notification buildNativeNotification(
+            Context context,
+            String title,
+            String content,
+            CharSequence tickerText,
+            long when,
+            PendingIntent contentIntent,
+            Bitmap largeIcon
+    ) {
+        if (Build.VERSION.SDK_INT >= 26) {
+            Notification.Builder builder = new Notification.Builder(context, CHANNEL_ID)
+                    .setSmallIcon(R.drawable.icon)
+                    .setTicker(tickerText)
+                    .setWhen(when)
+                    .setContentTitle(title)
+                    .setContentText(content)
+                    .setContentIntent(contentIntent)
+                    .setAutoCancel(true);
+
+            if (largeIcon != null && !largeIcon.isRecycled()) {
+                builder.setLargeIcon(largeIcon);
+            }
+            return builder.build();
+        } else if (Build.VERSION.SDK_INT >= 11) {
+            Notification.Builder builder = new Notification.Builder(context)
+                    .setSmallIcon(R.drawable.icon)
+                    .setTicker(tickerText)
+                    .setWhen(when)
+                    .setContentTitle(title)
+                    .setContentText(content)
+                    .setContentIntent(contentIntent)
+                    .setAutoCancel(true)
+                    .setDefaults(Notification.DEFAULT_SOUND | Notification.DEFAULT_VIBRATE);
+
+            if (largeIcon != null && !largeIcon.isRecycled()) {
+                builder.setLargeIcon(largeIcon);
+            }
+
+            if (Build.VERSION.SDK_INT >= 16) {
+                builder.setPriority(Notification.PRIORITY_HIGH);
+                return builder.build();
+            } else {
+                return builder.getNotification();
+            }
+        } else {
+            // Android 2.0 - 2.3 (API 5 a 10)
+            Notification notification = new Notification(R.drawable.icon, tickerText, when);
+            notification.flags |= Notification.FLAG_AUTO_CANCEL;
+            notification.defaults |= Notification.DEFAULT_SOUND | Notification.DEFAULT_VIBRATE;
+            try {
+                Method setLatestEventInfo = Notification.class.getMethod(
+                        "setLatestEventInfo",
+                        Context.class, CharSequence.class, CharSequence.class, PendingIntent.class
+                );
+                setLatestEventInfo.invoke(notification, context, title, content, contentIntent);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+            return notification;
         }
     }
 

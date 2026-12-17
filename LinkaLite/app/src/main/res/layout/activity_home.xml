@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<android.support.v4.widget.DrawerLayout 
+<com.LinkaProject.linkaLite.SimpleDrawerLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/drawerLayout"
     android:layout_width="fill_parent"
@@ -347,4 +347,4 @@
 
     <include layout="@layout/drawer_home" />
 
-</android.support.v4.widget.DrawerLayout>
+</com.LinkaProject.linkaLite.SimpleDrawerLayout>
