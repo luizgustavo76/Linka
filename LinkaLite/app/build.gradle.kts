@@ -37,49 +37,60 @@ tasks.register("gerarResolucoesIcons") {
         val pastaOriginal = file("${projectDir}")
         val pastaRes = file("${projectDir}/src/main/res")
         val temConvert = comandoExiste("convert")
+        val temMogrify = comandoExiste("mogrify")
         val temPngquant = comandoExiste("pngquant")
         val temAdvpng = comandoExiste("advpng")
         val temZopfli = comandoExiste("zopflipng")
 
-        // 1. Redimensiona PNGs soltos na raiz do módulo app/
+        // 1. Remove densidades redundantes (Android escala mdpi automaticamente desde a API 4)
+        listOf("drawable-ldpi", "drawable-hdpi", "drawable-xhdpi", "drawable-xxhdpi", "drawable-xxxhdpi")
+            .map { File(pastaRes, it) }
+            .filter { it.exists() }
+            .forEach { it.deleteRecursively() }
+
+        // 2. Gera apenas drawable-mdpi a partir dos PNGs soltos na raiz de app/
+        val destinoMdpi = File(pastaRes, "drawable-mdpi").apply { mkdirs() }
         if (pastaOriginal.exists() && pastaOriginal.isDirectory) {
             pastaOriginal.listFiles()?.forEach { file ->
-                if (file.isFile && file.name.endsWith(".png")) {
-                    val tamanhos = mapOf(
-                        "drawable-ldpi" to "24x24",
-                        "drawable-mdpi" to "32x32",
-                        "drawable-hdpi" to "48x48",
-                        "drawable-xhdpi" to "64x64"
-                    )
-                    tamanhos.forEach { (pasta, dimensao) ->
-                        val destinoPasta = File(pastaRes, pasta)
-                        if (!destinoPasta.exists()) destinoPasta.mkdirs()
-                        val arquivoDestino = File(destinoPasta, file.name)
-                        if (temConvert) {
-                            ProcessBuilder("convert", file.absolutePath, "-strip", "-resize", dimensao, arquivoDestino.absolutePath)
-                                .inheritIO().start().waitFor()
-                        } else {
-                            file.copyTo(arquivoDestino, overwrite = true)
-                        }
+                if (file.isFile && file.name.endsWith(".png", ignoreCase = true)) {
+                    val dimensao = if (file.name == "icon.png") "48x48" else "32x32"
+                    val arquivoDestino = File(destinoMdpi, file.name)
+                    if (temConvert) {
+                        ProcessBuilder("convert", file.absolutePath, "-strip", "-resize", dimensao, arquivoDestino.absolutePath)
+                            .inheritIO().start().waitFor()
+                    } else {
+                        file.copyTo(arquivoDestino, overwrite = true)
                     }
                 }
             }
         }
 
-        // 2. Comprime TODOS os PNGs dentro de src/main/res/
-        pastaRes.walkTopDown().filter { it.isFile && it.extension.equals("png", ignoreCase = true) }.forEach { png ->
-            if (temPngquant) {
-                ProcessBuilder("pngquant", "--force", "--ext", ".png", "--quality=55-80", "--skip-if-larger", png.absolutePath)
-                    .inheritIO().start().waitFor()
-            }
-            if (temAdvpng) {
-                ProcessBuilder("advpng", "-z", "-4", png.absolutePath)
-                    .inheritIO().start().waitFor()
-            } else if (temZopfli) {
-                ProcessBuilder("zopflipng", "-y", png.absolutePath, png.absolutePath)
-                    .inheritIO().start().waitFor()
-            }
+        // 3. Espreme JPEGs dentro de src/main/res/
+        if (temMogrify) {
+            pastaRes.walkTopDown()
+                .filter { it.isFile && (it.extension.equals("jpg", true) || it.extension.equals("jpeg", true)) }
+                .forEach { jpg ->
+                    ProcessBuilder("mogrify", "-strip", "-resize", "320x320>", "-quality", "65", jpg.absolutePath)
+                        .inheritIO().start().waitFor()
+                }
         }
+
+        // 4. Quantiza paleta (32 cores) e aplica Zopfli/AdvanceCOMP em todos os PNGs de res/
+        pastaRes.walkTopDown()
+            .filter { it.isFile && it.extension.equals("png", ignoreCase = true) }
+            .forEach { png ->
+                if (temPngquant) {
+                    ProcessBuilder("pngquant", "32", "--force", "--ext", ".png", "--quality=40-65", "--skip-if-larger", png.absolutePath)
+                        .inheritIO().start().waitFor()
+                }
+                if (temAdvpng) {
+                    ProcessBuilder("advpng", "-z", "-4", png.absolutePath)
+                        .inheritIO().start().waitFor()
+                } else if (temZopfli) {
+                    ProcessBuilder("zopflipng", "-m", "-y", png.absolutePath, png.absolutePath)
+                        .inheritIO().start().waitFor()
+                }
+            }
     }
 }
 
@@ -101,6 +112,11 @@ android {
 
     androidResources {
         localeFilters += listOf("en", "pt")
+    }
+
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     sourceSets {
@@ -149,8 +165,13 @@ android {
                 "META-INF/DEPENDENCIES",
                 "META-INF/AL2.0",
                 "META-INF/LGPL2.1",
+                "META-INF/services/**",
+                "META-INF/com.android.tools/**",
                 "DebugProbesKt.bin",
-                "kotlin/**"
+                "kotlin/**",
+                "**/*.kotlin_builtins",
+                "**/*.kotlin_metadata",
+                "**/module-info.class"
             )
         }
     }
@@ -170,7 +191,6 @@ dependencies {
     // 100% Android SDK nativo — zero bibliotecas externas
 }
 
-// Pós-processamento: ReDex (opcional) + zipalign + assinatura V1/V2
 tasks.register("espremerApkFinal") {
     doLast {
         val apkDir = layout.buildDirectory.dir("outputs/apk/release").get().asFile
@@ -180,26 +200,35 @@ tasks.register("espremerApkFinal") {
         val tamanhoAntes = apkOriginal.length() / 1024
         var apkAtual = apkOriginal
 
-        // 1. ReDex (se instalado no sistema)
+        // 1. ReDex (se instalado)
         if (comandoExiste("redex")) {
             val apkRedex = File(apkDir, "app-release-redex.apk")
             val status = ProcessBuilder("redex", apkAtual.absolutePath, "-o", apkRedex.absolutePath)
                 .inheritIO().start().waitFor()
-            if (status == 0 && apkRedex.exists()) {
-                apkAtual = apkRedex
+            if (status == 0 && apkRedex.exists()) apkAtual = apkRedex
+        }
+
+        // 2. Zopfli no ZIP inteiro + mantém resources.arsc sem compressão (Stored) para mmap no Android 2.x
+        if (comandoExiste("advzip")) {
+            ProcessBuilder("advzip", "-z", "-4", apkAtual.absolutePath)
+                .inheritIO().start().waitFor()
+            if (comandoExiste("zip")) {
+                ProcessBuilder("zip", "-0", "-q", apkAtual.absolutePath, "resources.arsc")
+                    .inheritIO().start().waitFor()
             }
         }
 
-        // Localiza build-tools mais recente do Android SDK
+        // 3. zipalign + assinatura V1/V2
         val sdkDir = getAndroidSdkDir()
-        val buildToolsDir = if (sdkDir != null) File(sdkDir, "build-tools") else null
-        val latestBuildTools = buildToolsDir?.listFiles()?.filter { it.isDirectory }?.maxByOrNull { it.name }
+        val latestBuildTools = sdkDir?.let { File(it, "build-tools") }
+            ?.listFiles()?.filter { it.isDirectory }?.maxByOrNull { it.name }
 
         if (latestBuildTools != null) {
             val zipalign = File(latestBuildTools, "zipalign")
             val apksigner = File(latestBuildTools, "apksigner")
             val apkAligned = File(apkDir, "app-release-aligned.apk")
-            val apkFinal = File(apkDir, "LinkaLite-3.0.1-ultra.apk")
+            val verName = android.defaultConfig.versionName ?: "release"
+            val apkFinal = File(apkDir, "LinkaLite-${verName}-ultra.apk")
 
             if (zipalign.exists()) {
                 ProcessBuilder(zipalign.absolutePath, "-f", "-p", "4", apkAtual.absolutePath, apkAligned.absolutePath)
