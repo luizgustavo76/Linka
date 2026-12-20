@@ -160,7 +160,7 @@
                 android:background="@android:color/transparent"
                 android:padding="12dip"
                 android:scaleType="fitCenter"
-                android:src="@drawable/icon_feed" />
+                android:src="@drawable/icon_drawer" />
 
             <ImageButton
                 android:id="@+id/navCommunities"

@@ -48,8 +48,8 @@ tasks.register("gerarResolucoesIcons") {
             .filter { it.exists() }
             .forEach { it.deleteRecursively() }
 
-        // 2. Gera apenas drawable-mdpi a partir dos PNGs soltos na raiz de app/
-        val destinoMdpi = File(pastaRes, "drawable-mdpi").apply { mkdirs() }
+        // 2. Gera apenas drawable-ldpi a partir dos PNGs soltos na raiz de app/
+        val destinoMdpi = File(pastaRes, "drawable-ldpi").apply { mkdirs() }
         if (pastaOriginal.exists() && pastaOriginal.isDirectory) {
             pastaOriginal.listFiles()?.forEach { file ->
                 if (file.isFile && file.name.endsWith(".png", ignoreCase = true)) {

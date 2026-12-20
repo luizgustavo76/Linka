@@ -388,7 +388,7 @@ public class CommentThreadActivity extends BaseActivity {
             replyText.setText(childComment.getTextComment());
         }
         if (replyAvatar != null && imageLoader != null) {
-            replyAvatar.setImageResource(R.drawable.account);
+            replyAvatar.setImageResource(R.drawable.icon_profile);
             if (!isExternal) {
                 imageLoader.viewProfilePicture(CommentThreadActivity.this, rawUser, replyAvatar);
             } else {
@@ -416,7 +416,7 @@ public class CommentThreadActivity extends BaseActivity {
             replyText.setText("");
         }
         if (replyAvatar != null) {
-            replyAvatar.setImageResource(R.drawable.account);
+            replyAvatar.setImageResource(R.drawable.icon_profile);
         }
     }
 

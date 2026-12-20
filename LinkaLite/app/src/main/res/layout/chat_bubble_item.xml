@@ -22,7 +22,7 @@
             android:layout_height="26dip"
             android:layout_marginRight="8dip"
             android:scaleType="centerCrop"
-            android:src="@drawable/account" />
+            android:src="@drawable/icon_profile" />
 
         <TextView
             android:id="@+id/txtUsername"

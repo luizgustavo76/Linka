@@ -22,7 +22,7 @@
             android:layout_height="56dip"
             android:layout_marginBottom="10dip"
             android:scaleType="fitCenter"
-            android:src="@drawable/account" />
+            android:src="@drawable/icon_profile" />
 
         <TextView
             android:id="@+id/txtLoginTitle"

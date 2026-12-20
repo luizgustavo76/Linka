@@ -153,8 +153,8 @@ public class HomeActivity extends ActivityGroup {
         ThemeManager.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_home);
-        refreshFeed();
 
+        isGuest = getIntent().getBooleanExtra("isGuest", false);
         loadConfigCredentials();
         setupFeedSpinner();
 
@@ -167,6 +167,7 @@ public class HomeActivity extends ActivityGroup {
         setupBottomAndTopActions();
         setupTimelineListView();
 
+        refreshFeed();
         updateNavSelection();
         startBackgroundSchedulers();
     }
@@ -184,9 +185,11 @@ public class HomeActivity extends ActivityGroup {
         try {
             config cfg = new config();
             JSONObject jsonCfg = new JSONObject(cfg.loadCfgAsJson(HomeActivity.this, "config.cfg"));
-            JSONObject fastLogin = jsonCfg.getJSONObject("FAST_LOGIN");
-            username = fastLogin.optString("username", "");
-            tokenSession = fastLogin.optString("token_session", "");
+            JSONObject fastLogin = jsonCfg.optJSONObject("FAST_LOGIN");
+            if (fastLogin != null) {
+                username = fastLogin.optString("username", "");
+                tokenSession = fastLogin.optString("token_session", "");
+            }
         } catch (JSONException e) {
             e.printStackTrace();
         }
@@ -317,7 +320,6 @@ public class HomeActivity extends ActivityGroup {
         }
 
         LinearLayout layoutGuest = (LinearLayout) findViewById(R.id.layoutGuest);
-        isGuest = getIntent().getBooleanExtra("isGuest", false);
         if (isGuest && layoutGuest != null) layoutGuest.setVisibility(View.VISIBLE);
 
         btnClose = (Button) findViewById(R.id.btnClose);
@@ -899,10 +901,18 @@ public class HomeActivity extends ActivityGroup {
             config cfg = new config();
             String rawCfg = cfg.loadCfgAsJson(HomeActivity.this, "config.cfg");
             if (rawCfg != null && rawCfg.length() > 0) {
-                JSONObject server = new JSONObject(rawCfg).optJSONObject("SERVER");
+                JSONObject jsonCfg = new JSONObject(rawCfg);
+                JSONObject server = jsonCfg.optJSONObject("SERVER");
                 if (server != null) {
                     baseUrl = server.optString("url", baseUrl);
                     url = baseUrl;
+                }
+                if (username == null || username.trim().length() == 0) {
+                    JSONObject fastLogin = jsonCfg.optJSONObject("FAST_LOGIN");
+                    if (fastLogin != null) {
+                        username = fastLogin.optString("username", "");
+                        tokenSession = fastLogin.optString("token_session", tokenSession);
+                    }
                 }
             }
             String rawTimeline = cfg.loadCfgAsJson(HomeActivity.this, "config-timeline.cfg");

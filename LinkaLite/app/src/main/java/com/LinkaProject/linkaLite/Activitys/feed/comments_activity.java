@@ -346,7 +346,7 @@ public class comments_activity extends BaseActivity {
             textComment.setText(comment.getTextComment());
         }
         if (imgCommentAvatar != null && imageLoader != null) {
-            imgCommentAvatar.setImageResource(R.drawable.account);
+            imgCommentAvatar.setImageResource(R.drawable.icon_profile);
             if (!isExternal) {
                 imageLoader.viewProfilePicture(comments_activity.this, rawUser, imgCommentAvatar);
             } else {
@@ -375,7 +375,7 @@ public class comments_activity extends BaseActivity {
             textComment.setText("");
         }
         if (imgCommentAvatar != null) {
-            imgCommentAvatar.setImageResource(R.drawable.account);
+            imgCommentAvatar.setImageResource(R.drawable.icon_profile);
         }
     }
 

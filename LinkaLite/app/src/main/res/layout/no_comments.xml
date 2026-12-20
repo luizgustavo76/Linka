@@ -13,7 +13,7 @@
 
     <ImageView
         android:id="@+id/imgLina"
-        android:src="@drawable/lina"
+        
         android:layout_width="wrap_content"
         android:layout_height="220dip"
         android:adjustViewBounds="true"
