@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="#120E0A">
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="#120E0A">
 
     <ImageView
         android:id="@+id/img_bg_polaroid"
@@ -15,6 +15,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:fillViewport="true">
+
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -60,144 +61,207 @@
                         android:adjustViewBounds="true"
                         android:scaleType="fitCenter"
                         android:src="@drawable/linked" />
-                </LinearLayout>
+                    </LinearLayout>
 
-                <!-- Barra arco-íris Polaroid 1000 -->
-                <LinearLayout
-                    android:layout_width="96dp"
-                    android:layout_height="3dp"
-                    android:layout_marginTop="4dp"
-                    android:orientation="horizontal">
+                    <!-- Barra arco-íris Polaroid 1000 -->
+                    <LinearLayout
+                        android:layout_width="96dp"
+                        android:layout_height="3dp"
+                        android:layout_marginTop="4dp"
+                        android:orientation="horizontal">
 
-                    <View
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:background="#D93829" />
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:background="#D93829" />
 
-                    <View
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:background="#E87A24" />
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:background="#E87A24" />
 
-                    <View
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:background="#F2C12E" />
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:background="#F2C12E" />
 
-                    <View
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:background="#2B8A6E" />
-                </LinearLayout>
-            </LinearLayout>
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:background="#2B8A6E" />
+                        </LinearLayout>
+                    </LinearLayout>
 
-            <!-- Cartão Translúcido de Cadastro -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_login_card"
-                android:orientation="vertical"
-                android:padding="18dp">
+                    <!-- Cartão Translúcido de Cadastro -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_login_card"
+                        android:orientation="vertical"
+                        android:padding="18dp">
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="16dp"
+                            android:orientation="horizontal">
+                            <FrameLayout
+                                android:layout_width="104dip"
+                                android:layout_height="104dip"
+                                android:background="#1E242B"
+                                android:padding="2dip">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
-                    android:text="Create your account"
-                    android:textColor="#2C353D"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                                <ImageView
+                                    android:id="@+id/imgProfile"
+                                    android:layout_width="fill_parent"
+                                    android:layout_height="fill_parent"
+                                    android:background="#D0D7DE"
+                                    android:scaleType="centerCrop" />
 
-                <EditText
-                    android:id="@+id/edtUsername"
-                    android:layout_width="match_parent"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_input_field"
-                    android:hint="Username"
-                    android:inputType="textNoSuggestions"
-                    android:paddingLeft="12dp"
-                    android:paddingRight="12dp"
-                    android:singleLine="true"
-                    android:textColor="#222222"
-                    android:textColorHint="#8A949E"
-                    android:textSize="14sp" />
+                                <LinearLayout
+                                    android:id="@+id/overlayLayout"
+                                    android:layout_width="fill_parent"
+                                    android:layout_height="28dip"
+                                    android:layout_gravity="bottom"
+                                    android:orientation="horizontal"
+                                    android:gravity="right|center_vertical"
+                                    android:paddingLeft="6dip"
+                                    android:paddingRight="6dip"
+                                    android:background="#B0000000">
 
-                <EditText
-                    android:id="@+id/edtPassword"
-                    android:layout_width="match_parent"
-                    android:layout_height="40dp"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/bg_input_field"
-                    android:hint="Password"
-                    android:inputType="textPassword"
-                    android:paddingLeft="12dp"
-                    android:paddingRight="12dp"
-                    android:singleLine="true"
-                    android:textColor="#222222"
-                    android:textColorHint="#8A949E"
-                    android:textSize="14sp" />
+                                    <ImageButton
+                                        android:id="@+id/btnChangePicture"
+                                        android:layout_width="20dip"
+                                        android:layout_height="20dip"
+                                        android:background="@null"
+                                        android:scaleType="centerInside"
+                                        android:src="@drawable/icon_post" />
+                                    </LinearLayout>
+                                </FrameLayout>
+                            </LinearLayout>
 
-                <EditText
-                    android:id="@+id/edtRetypePassword"
-                    android:layout_width="match_parent"
-                    android:layout_height="40dp"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/bg_input_field"
-                    android:hint="Retype Password"
-                    android:inputType="textPassword"
-                    android:paddingLeft="12dp"
-                    android:paddingRight="12dp"
-                    android:singleLine="true"
-                    android:textColor="#222222"
-                    android:textColorHint="#8A949E"
-                    android:textSize="14sp" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="12dp"
+                            android:text="Create your account"
+                            android:textColor="#2C353D"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
 
-                <EditText
-                    android:id="@+id/edtEmail"
-                    android:layout_width="match_parent"
-                    android:layout_height="40dp"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/bg_input_field"
-                    android:hint="Email (optional)"
-                    android:inputType="textEmailAddress"
-                    android:paddingLeft="12dp"
-                    android:paddingRight="12dp"
-                    android:singleLine="true"
-                    android:textColor="#222222"
-                    android:textColorHint="#8A949E"
-                    android:textSize="14sp" />
+                        <EditText
+                            android:id="@+id/edtUsername"
+                            android:layout_width="match_parent"
+                            android:layout_height="40dp"
+                            android:background="@drawable/bg_input_field"
+                            android:hint="Username"
+                            android:inputType="textNoSuggestions"
+                            android:paddingLeft="12dp"
+                            android:paddingRight="12dp"
+                            android:singleLine="true"
+                            android:textColor="#222222"
+                            android:textColorHint="#8A949E"
+                            android:textSize="14sp" />
+                        <EditText
+                            android:id="@+id/edtName"
+                            android:layout_width="match_parent"
+                            android:layout_height="40dp"
+                            android:background="@drawable/bg_input_field"
+                            android:hint="Name (optional)"
+                            android:inputType="textNoSuggestions"
+                            android:paddingLeft="12dp"
+                            android:paddingRight="12dp"
+                            android:singleLine="true"
+                            android:textColor="#222222"
+                            android:textColorHint="#8A949E"
+                            android:textSize="14sp" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="10dp"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:padding="6dp"
+                            android:text="You can enter your real name or a nickname here; it’s optional, and you can change it at any time."
+                            android:textColor="#2B5B84"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                        <EditText
+                            android:id="@+id/edtPassword"
+                            android:layout_width="match_parent"
+                            android:layout_height="40dp"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_input_field"
+                            android:hint="Password"
+                            android:inputType="textPassword"
+                            android:paddingLeft="12dp"
+                            android:paddingRight="12dp"
+                            android:singleLine="true"
+                            android:textColor="#222222"
+                            android:textColorHint="#8A949E"
+                            android:textSize="14sp" />
 
-                <Button
-                    android:id="@+id/btnRegister"
-                    android:layout_width="match_parent"
-                    android:layout_height="42dp"
-                    android:layout_marginTop="14dp"
-                    android:background="@drawable/btn_enter"
-                    android:text="Register"
-                    android:textColor="#FFFFFF"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                        <EditText
+                            android:id="@+id/edtRetypePassword"
+                            android:layout_width="match_parent"
+                            android:layout_height="40dp"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_input_field"
+                            android:hint="Retype Password"
+                            android:inputType="textPassword"
+                            android:paddingLeft="12dp"
+                            android:paddingRight="12dp"
+                            android:singleLine="true"
+                            android:textColor="#222222"
+                            android:textColorHint="#8A949E"
+                            android:textSize="14sp" />
 
-                <TextView
-                    android:id="@+id/txtGoToSignin"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="10dp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:padding="6dp"
-                    android:text="Already have an account?"
-                    android:textColor="#2B5B84"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
+                        <EditText
+                            android:id="@+id/edtEmail"
+                            android:layout_width="match_parent"
+                            android:layout_height="40dp"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_input_field"
+                            android:hint="Email (optional)"
+                            android:inputType="textEmailAddress"
+                            android:paddingLeft="12dp"
+                            android:paddingRight="12dp"
+                            android:singleLine="true"
+                            android:textColor="#222222"
+                            android:textColorHint="#8A949E"
+                            android:textSize="14sp" />
 
-        </LinearLayout>
-    </ScrollView>
+                        <Button
+                            android:id="@+id/btnRegister"
+                            android:layout_width="match_parent"
+                            android:layout_height="42dp"
+                            android:layout_marginTop="14dp"
+                            android:background="@drawable/btn_enter"
+                            android:text="Register"
+                            android:textColor="#FFFFFF"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
 
-</RelativeLayout>
+                        <TextView
+                            android:id="@+id/txtGoToSignin"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="10dp"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:padding="6dp"
+                            android:text="Already have an account?"
+                            android:textColor="#2B5B84"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                        </LinearLayout>
+
+                    </LinearLayout>
+                </ScrollView>
+
+            </RelativeLayout>
