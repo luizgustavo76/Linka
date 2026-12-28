@@ -214,8 +214,9 @@ def view(username):
         cur.execute(
             '''
             SELECT 
-                username, bio, dm_header_color, profile_banner_color, "ProfilePicture" 
-            FROM profile 
+                username, bio, dm_header_color, profile_banner_color, "ProfilePicture", login.name, login.account_id
+            FROM profile
+            LEFT JOIN login on profile.username = login.username
             WHERE LOWER(username) = LOWER(%s)
             ''',
             (username,)
@@ -272,6 +273,8 @@ def view(username):
             "is_friend": is_friend,
             "is_following": is_following,
             "followers_count": len(followers_list),
+            "account_id":response["account_id"],
+            "name":response["name"] if response["name"] else target_username
             "following_count": len(following_list),
             "followers": followers_list,
             "following": following_list

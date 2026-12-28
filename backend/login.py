@@ -1,6 +1,7 @@
 import json
 import os
 import smtplib
+from secrets import token_hex
 from datetime import datetime
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
@@ -35,6 +36,8 @@ def create_db():
             CREATE TABLE IF NOT EXISTS login (
                 id SERIAL PRIMARY KEY,
                 username TEXT UNIQUE NOT NULL,
+                name TEXT,
+                account_id TEXT UNIQUE,
                 password TEXT NOT NULL,
                 email TEXT UNIQUE NOT NULL
             )
@@ -189,6 +192,7 @@ def register():
             return jsonify({"status": "data is missing"}), 400
 
         username = dados.get("username")
+        name = dados.get("name")
         password = dados.get("senha") or dados.get("password")
         email = dados.get("email")
         invite_code = dados.get("invite_code")
@@ -216,9 +220,10 @@ def register():
 
             # 3. Insere a conta no login
             senha_com_hash = gerar_hash(password)
+            account_id = token_hex(8)
             cur.execute(
-                "INSERT INTO login (username, password, email) VALUES (%s, %s, %s)",
-                (username, senha_com_hash, email)
+                "INSERT INTO login (username, password, email, name, account_id) VALUES (%s, %s, %s, %s, %s)",
+                (username, senha_com_hash, email, name, account_id)
             )
 
             # 4. Cria o perfil base
