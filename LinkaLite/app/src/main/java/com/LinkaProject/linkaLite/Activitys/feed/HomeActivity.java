@@ -1101,6 +1101,7 @@ public class HomeActivity extends ActivityGroup {
         TextView txtMediaCount;
         Button btnPrevImage;
         Button btnNextImage;
+        TextView tvName;
         TextView tvUsername;
         TextView tvText;
         LinearLayout containerPollCard;
@@ -1226,6 +1227,7 @@ public class HomeActivity extends ActivityGroup {
                 holder.txtMediaCount = (TextView) convertView.findViewById(R.id.txtMediaCount);
                 holder.btnPrevImage = (Button) convertView.findViewById(R.id.btnPrevImage);
                 holder.btnNextImage = (Button) convertView.findViewById(R.id.btnNextImage);
+                holder.tvName = (TextView) convertView.findViewById(R.id.postName);
                 holder.tvUsername = (TextView) convertView.findViewById(R.id.postUsername);
                 holder.tvText = (TextView) convertView.findViewById(R.id.postText);
                 holder.containerPollCard = cardRenderer.ensureDynamicContainer(convertView, holder.tvText, "dynamic_poll_container", 12, 8, 12, 8);
@@ -1362,17 +1364,19 @@ public class HomeActivity extends ActivityGroup {
                 resetMediaAndBookmarks(holder);
                 bindBookmarkActions(holder, id, isExternal, postUniqueId, originServer);
 
-                holder.tvUsername.setOnClickListener(new View.OnClickListener() {
+                View.OnClickListener openProfileListener = new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
                         Intent intent = new Intent(HomeActivity.this, ViewProfile.class);
                         intent.putExtra("usernameProfile", postUsername);
                         startActivity(intent);
                     }
-                });
+                };
+                if (holder.tvName != null) holder.tvName.setOnClickListener(openProfileListener);
+                if (holder.tvUsername != null) holder.tvUsername.setOnClickListener(openProfileListener);
 
                 holder.txtCommentCount.setText(commentsCount);
-                holder.tvUsername.setText(postUsername.startsWith("@") ? postUsername : "@" + postUsername);
+                cardRenderer.bindAuthorIdentity(post, holder.tvName, holder.tvUsername);
                 holder.tvDate.setText(relativeDatetime.length() > 0 ? relativeDatetime : datetime);
                 holder.avatarPost.setImageBitmap(getCachedAvatar(postUsername));
 

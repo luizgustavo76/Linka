@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="fill_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:paddingLeft="12dip"
-    android:paddingRight="12dip"
-    android:paddingBottom="12dip">
+              android:layout_width="fill_parent"
+              android:layout_height="wrap_content"
+              android:orientation="vertical"
+              android:paddingLeft="12dip"
+              android:paddingRight="12dip"
+              android:paddingBottom="12dip">
 
     <LinearLayout
         android:layout_width="fill_parent"
@@ -76,11 +76,14 @@
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
+
                     <LinearLayout
-                        android:layout_width="fill_parent"
+                        android:layout_width="0dip"
                         android:layout_height="wrap_content"
+                        android:layout_weight="1"
                         android:gravity="center_vertical"
                         android:orientation="vertical">
+
                         <TextView
                             android:id="@+id/postName"
                             android:layout_width="wrap_content"
@@ -90,6 +93,7 @@
                             android:textStyle="bold"
                             android:textSize="14sp"
                             android:textColor="#0F172A" />
+
                         <TextView
                             android:id="@+id/postUsername"
                             android:layout_width="wrap_content"
@@ -99,353 +103,352 @@
                             android:textStyle="bold"
                             android:textSize="10sp"
                             android:textColor="#653EF0" />
-                    </LinearLayout>
+                        </LinearLayout>
 
-                    <Button
-                        android:id="@+id/btnFollow"
-                        android:layout_width="wrap_content"
-                        android:layout_height="20dip"
-                        android:minWidth="0dip"
-                        android:minHeight="0dip"
-                        android:layout_marginLeft="8dip"
-                        android:paddingLeft="6dip"
-                        android:paddingRight="6dip"
-                        android:background="@android:color/transparent"
-                        android:gravity="center"
-                        android:singleLine="true"
-                        android:text="+ Follow"
-                        android:textSize="11sp"
-                        android:textStyle="bold"
-                        android:textColor="#0284C7" />
-
-                    <TextView
-                        android:id="@+id/txtPlatform"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:singleLine="true"
-                        android:textStyle="bold"
-                        android:textSize="12sp"
-                        android:text=" &gt; Platform"
-                        android:textColor="#0284C7"
-                        android:visibility="gone" />
-
-                    <TextView
-                        android:id="@+id/txtCommunity"
-                        android:layout_width="0dip"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:singleLine="true"
-                        android:ellipsize="end"
-                        android:textStyle="bold"
-                        android:textSize="12sp"
-                        android:text=" &gt; Community"
-                        android:textColor="#0284C7"
-                        android:visibility="gone" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/postDate"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dip"
-                    android:textSize="11sp"
-                    android:textColor="#64748B" />
-            </LinearLayout>
-
-            <Spinner
-                android:id="@+id/optionsSpinner"
-                android:layout_width="0dip"
-                android:layout_height="0dip"
-                android:visibility="gone" />
-        </RelativeLayout>
-
-        <TextView
-            android:id="@+id/postText"
-            android:layout_width="fill_parent"
-            android:layout_height="wrap_content"
-            android:paddingLeft="14dip"
-            android:paddingRight="14dip"
-            android:paddingTop="2dip"
-            android:autoLink="web"
-            android:textColorLink="#0284C7"
-            android:paddingBottom="12dip"
-            android:textSize="14sp"
-            android:textColor="#1E293B"
-            android:lineSpacingExtra="3dip" />
-
-        <LinearLayout
-            android:id="@+id/containerRepost"
-            android:layout_width="fill_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="14dip"
-            android:layout_marginRight="14dip"
-            android:layout_marginBottom="12dip"
-            android:orientation="vertical"
-            android:background="#F8FAFC"
-            android:padding="10dip"
-            android:visibility="gone">
-
-            <RelativeLayout
-                android:layout_width="fill_parent"
-                android:layout_height="wrap_content">
-
-                <ImageView
-                    android:id="@+id/repostAvatar"
-                    android:layout_width="24dip"
-                    android:layout_height="24dip"
-                    android:layout_alignParentLeft="true"
-                    android:layout_centerVertical="true"
-                    android:scaleType="centerCrop"
-                    android:src="@android:drawable/ic_menu_myplaces" />
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_toRightOf="@id/repostAvatar"
-                    android:layout_centerVertical="true"
-                    android:layout_marginLeft="8dip"
-                    android:orientation="vertical">
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
+                        <Button
+                            android:id="@+id/btnFollow"
+                            android:layout_width="wrap_content"
+                            android:layout_height="20dip"
+                            android:minWidth="0dip"
+                            android:minHeight="0dip"
+                            android:layout_marginLeft="8dip"
+                            android:paddingLeft="6dip"
+                            android:paddingRight="6dip"
+                            android:background="@android:color/transparent"
+                            android:gravity="center"
+                            android:singleLine="true"
+                            android:text="+ Follow"
+                            android:textSize="11sp"
+                            android:textStyle="bold"
+                            android:textColor="#0284C7" />
 
                         <TextView
-                            android:id="@+id/repostUsername"
+                            android:id="@+id/txtPlatform"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:singleLine="true"
                             android:textStyle="bold"
                             android:textSize="12sp"
-                            android:textColor="#0F172A" />
-
-                        <TextView
-                            android:id="@+id/repostCommunity"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:singleLine="true"
-                            android:textStyle="bold"
-                            android:textSize="12sp"
+                            android:text=" &gt; Platform"
                             android:textColor="#0284C7"
                             android:visibility="gone" />
-                    </LinearLayout>
 
-                    <TextView
-                        android:id="@+id/repostDate"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textSize="10sp"
-                        android:textColor="#64748B" />
-                </LinearLayout>
-            </RelativeLayout>
+                        <TextView
+                            android:id="@+id/txtCommunity"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:singleLine="true"
+                            android:ellipsize="end"
+                            android:textStyle="bold"
+                            android:textSize="12sp"
+                            android:text=" &gt; Community"
+                            android:textColor="#0284C7"
+                            android:visibility="gone" />
+                        </LinearLayout>
 
-            <TextView
-                android:id="@+id/repostText"
-                android:layout_width="fill_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dip"
-                android:autoLink="web"
-                android:textColorLink="#0284C7"
-                android:textSize="13sp"
-                android:textColor="#334155"
-                android:lineSpacingExtra="2dip" />
+                        <TextView
+                            android:id="@+id/postDate"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dip"
+                            android:textSize="11sp"
+                            android:textColor="#64748B" />
+                        </LinearLayout>
 
-            <com.LinkaProject.linkaLite.GifImageView
-                android:id="@+id/repostImg"
-                android:layout_width="fill_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dip"
-                android:adjustViewBounds="true"
-                android:scaleType="fitCenter"
-                android:visibility="gone" />
-        </LinearLayout>
+                        <Spinner
+                            android:id="@+id/optionsSpinner"
+                            android:layout_width="0dip"
+                            android:layout_height="0dip"
+                            android:visibility="gone" />
+                        </RelativeLayout>
 
-        <FrameLayout
-            android:id="@+id/containerMedia"
-            android:layout_width="fill_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="14dip"
-            android:layout_marginRight="14dip"
-            android:layout_marginBottom="12dip"
-            android:background="#0F172A"
-            android:visibility="gone">
+                        <TextView
+                            android:id="@+id/postText"
+                            android:layout_width="fill_parent"
+                            android:layout_height="wrap_content"
+                            android:paddingLeft="14dip"
+                            android:paddingRight="14dip"
+                            android:paddingTop="2dip"
+                            android:autoLink="web"
+                            android:textColorLink="#0284C7"
+                            android:paddingBottom="12dip"
+                            android:textSize="14sp"
+                            android:textColor="#1E293B"
+                            android:lineSpacingExtra="3dip" />
 
-            <com.LinkaProject.linkaLite.GifImageView
-                android:id="@+id/imgPost"
-                android:layout_width="fill_parent"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:adjustViewBounds="true"
-                android:scaleType="fitCenter"
-                android:background="#0F172A" />
+                        <LinearLayout
+                            android:id="@+id/containerRepost"
+                            android:layout_width="fill_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginLeft="14dip"
+                            android:layout_marginRight="14dip"
+                            android:layout_marginBottom="12dip"
+                            android:orientation="vertical"
+                            android:background="#F8FAFC"
+                            android:padding="10dip"
+                            android:visibility="gone">
 
-            <com.LinkaProject.linkaLite.ProportionalVideoView
-                android:id="@+id/videoPost"
-                android:layout_width="fill_parent"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:visibility="gone" />
+                            <RelativeLayout
+                                android:layout_width="fill_parent"
+                                android:layout_height="wrap_content">
 
-            <TextView
-                android:id="@+id/btnPlayVideo"
-                android:layout_width="54dip"
-                android:layout_height="54dip"
-                android:layout_gravity="center"
-                android:background="@drawable/bg_play_circle"
-                android:gravity="center"
-                android:paddingLeft="4dip"
-                android:text="▶"
-                android:textColor="#FFFFFF"
-                android:textSize="20sp"
-                android:visibility="gone" />
+                                <ImageView
+                                    android:id="@+id/repostAvatar"
+                                    android:layout_width="24dip"
+                                    android:layout_height="24dip"
+                                    android:layout_alignParentLeft="true"
+                                    android:layout_centerVertical="true"
+                                    android:scaleType="centerCrop"
+                                    android:src="@android:drawable/ic_menu_myplaces" />
 
-            <TextView
-                android:id="@+id/txtMediaCount"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="top|right"
-                android:layout_margin="8dip"
-                android:background="#990F172A"
-                android:paddingLeft="7dip"
-                android:paddingRight="7dip"
-                android:paddingTop="2dip"
-                android:paddingBottom="2dip"
-                android:textColor="#FFFFFF"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                                <LinearLayout
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_toRightOf="@id/repostAvatar"
+                                    android:layout_centerVertical="true"
+                                    android:layout_marginLeft="8dip"
+                                    android:orientation="vertical">
 
-            <Button
-                android:id="@+id/btnPrevImage"
-                android:layout_width="32dip"
-                android:layout_height="32dip"
-                android:layout_gravity="center_vertical|left"
-                android:layout_marginLeft="6dip"
-                android:background="#700F172A"
-                android:text="◀"
-                android:textColor="#FFFFFF"
-                android:textSize="10sp"
-                android:visibility="gone" />
+                                    <LinearLayout
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:orientation="horizontal">
 
-            <Button
-                android:id="@+id/btnNextImage"
-                android:layout_width="32dip"
-                android:layout_height="32dip"
-                android:layout_gravity="center_vertical|right"
-                android:layout_marginRight="6dip"
-                android:background="#700F172A"
-                android:text="▶"
-                android:textColor="#FFFFFF"
-                android:textSize="10sp"
-                android:visibility="gone" />
-        </FrameLayout>
+                                        <TextView
+                                            android:id="@+id/repostUsername"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:singleLine="true"
+                                            android:textStyle="bold"
+                                            android:textSize="12sp"
+                                            android:textColor="#0F172A" />
 
-        <LinearLayout
-            android:layout_width="fill_parent"
-            android:layout_height="wrap_content"
-            android:background="#FFFFFF"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingLeft="14dip"
-            android:paddingRight="14dip"
-            android:paddingTop="6dip"
-            android:paddingBottom="12dip">
+                                        <TextView
+                                            android:id="@+id/repostCommunity"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:singleLine="true"
+                                            android:textStyle="bold"
+                                            android:textSize="12sp"
+                                            android:textColor="#0284C7"
+                                            android:visibility="gone" />
+                                        </LinearLayout>
 
-            <ImageButton
-                android:id="@+id/btnComments"
-                android:layout_width="22dip"
-                android:layout_height="22dip"
-                android:background="@android:color/transparent"
-                android:scaleType="fitCenter"
-                android:src="@drawable/icon_comments" />
+                                        <TextView
+                                            android:id="@+id/repostDate"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:textSize="10sp"
+                                            android:textColor="#64748B" />
+                                        </LinearLayout>
+                                    </RelativeLayout>
 
-            <TextView
-                android:id="@+id/txtCommentCount"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="5dip"
-                android:layout_marginRight="22dip"
-                android:textColor="#64748B"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:text="0" />
+                                    <TextView
+                                        android:id="@+id/repostText"
+                                        android:layout_width="fill_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="6dip"
+                                        android:autoLink="web"
+                                        android:textColorLink="#0284C7"
+                                        android:textSize="13sp"
+                                        android:textColor="#334155"
+                                        android:lineSpacingExtra="2dip" />
 
-            <ImageButton
-                android:id="@+id/btnReply"
-                android:layout_width="22dip"
-                android:layout_height="22dip"
-                android:layout_marginRight="22dip"
-                android:background="@android:color/transparent"
-                android:scaleType="fitCenter"
-                android:src="@drawable/reply" />
+                                    <com.LinkaProject.linkaLite.GifImageView
+                                        android:id="@+id/repostImg"
+                                        android:layout_width="fill_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="6dip"
+                                        android:adjustViewBounds="true"
+                                        android:scaleType="fitCenter"
+                                        android:visibility="gone" />
+                                    </LinearLayout>
 
-            <View
-                android:layout_width="0dip"
-                android:layout_height="1dip"
-                android:layout_weight="1" />
+                                    <FrameLayout
+                                        android:id="@+id/containerMedia"
+                                        android:layout_width="fill_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginLeft="14dip"
+                                        android:layout_marginRight="14dip"
+                                        android:layout_marginBottom="12dip"
+                                        android:background="#0F172A"
+                                        android:visibility="gone">
 
-            <LinearLayout
-                android:id="@+id/containerBookmarkOptions"
-                android:layout_width="wrap_content"
-                android:layout_height="26dip"
-                android:layout_marginRight="8dip"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:background="#F1F5F9"
-                android:paddingLeft="8dip"
-                android:paddingRight="6dip"
-                android:visibility="gone">
+                                        <com.LinkaProject.linkaLite.GifImageView
+                                            android:id="@+id/imgPost"
+                                            android:layout_width="fill_parent"
+                                            android:layout_height="wrap_content"
+                                            android:layout_gravity="center"
+                                            android:adjustViewBounds="true"
+                                            android:scaleType="fitCenter"
+                                            android:background="#0F172A" />
 
-                <Button
-                    android:id="@+id/btnPublicBookmarks"
-                    android:layout_width="wrap_content"
-                    android:layout_height="fill_parent"
-                    android:background="@android:color/transparent"
-                    android:text="Public"
-                    android:textColor="#0284C7"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:paddingLeft="4dip"
-                    android:paddingRight="4dip" />
+                                        <com.LinkaProject.linkaLite.ProportionalVideoView
+                                            android:id="@+id/videoPost"
+                                            android:layout_width="fill_parent"
+                                            android:layout_height="wrap_content"
+                                            android:layout_gravity="center"
+                                            android:visibility="gone" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="|"
-                    android:textColor="#CBD5E1"
-                    android:textSize="10sp" />
+                                        <TextView
+                                            android:id="@+id/btnPlayVideo"
+                                            android:layout_width="54dip"
+                                            android:layout_height="54dip"
+                                            android:layout_gravity="center"
+                                            android:background="@drawable/bg_play_circle"
+                                            android:gravity="center"
+                                            android:paddingLeft="4dip"
+                                            android:text="▶"
+                                            android:textColor="#FFFFFF"
+                                            android:textSize="20sp"
+                                            android:visibility="gone" />
 
-                <Button
-                    android:id="@+id/btnPrivateBookmarks"
-                    android:layout_width="wrap_content"
-                    android:layout_height="fill_parent"
-                    android:background="@android:color/transparent"
-                    android:text="Private"
-                    android:textColor="#475569"
-                    android:textSize="11sp"
-                    android:paddingLeft="4dip"
-                    android:paddingRight="4dip" />
+                                        <TextView
+                                            android:id="@+id/txtMediaCount"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:layout_gravity="top|right"
+                                            android:layout_margin="8dip"
+                                            android:background="#990F172A"
+                                            android:paddingLeft="7dip"
+                                            android:paddingRight="7dip"
+                                            android:paddingTop="2dip"
+                                            android:paddingBottom="2dip"
+                                            android:textColor="#FFFFFF"
+                                            android:textSize="10sp"
+                                            android:textStyle="bold"
+                                            android:visibility="gone" />
 
-                <ImageButton
-                    android:id="@+id/btnCloseBookmarks"
-                    android:layout_width="16dip"
-                    android:layout_height="16dip"
-                    android:layout_marginLeft="6dip"
-                    android:background="@android:color/transparent"
-                    android:scaleType="fitCenter"
-                    android:src="@android:drawable/ic_menu_close_clear_cancel" />
-            </LinearLayout>
+                                        <Button
+                                            android:id="@+id/btnPrevImage"
+                                            android:layout_width="32dip"
+                                            android:layout_height="32dip"
+                                            android:layout_gravity="center_vertical|left"
+                                            android:layout_marginLeft="6dip"
+                                            android:background="#700F172A"
+                                            android:text="◀"
+                                            android:textColor="#FFFFFF"
+                                            android:textSize="10sp"
+                                            android:visibility="gone" />
 
-            <ImageButton
-                android:id="@+id/btnBookmarks"
-                android:layout_width="22dip"
-                android:layout_height="22dip"
-                android:background="@android:color/transparent"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_bookmark_gray" />
-        </LinearLayout>
+                                        <Button
+                                            android:id="@+id/btnNextImage"
+                                            android:layout_width="32dip"
+                                            android:layout_height="32dip"
+                                            android:layout_gravity="center_vertical|right"
+                                            android:layout_marginRight="6dip"
+                                            android:background="#700F172A"
+                                            android:text="▶"
+                                            android:textColor="#FFFFFF"
+                                            android:textSize="10sp"
+                                            android:visibility="gone" />
+                                        </FrameLayout>
 
-    </LinearLayout>
+                                        <LinearLayout
+                                            android:layout_width="fill_parent"
+                                            android:layout_height="wrap_content"
+                                            android:background="#FFFFFF"
+                                            android:gravity="center_vertical"
+                                            android:orientation="horizontal"
+                                            android:paddingLeft="14dip"
+                                            android:paddingRight="14dip"
+                                            android:paddingTop="6dip"
+                                            android:paddingBottom="12dip">
 
-</LinearLayout> 
+                                            <ImageButton
+                                                android:id="@+id/btnComments"
+                                                android:layout_width="22dip"
+                                                android:layout_height="22dip"
+                                                android:background="@android:color/transparent"
+                                                android:scaleType="fitCenter"
+                                                android:src="@drawable/icon_comments" />
+
+                                            <TextView
+                                                android:id="@+id/txtCommentCount"
+                                                android:layout_width="wrap_content"
+                                                android:layout_height="wrap_content"
+                                                android:layout_marginLeft="5dip"
+                                                android:layout_marginRight="22dip"
+                                                android:textColor="#64748B"
+                                                android:textSize="12sp"
+                                                android:textStyle="bold"
+                                                android:text="0" />
+
+                                            <ImageButton
+                                                android:id="@+id/btnReply"
+                                                android:layout_width="22dip"
+                                                android:layout_height="22dip"
+                                                android:layout_marginRight="22dip"
+                                                android:background="@android:color/transparent"
+                                                android:scaleType="fitCenter"
+                                                android:src="@drawable/reply" />
+
+                                            <View
+                                                android:layout_width="0dip"
+                                                android:layout_height="1dip"
+                                                android:layout_weight="1" />
+
+                                            <LinearLayout
+                                                android:id="@+id/containerBookmarkOptions"
+                                                android:layout_width="wrap_content"
+                                                android:layout_height="26dip"
+                                                android:layout_marginRight="8dip"
+                                                android:gravity="center_vertical"
+                                                android:orientation="horizontal"
+                                                android:background="#F1F5F9"
+                                                android:paddingLeft="8dip"
+                                                android:paddingRight="6dip"
+                                                android:visibility="gone">
+
+                                                <Button
+                                                    android:id="@+id/btnPublicBookmarks"
+                                                    android:layout_width="wrap_content"
+                                                    android:layout_height="fill_parent"
+                                                    android:background="@android:color/transparent"
+                                                    android:text="Public"
+                                                    android:textColor="#0284C7"
+                                                    android:textSize="11sp"
+                                                    android:textStyle="bold"
+                                                    android:paddingLeft="4dip"
+                                                    android:paddingRight="4dip" />
+
+                                                <TextView
+                                                    android:layout_width="wrap_content"
+                                                    android:layout_height="wrap_content"
+                                                    android:text="|"
+                                                    android:textColor="#CBD5E1"
+                                                    android:textSize="10sp" />
+
+                                                <Button
+                                                    android:id="@+id/btnPrivateBookmarks"
+                                                    android:layout_width="wrap_content"
+                                                    android:layout_height="fill_parent"
+                                                    android:background="@android:color/transparent"
+                                                    android:text="Private"
+                                                    android:textColor="#475569"
+                                                    android:textSize="11sp"
+                                                    android:paddingLeft="4dip"
+                                                    android:paddingRight="4dip" />
+
+                                                <ImageButton
+                                                    android:id="@+id/btnCloseBookmarks"
+                                                    android:layout_width="16dip"
+                                                    android:layout_height="16dip"
+                                                    android:layout_marginLeft="6dip"
+                                                    android:background="@android:color/transparent"
+                                                    android:scaleType="fitCenter"
+                                                    android:src="@android:drawable/ic_menu_close_clear_cancel" />
+                                                </LinearLayout>
+
+                                                <ImageButton
+                                                    android:id="@+id/btnBookmarks"
+                                                    android:layout_width="22dip"
+                                                    android:layout_height="22dip"
+                                                    android:background="@android:color/transparent"
+                                                    android:scaleType="fitCenter"
+                                                    android:src="@drawable/ic_bookmark_gray" />
+                                                </LinearLayout>
+
+                                            </LinearLayout>
+
+                                        </LinearLayout>
