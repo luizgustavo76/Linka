@@ -20,9 +20,11 @@ public class EditAccount extends BaseActivity {
     private ImageButton btnChangePicture;
     private ImageButton btnHome;
     private EditText edtBiography;
+    private EditText edtName;
     private EditText edtBanner;
     private View bannerPreview;
     private LinkaColorPickerOverlay colorPickerOverlay;
+    private String name = "";
     private String url = "";
     private String biography = "";
     private String initialBanner = "";
@@ -48,6 +50,7 @@ public class EditAccount extends BaseActivity {
         btnChangePicture = (ImageButton) findViewById(R.id.btnChangePicture);
         TextView txtEditUsername = (TextView) findViewById(R.id.txtEditUsername);
         ImageView imgProfile = (ImageView) findViewById(R.id.imgProfile);
+        edtName = (EditText) findViewById(R.id.edtName);
         Button btnSend = (Button) findViewById(R.id.btnSend);
         edtBanner = (EditText) findViewById(R.id.edtBanner);
         bannerPreview = findViewById(R.id.bannerPreview);
@@ -100,6 +103,16 @@ public class EditAccount extends BaseActivity {
         btnSend.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                if (!name.equals(edtName.getText().toString())){
+                    try{
+                        JSONObject jsonName = new JSONObject();
+                        jsonName.put("new_name", name);
+                        jsonName.put("username", username);
+                        request.requestHTTP(url + "/change-name", "post", jsonName, EditAccount.this);
+                    }catch{
+                        e.printStackTrace(e);
+                    }
+                }
                 if (!biography.equals(edtBiography.getText().toString())){
                     try{
                         JSONObject jsonBio = new JSONObject();
