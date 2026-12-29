@@ -109,8 +109,8 @@ public class EditAccount extends BaseActivity {
                         jsonName.put("new_name", name);
                         jsonName.put("username", username);
                         request.requestHTTP(url + "/change-name", "post", jsonName, EditAccount.this);
-                    }catch{
-                        e.printStackTrace(e);
+                    }catch(JSONException e){
+                        e.printStackTrace();
                     }
                 }
                 if (!biography.equals(edtBiography.getText().toString())){

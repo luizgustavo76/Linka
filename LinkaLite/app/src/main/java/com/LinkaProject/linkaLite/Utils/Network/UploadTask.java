@@ -179,7 +179,7 @@ public class UploadTask {
             for (String key : keys) {
                 String val = json.optString(key, "").trim();
                 if (!val.isEmpty() && !"null".equalsIgnoreCase(val)) {
-                    return val;
+                    return normalizeProtocol(val);
                 }
             }
             if (json.has("data") && json.optJSONObject("data") != null) {
@@ -187,7 +187,7 @@ public class UploadTask {
                 for (String key : keys) {
                     String val = data.optString(key, "").trim();
                     if (!val.isEmpty() && !"null".equalsIgnoreCase(val)) {
-                        return val;
+                        return normalizeProtocol(val);
                     }
                 }
             }
@@ -201,7 +201,7 @@ public class UploadTask {
             }
         } catch (Exception ignored) {
             if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-                return trimmed;
+                return normalizeProtocol(trimmed);
             }
         }
         return null;
@@ -394,23 +394,20 @@ public class UploadTask {
     }
 
     private static String normalizeProtocol(String url) {
-        if (Build.VERSION.SDK_INT < 16) {
-            if (LEGACY_HTTP_PROXY_BASE.length() > 0 && url.contains("workers.dev")) {
-                int protoEnd = url.indexOf("://");
-                int slash = protoEnd >= 0 ? url.indexOf('/', protoEnd + 3) : -1;
-                String path = slash >= 0 ? url.substring(slash) : "";
-                return LEGACY_HTTP_PROXY_BASE + path;
-            }
-            if (url.startsWith("https://")) {
-                return "http://" + url.substring("https://".length());
-            }
-            return url;
+        if (url == null) return null;
+        String normalized = url.trim();
+
+        if (Build.VERSION.SDK_INT < 16 && LEGACY_HTTP_PROXY_BASE.length() > 0 && normalized.contains("workers.dev")) {
+            int protoEnd = normalized.indexOf("://");
+            int slash = protoEnd >= 0 ? normalized.indexOf('/', protoEnd + 3) : -1;
+            String path = slash >= 0 ? normalized.substring(slash) : "";
+            normalized = LEGACY_HTTP_PROXY_BASE + path;
         }
 
-        if (url.startsWith("http://")) {
-            return "https://" + url.substring("http://".length());
+        if (normalized.regionMatches(true, 0, "https://", 0, 8)) {
+            return "http://" + normalized.substring(8);
         }
-        return url;
+        return normalized;
     }
 
     private static long getFileSize(Context context, Uri uri) {
