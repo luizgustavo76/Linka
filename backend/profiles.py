@@ -274,7 +274,7 @@ def view(username):
             "is_following": is_following,
             "followers_count": len(followers_list),
             "account_id":response["account_id"],
-            "name":response["name"] if response["name"] else target_username
+            "name":response["name"] if response["name"] else target_username,
             "following_count": len(following_list),
             "followers": followers_list,
             "following": following_list
