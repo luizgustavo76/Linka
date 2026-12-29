@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+            android:layout_width="fill_parent"
+            android:layout_height="fill_parent"
+            android:background="#F2F4F7">
+
+    <LinearLayout
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <!-- 1. TOP BAR GRAFITE LIMPA (PADRÃO LINKA) -->
+        <RelativeLayout
+            android:id="@+id/header_bar"
+            android:layout_width="fill_parent"
+            android:layout_height="46dp"
+            android:background="#14181C"
+            android:paddingLeft="8dp"
+            android:paddingRight="8dp">
+
+            <TextView
+                android:id="@+id/backButton"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_alignParentLeft="true"
+                android:layout_centerVertical="true"
+                android:gravity="center"
+                android:text="&lt;"
+                android:textColor="#FFFFFF"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:id="@+id/imgHeaderLogo"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_centerVertical="true"
+                android:layout_marginLeft="4dp"
+                android:layout_toRightOf="@id/backButton"
+                android:scaleType="fitCenter"
+                android:src="@drawable/icon" />
+
+            <TextView
+                android:id="@+id/txtHeaderTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerVertical="true"
+                android:layout_marginLeft="8dp"
+                android:layout_toRightOf="@id/imgHeaderLogo"
+                android:singleLine="true"
+                android:text="My Account"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <!-- Mantido oculto apenas para não quebrar findViewById no Java -->
+            <TextView
+                android:id="@+id/btnHeaderAction"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
+
+            <View
+                android:layout_width="fill_parent"
+                android:layout_height="1dp"
+                android:layout_alignParentBottom="true"
+                android:background="#0A0C0E" />
+            </RelativeLayout>
+
+            <!-- 2. CAPA + AVATAR À ESQUERDA -->
+            <RelativeLayout
+                android:layout_width="fill_parent"
+                android:layout_height="126dp"
+                android:background="#FFFFFF">
+
+                <View
+                    android:id="@+id/headerColor"
+                    android:layout_width="fill_parent"
+                    android:layout_height="88dp"
+                    android:background="#1E242B" />
+
+                <!-- Segundo botão de 3 pontos removido da visão -->
+                <TextView
+                    android:id="@+id/btnOptions"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/imgProfilePicture"
+                    android:layout_width="76dp"
+                    android:layout_height="76dp"
+                    android:layout_alignParentBottom="true"
+                    android:layout_alignParentLeft="true"
+                    android:layout_marginLeft="16dp"
+                    android:padding="2dp"
+                    android:scaleType="centerCrop" />
+                </RelativeLayout>
+
+                <!-- 3. DADOS DO USUÁRIO E AÇÕES -->
+                <LinearLayout
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:background="#FFFFFF"
+                    android:gravity="left"
+                    android:orientation="vertical"
+                    android:paddingLeft="16dp"
+                    android:paddingTop="8dp"
+                    android:paddingRight="16dp"
+                    android:paddingBottom="14dp">
+
+                    <TextView
+                        android:id="@+id/txtName"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="left"
+                        android:singleLine="true"
+                        android:text="Name"
+                        android:textColor="#14181C"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/txtUsername"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="left"
+                        android:singleLine="true"
+                        android:text="Username"
+                        android:textColor="#653EF0"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/txtBio"
+                        android:layout_width="fill_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:gravity="left"
+                        android:lineSpacingExtra="2dp"
+                        android:maxLines="5"
+                        android:text="Bio"
+                        android:textColor="#555E68"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/btnReadMore"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp"
+                        android:text="Read More..."
+                        android:textColor="#00ACC1"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:gravity="left|center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/txtFollowersCount"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0 Followers"
+                            android:textColor="#14181C"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginLeft="10dp"
+                            android:layout_marginRight="10dp"
+                            android:text="•"
+                            android:textColor="#9AA4B2"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/txtFollowingCount"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0 Following"
+                            android:textColor="#14181C"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="fill_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:orientation="horizontal">
+
+                            <Button
+                                android:id="@+id/btnEdit"
+                                android:layout_width="0dp"
+                                android:layout_height="34dp"
+                                android:layout_weight="1"
+                                android:background="#00BCD4"
+                                android:text="Edit Profile"
+                                android:textColor="#FFFFFF"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+
+                            <Button
+                                android:id="@+id/btnExit"
+                                android:layout_width="0dp"
+                                android:layout_height="34dp"
+                                android:layout_marginLeft="8dp"
+                                android:layout_weight="1"
+                                android:background="#E4E7EC"
+                                android:text="Log Out"
+                                android:textColor="#2C333A"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- Divisória limpa antes dos posts -->
+                        <View
+                            android:layout_width="fill_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginBottom="10dp"
+                            android:background="#DDE1E6" />
+
+                        <!-- 4. POSTS DO USUÁRIO -->
+                        <LinearLayout
+                            android:id="@+id/postsContainer"
+                            android:layout_width="fill_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:paddingLeft="10dp"
+                            android:paddingRight="10dp"
+                            android:paddingBottom="16dp" />
+
+                        </LinearLayout>
+</ScrollView>

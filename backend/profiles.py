@@ -420,6 +420,29 @@ def upload_profile_pic():
     except Exception as e:
         print(f"[UPLOAD-PROFILE ERRO]: {e}")
         return jsonify({"status": "error", "message": str(e)}), 500
+@profile_bp.route("/change-name",methods=["POST"])
+def change_name():
+    data = request.get_json()
+    username = data.get("username")
+    if username == g.username:
+        new_name = data.get("new_name")
+        if len(new_name) >= 100:
+            return jsonify({"status":"name too long"}),400
+        try:
+            conn = get_db()
+            cur = conn.cursor()
+            cur.execute("""UPDATE login
+                SET name = %s
+            WHERE username = %s""",(new_name, username))
+        except Exception as e:
+            return jsonify({"status":"SERVER ERROR"}),500
+        finally:
+            conn.commit()
+            cur.close()
+            conn.close()
+        return jsonify({"status":"Your name has updated, Good name!"}),200
+    else:
+        return jsonify({"status":"forbidden"}),403
 @profile_bp.route("/view-profile-picture", methods=["POST"])
 def get_profile_pic():
     data = request.get_json(silent=True) or {}
