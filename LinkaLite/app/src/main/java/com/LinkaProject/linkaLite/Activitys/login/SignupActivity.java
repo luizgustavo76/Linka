@@ -1,13 +1,15 @@
 package com.LinkaProject.linkaLite;
 
 import com.LinkaProject.linkaLite.R;
-import android.app.Activity;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 import org.json.JSONObject;
@@ -15,13 +17,18 @@ import org.json.JSONException;
 
 public class SignupActivity extends BaseActivity {
     private static final String TAG = "LinkaSignup";
+    private static final int PICK_IMAGE_REQUEST = 1001;
 
     private EditText edtUsername;
+    private EditText edtName;
     private EditText edtPassword;
     private EditText edtRetypePassword;
     private EditText edtEmail;
     private TextView txtGoToSignin;
     private Button btnRegister;
+    private ImageButton btnChangePicture;
+    private ImageView imgProfile;
+    private Uri pendingAvatarUri = null;
     private String serverUrl = "https://linka-ztg3.onrender.com";
 
     @Override
@@ -49,11 +56,23 @@ public class SignupActivity extends BaseActivity {
         setContentView(R.layout.activity_register);
 
         edtUsername = (EditText) findViewById(R.id.edtUsername);
-        edtPassword = (EditText) findViewById(R.id.edtPassword); 
+        edtName = (EditText) findViewById(R.id.edtName);
+        edtPassword = (EditText) findViewById(R.id.edtPassword);
         edtRetypePassword = (EditText) findViewById(R.id.edtRetypePassword);
         edtEmail = (EditText) findViewById(R.id.edtEmail);
         txtGoToSignin = (TextView) findViewById(R.id.txtGoToSignin);
         btnRegister = (Button) findViewById(R.id.btnRegister);
+        btnChangePicture = (ImageButton) findViewById(R.id.btnChangePicture);
+        imgProfile = (ImageView) findViewById(R.id.imgProfile);
+
+        if (btnChangePicture != null) {
+            btnChangePicture.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    openGallery();
+                }
+            });
+        }
 
         txtGoToSignin.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -68,12 +87,13 @@ public class SignupActivity extends BaseActivity {
             @Override
             public void onClick(View v) {
                 final String username = edtUsername.getText().toString().trim();
+                final String name = (edtName != null) ? edtName.getText().toString().trim() : "";
                 final String password = edtPassword.getText().toString().trim();
                 final String email = edtEmail.getText().toString().trim();
                 String passwordRetyped = edtRetypePassword.getText().toString().trim();
 
-                if (username.length() == 0 || password.length() == 0 || email.length() == 0) {
-                    Toast.makeText(SignupActivity.this, "Fill all fields!", Toast.LENGTH_SHORT).show();
+                if (username.length() == 0 || password.length() == 0) {
+                    Toast.makeText(SignupActivity.this, "Fill username and password!", Toast.LENGTH_SHORT).show();
                     return;
                 }
 
@@ -92,6 +112,9 @@ public class SignupActivity extends BaseActivity {
                         try {
                             JSONObject jsonRegister = new JSONObject();
                             jsonRegister.put("username", username);
+                            if (name.length() > 0) {
+                                jsonRegister.put("name", name);
+                            }
                             jsonRegister.put("senha", password);    // Envia 'senha' para casar com o backend Flask
                             jsonRegister.put("password", password); // Envia 'password' por compatibilidade
                             jsonRegister.put("email", email);
@@ -107,31 +130,47 @@ public class SignupActivity extends BaseActivity {
                             // Utiliza o motor centralizado com suporte a Conscrypt, Follow Redirects e SSL Fallback
                             final String response = request.requestHTTP(targetUrl, "POST", jsonRegister, 0, SignupActivity.this);
 
-                            runOnUiThread(new Runnable() {
-                                @Override
-                                public void run() {
-                                    btnRegister.setEnabled(true);
+                            if (response != null && response.length() > 0) {
+                                Log.d(TAG, "Resposta do registro: " + response);
 
-                                    if (response != null && response.length() > 0) {
-                                        Log.d(TAG, "Resposta do registro: " + response);
-                                        
-                                        config cfg = new config();
-                                        cfg.updateCfg(SignupActivity.this, "config.cfg", "FAST_LOGIN", "username", username);
-                                        cfg.updateCfg(SignupActivity.this, "config.cfg", "FAST_LOGIN", "password", password);
-                                        
-                                        String newToken = tokenManager.newSession(SignupActivity.this);
-                                        cfg.updateCfg(SignupActivity.this, "config.cfg", "FAST_LOGIN", "token_session", newToken);
+                                config cfg = new config();
+                                cfg.updateCfg(SignupActivity.this, "config.cfg", "FAST_LOGIN", "username", username);
+                                cfg.updateCfg(SignupActivity.this, "config.cfg", "FAST_LOGIN", "password", password);
 
+                                String newToken = tokenManager.newSession(SignupActivity.this);
+                                cfg.updateCfg(SignupActivity.this, "config.cfg", "FAST_LOGIN", "token_session", newToken);
+
+                                if (pendingAvatarUri != null) {
+                                    String uploadUrl = baseUrl + "/upload-profile";
+                                    String uploadResult = UploadTask.uploadProfilePicture(
+                                            SignupActivity.this,
+                                            pendingAvatarUri,
+                                            uploadUrl,
+                                            username
+                                    );
+                                    Log.d(TAG, "Upload inicial de avatar: " + uploadResult);
+                                }
+
+                                runOnUiThread(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        btnRegister.setEnabled(true);
                                         Toast.makeText(SignupActivity.this, "Account created successfully!", Toast.LENGTH_SHORT).show();
                                         Intent intent = new Intent(SignupActivity.this, HomeActivity.class);
                                         startActivity(intent);
-                                        finish(); 
-                                    } else {
-                                        Log.e(TAG, "Falha no registro. Resposta vazia do servidor.");
+                                        finish();
+                                    }
+                                });
+                            } else {
+                                Log.e(TAG, "Falha no registro. Resposta vazia do servidor.");
+                                runOnUiThread(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        btnRegister.setEnabled(true);
                                         Toast.makeText(SignupActivity.this, "Connection with server has failed", Toast.LENGTH_SHORT).show();
                                     }
-                                }
-                            });
+                                });
+                            }
 
                         } catch (Exception e) {
                             Log.e(TAG, "Exceção durante o cadastro: ", e);
@@ -148,4 +187,26 @@ public class SignupActivity extends BaseActivity {
             }
         });
     }
-}
+
+    private void openGallery() {
+        Intent intent = new Intent(Intent.ACTION_PICK, android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+        intent.setType("image/*");
+        startActivityForResult(intent, PICK_IMAGE_REQUEST);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == PICK_IMAGE_REQUEST && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            Uri selectedImageUri = data.getData();
+            Uri safeUri = UploadTask.copyUriToCache(this, selectedImageUri, "signup_avatar_temp.jpg");
+            pendingAvatarUri = (safeUri != null) ? safeUri : selectedImageUri;
+
+            if (imgProfile != null) {
+                imgProfile.setImageURI(null);
+                imgProfile.setImageURI(pendingAvatarUri);
+            }
+        }
+    }
+}}

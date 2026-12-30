@@ -92,24 +92,19 @@ public class PostCardRenderer {
 
     public static String resolveDisplayName(JSONObject obj, String nameKey, String usernameKey) {
         if (obj == null) return "";
-        String name = obj.optString(nameKey, "").trim();
-        if (name.length() > 0 && !"null".equalsIgnoreCase(name)) {
-            return name;
-        }
         return formatHandle(obj.optString(usernameKey, ""));
     }
 
     public void bindAuthorIdentity(JSONObject post, TextView tvName, TextView tvUsername) {
         String handle = formatHandle(post != null ? post.optString("username", "") : "");
-        String displayName = resolveDisplayName(post, "name", "username");
 
         if (tvName != null) {
-            tvName.setText(displayName);
-            tvName.setVisibility(displayName.length() > 0 ? View.VISIBLE : View.GONE);
+            tvName.setText(handle);
+            tvName.setVisibility(handle.length() > 0 ? View.VISIBLE : View.GONE);
         }
         if (tvUsername != null) {
-            tvUsername.setText(handle);
-            tvUsername.setVisibility(handle.length() > 0 ? View.VISIBLE : View.GONE);
+            tvUsername.setText("");
+            tvUsername.setVisibility(View.GONE);
         }
     }
 
@@ -402,7 +397,6 @@ public class PostCardRenderer {
         JSONObject repostObj = post.optJSONObject("repost");
         int repostId = (repostObj != null) ? repostObj.optInt("original_id", -1) : post.optInt("repost_id", -1);
         final String repostUser = (repostObj != null) ? repostObj.optString("username", "") : post.optString("repost_username", "");
-        String repostName = (repostObj != null) ? repostObj.optString("name", "") : post.optString("repost_name", "");
         String repostText = (repostObj != null) ? repostObj.optString("text_post", "") : post.optString("repost_text", "");
         String repostDate = (repostObj != null) ? repostObj.optString("relative_datetime", repostObj.optString("datetime", "")) : post.optString("repost_datetime", "");
         String repostAvatar = (repostObj != null) ? repostObj.optString("avatar_url", "") : post.optString("repost_avatar_url", "");
@@ -443,26 +437,14 @@ public class PostCardRenderer {
         headerRow.addView(avatarView);
 
         String handle = formatHandle(repostUser);
-        String displayName = (repostName != null && repostName.trim().length() > 0 && !"null".equalsIgnoreCase(repostName.trim()))
-                ? repostName.trim()
-                : handle;
 
         LinearLayout identityCol = new LinearLayout(context);
         identityCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
         identityCol.setOrientation(LinearLayout.VERTICAL);
 
-        TextView tvName = new TextView(context);
-        tvName.setTextSize(13);
-        tvName.setTypeface(null, Typeface.BOLD);
-        tvName.setTextColor(Color.parseColor("#222222"));
-        tvName.setSingleLine(true);
-        tvName.setEllipsize(TextUtils.TruncateAt.END);
-        tvName.setText(displayName);
-        identityCol.addView(tvName);
-
         if (handle.length() > 0) {
             TextView tvUser = new TextView(context);
-            tvUser.setTextSize(10);
+            tvUser.setTextSize(12);
             tvUser.setTypeface(null, Typeface.BOLD);
             tvUser.setTextColor(Color.parseColor("#653EF0"));
             tvUser.setSingleLine(true);
