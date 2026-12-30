@@ -8,9 +8,14 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.text.Editable;
+import android.text.InputFilter;
+import android.text.InputType;
 import android.text.TextWatcher;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -19,6 +24,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
@@ -48,6 +54,12 @@ public class LinkaColorPickerOverlay {
         parseInitialColor(initialColor);
     }
 
+    private int dp(float val) {
+        return Math.max(1, Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, val, activity.getResources().getDisplayMetrics()
+        )));
+    }
+
     private void parseInitialColor(String raw) {
         if (raw == null) return;
         String cleaned = raw.trim();
@@ -74,17 +86,14 @@ public class LinkaColorPickerOverlay {
         ViewGroup contentParent = (ViewGroup) activity.findViewById(android.R.id.content);
         if (contentParent == null) return;
 
-        int density = (int) activity.getResources().getDisplayMetrics().density;
-
         rootOverlay = new FrameLayout(activity);
         rootOverlay.setLayoutParams(new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.FILL_PARENT,
-                ViewGroup.LayoutParams.FILL_PARENT
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
         ));
         rootOverlay.setBackgroundColor(Color.parseColor("#B3000000"));
         rootOverlay.setClickable(true);
         rootOverlay.setFocusable(true);
-
         rootOverlay.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -92,46 +101,61 @@ public class LinkaColorPickerOverlay {
             }
         });
 
+        ScrollView scrollWrapper = new ScrollView(activity);
+        scrollWrapper.setFillViewport(true);
+        FrameLayout.LayoutParams scrollParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+        );
+        scrollWrapper.setLayoutParams(scrollParams);
+
+        FrameLayout centerBox = new FrameLayout(activity);
+        centerBox.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+        centerBox.setPadding(dp(18), dp(24), dp(18), dp(24));
+
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(LinearLayout.VERTICAL);
-        int pad = 14 * density;
+        int pad = dp(14);
         card.setPadding(pad, pad, pad, pad);
+        card.setMinimumWidth(dp(260));
 
         GradientDrawable cardBg = new GradientDrawable();
         cardBg.setColor(Color.parseColor("#1E1E1E"));
-        cardBg.setCornerRadius(6 * density);
-        cardBg.setStroke(1 * density, Color.parseColor("#3C3C3C"));
+        cardBg.setCornerRadius(dp(6));
+        cardBg.setStroke(dp(1), Color.parseColor("#3C3C3C"));
         card.setBackgroundDrawable(cardBg);
         card.setClickable(true);
+        card.setFocusable(true);
 
         FrameLayout.LayoutParams cardParams = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.FILL_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.CENTER
         );
-        cardParams.leftMargin = 18 * density;
-        cardParams.rightMargin = 18 * density;
         card.setLayoutParams(cardParams);
 
         TextView title = new TextView(activity);
         title.setText("COLOR PICKER");
         title.setTextColor(Color.parseColor("#CCCCCC"));
-        title.setTextSize(12f);
-        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        title.setTypeface(null, Typeface.BOLD);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.FILL_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
         );
-        titleParams.bottomMargin = 10 * density;
+        titleParams.bottomMargin = dp(10);
         title.setLayoutParams(titleParams);
         card.addView(title);
 
         svSquareView = new SvSquareView(activity);
         LinearLayout.LayoutParams svParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.FILL_PARENT,
-                165 * density
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(180)
         );
-        svParams.bottomMargin = 12 * density;
+        svParams.bottomMargin = dp(12);
         svSquareView.setLayoutParams(svParams);
         card.addView(svSquareView);
 
@@ -139,50 +163,53 @@ public class LinkaColorPickerOverlay {
         controlsRow.setOrientation(LinearLayout.HORIZONTAL);
         controlsRow.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.FILL_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
         );
-        rowParams.bottomMargin = 14 * density;
+        rowParams.bottomMargin = dp(14);
         controlsRow.setLayoutParams(rowParams);
 
         previewSwatch = new View(activity);
-        LinearLayout.LayoutParams swatchParams = new LinearLayout.LayoutParams(
-                34 * density,
-                34 * density
-        );
-        swatchParams.rightMargin = 10 * density;
+        LinearLayout.LayoutParams swatchParams = new LinearLayout.LayoutParams(dp(36), dp(36));
+        swatchParams.rightMargin = dp(10);
         previewSwatch.setLayoutParams(swatchParams);
         controlsRow.addView(previewSwatch);
 
         hueSeekBar = new SeekBar(activity);
         hueSeekBar.setMax(360);
         hueSeekBar.setProgress((int) hue);
-        hueSeekBar.setProgressDrawable(createHueDrawable(density));
-        hueSeekBar.setThumb(createThumbDrawable(density));
+        hueSeekBar.setProgressDrawable(createHueDrawable());
+        hueSeekBar.setThumb(createThumbDrawable());
+        hueSeekBar.setMinimumHeight(dp(24));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            hueSeekBar.setSplitTrack(false);
+        }
         LinearLayout.LayoutParams hueParams = new LinearLayout.LayoutParams(
                 0,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 1f
         );
-        hueParams.rightMargin = 10 * density;
+        hueParams.rightMargin = dp(10);
         hueSeekBar.setLayoutParams(hueParams);
         controlsRow.addView(hueSeekBar);
 
         hexInput = new EditText(activity);
         hexInput.setSingleLine(true);
+        hexInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+        hexInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(7)});
         hexInput.setTextColor(Color.parseColor("#E4E4E4"));
-        hexInput.setTextSize(13f);
-        hexInput.setTypeface(android.graphics.Typeface.MONOSPACE);
-        hexInput.setPadding(8 * density, 6 * density, 8 * density, 6 * density);
+        hexInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        hexInput.setTypeface(Typeface.MONOSPACE);
+        hexInput.setPadding(dp(8), dp(6), dp(8), dp(6));
 
         GradientDrawable inputBg = new GradientDrawable();
         inputBg.setColor(Color.parseColor("#252526"));
-        inputBg.setCornerRadius(4 * density);
-        inputBg.setStroke(1 * density, Color.parseColor("#3C3C3C"));
+        inputBg.setCornerRadius(dp(4));
+        inputBg.setStroke(dp(1), Color.parseColor("#3C3C3C"));
         hexInput.setBackgroundDrawable(inputBg);
 
         LinearLayout.LayoutParams hexParams = new LinearLayout.LayoutParams(
-                86 * density,
+                dp(92),
                 ViewGroup.LayoutParams.WRAP_CONTENT
         );
         hexInput.setLayoutParams(hexParams);
@@ -194,23 +221,21 @@ public class LinkaColorPickerOverlay {
         buttonsRow.setOrientation(LinearLayout.HORIZONTAL);
         buttonsRow.setGravity(Gravity.RIGHT);
         buttonsRow.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.FILL_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
 
         Button btnCancel = new Button(activity);
         btnCancel.setText("Cancel");
         btnCancel.setTextColor(Color.parseColor("#CCCCCC"));
-        btnCancel.setTextSize(12f);
+        btnCancel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
         btnCancel.setBackgroundColor(Color.parseColor("#2D2D30"));
-        int btnPadH = 14 * density;
-        int btnPadV = 6 * density;
-        btnCancel.setPadding(btnPadH, btnPadV, btnPadH, btnPadV);
+        btnCancel.setPadding(dp(14), dp(6), dp(14), dp(6));
         LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
         );
-        cancelParams.rightMargin = 8 * density;
+        cancelParams.rightMargin = dp(8);
         btnCancel.setLayoutParams(cancelParams);
         btnCancel.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -223,10 +248,10 @@ public class LinkaColorPickerOverlay {
         Button btnApply = new Button(activity);
         btnApply.setText("Apply");
         btnApply.setTextColor(Color.parseColor("#FFFFFF"));
-        btnApply.setTextSize(12f);
-        btnApply.setTypeface(null, android.graphics.Typeface.BOLD);
+        btnApply.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        btnApply.setTypeface(null, Typeface.BOLD);
         btnApply.setBackgroundColor(Color.parseColor("#007ACC"));
-        btnApply.setPadding(btnPadH, btnPadV, btnPadH, btnPadV);
+        btnApply.setPadding(dp(14), dp(6), dp(14), dp(6));
         btnApply.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -293,11 +318,18 @@ public class LinkaColorPickerOverlay {
 
         syncUiFromHsv(true);
 
-        rootOverlay.addView(card);
+        centerBox.addView(card);
+        scrollWrapper.addView(centerBox);
+        rootOverlay.addView(scrollWrapper);
         contentParent.addView(rootOverlay);
+        rootOverlay.bringToFront();
+        rootOverlay.requestLayout();
     }
 
     public void dismiss() {
+        if (svSquareView != null) {
+            svSquareView.releaseBitmap();
+        }
         if (rootOverlay != null && rootOverlay.getParent() != null) {
             ((ViewGroup) rootOverlay.getParent()).removeView(rootOverlay);
         }
@@ -322,17 +354,19 @@ public class LinkaColorPickerOverlay {
     private void updatePreviewAndSquare(boolean updateHexField) {
         int color = currentColor();
         if (previewSwatch != null) {
-            int density = (int) activity.getResources().getDisplayMetrics().density;
             GradientDrawable swatchBg = new GradientDrawable();
             swatchBg.setColor(color);
-            swatchBg.setCornerRadius(4 * density);
-            swatchBg.setStroke(1 * density, Color.parseColor("#FFFFFF"));
+            swatchBg.setCornerRadius(dp(4));
+            swatchBg.setStroke(dp(1), Color.parseColor("#FFFFFF"));
             previewSwatch.setBackgroundDrawable(swatchBg);
         }
         if (updateHexField && hexInput != null) {
             isUpdatingFromCode = true;
-            hexInput.setText(formatHex(color));
-            hexInput.setSelection(hexInput.getText().length());
+            String hex = formatHex(color);
+            hexInput.setText(hex);
+            if (hexInput.hasFocus()) {
+                hexInput.setSelection(hex.length());
+            }
             isUpdatingFromCode = false;
         }
         if (svSquareView != null) {
@@ -340,7 +374,7 @@ public class LinkaColorPickerOverlay {
         }
     }
 
-    private GradientDrawable createHueDrawable(int density) {
+    private GradientDrawable createHueDrawable() {
         int[] spectrum = new int[]{
                 0xFFFF0000,
                 0xFFFFFF00,
@@ -351,16 +385,17 @@ public class LinkaColorPickerOverlay {
                 0xFFFF0000
         };
         GradientDrawable grad = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, spectrum);
-        grad.setCornerRadius(4 * density);
+        grad.setCornerRadius(dp(4));
+        grad.setSize(-1, dp(10));
         return grad;
     }
 
-    private GradientDrawable createThumbDrawable(int density) {
+    private GradientDrawable createThumbDrawable() {
         GradientDrawable thumb = new GradientDrawable();
         thumb.setShape(GradientDrawable.OVAL);
         thumb.setColor(Color.parseColor("#FFFFFF"));
-        thumb.setStroke(2 * density, Color.parseColor("#1E1E1E"));
-        thumb.setSize(16 * density, 16 * density);
+        thumb.setStroke(dp(2), Color.parseColor("#1E1E1E"));
+        thumb.setSize(dp(16), dp(16));
         return thumb;
     }
 
@@ -377,21 +412,32 @@ public class LinkaColorPickerOverlay {
         public SvSquareView(android.content.Context context) {
             super(context);
             cursorOuterPaint.setStyle(Paint.Style.STROKE);
-            cursorOuterPaint.setStrokeWidth(2f * getResources().getDisplayMetrics().density);
+            cursorOuterPaint.setStrokeWidth(dp(2f));
             cursorOuterPaint.setColor(Color.WHITE);
 
             cursorInnerPaint.setStyle(Paint.Style.STROKE);
-            cursorInnerPaint.setStrokeWidth(1.5f * getResources().getDisplayMetrics().density);
+            cursorInnerPaint.setStrokeWidth(dp(1.5f));
             cursorInnerPaint.setColor(Color.BLACK);
 
             borderPaint.setStyle(Paint.Style.STROKE);
-            borderPaint.setStrokeWidth(1f * getResources().getDisplayMetrics().density);
+            borderPaint.setStrokeWidth(dp(1f));
             borderPaint.setColor(Color.parseColor("#3C3C3C"));
+        }
+
+        void releaseBitmap() {
+            if (cachedBitmap != null && !cachedBitmap.isRecycled()) {
+                cachedBitmap.recycle();
+            }
+            cachedBitmap = null;
+            lastWidth = -1;
+            lastHeight = -1;
+            lastHue = -1f;
         }
 
         private void rebuildBitmapIfNeeded(int w, int h) {
             if (w <= 0 || h <= 0) return;
             if (cachedBitmap == null || w != lastWidth || h != lastHeight || Math.abs(hue - lastHue) > 0.01f) {
+                releaseBitmap();
                 Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
                 Canvas c = new Canvas(bmp);
 
@@ -436,10 +482,10 @@ public class LinkaColorPickerOverlay {
 
             float cx = saturation * w;
             float cy = (1f - value) * h;
-            float radius = 7f * getResources().getDisplayMetrics().density;
+            float radius = dp(7f);
 
             canvas.drawCircle(cx, cy, radius, cursorOuterPaint);
-            canvas.drawCircle(cx, cy, radius - 1.5f * getResources().getDisplayMetrics().density, cursorInnerPaint);
+            canvas.drawCircle(cx, cy, Math.max(1f, radius - dp(1.5f)), cursorInnerPaint);
             canvas.drawRect(new RectF(0, 0, w, h), borderPaint);
         }
 
