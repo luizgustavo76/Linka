@@ -91,6 +91,7 @@
                             android:singleLine="true"
                             android:ellipsize="end"
                             android:textStyle="bold"
+                            android:visibility="gone"
                             android:textSize="14sp"
                             android:textColor="#0F172A" />
 
@@ -101,8 +102,8 @@
                             android:singleLine="true"
                             android:ellipsize="end"
                             android:textStyle="bold"
-                            android:textSize="10sp"
-                            android:textColor="#653EF0" />
+                            android:textSize="14sp"
+                            android:textColor="#0F172A" />
                         </LinearLayout>
 
                         <Button
