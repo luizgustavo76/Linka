@@ -823,6 +823,24 @@ public class PostCardRenderer {
                 btnPlayVideo.setOnClickListener(new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
+                        final String playableUrl = VideoQualityResolver.applyQualityToVideoUrl(context, rawUrl);
+                        if (playableUrl == null || playableUrl.trim().length() == 0) {
+                            Log.e(TAG_VIDEO, "URL do video veio vazia ou nula!");
+                            Toast.makeText(context, "URL de vídeo inválida", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+
+                        android.content.SharedPreferences prefs =
+                                context.getSharedPreferences("linka_prefs", android.content.Context.MODE_PRIVATE);
+                        boolean useExternalPlayer = prefs.getBoolean("external_player_default", false);
+
+                        if (useExternalPlayer) {
+                            hideDiscreetOverlay(containerMedia);
+                            callbacks.onStopActiveVideo();
+                            openVideoInExternalPlayer(playableUrl);
+                            return;
+                        }
+
                         callbacks.onStopActiveVideo();
 
                         imgPost.setVisibility(View.GONE);
@@ -838,14 +856,7 @@ public class PostCardRenderer {
                             applyDimensions(containerMedia, imgPost, videoPost, exactH, true);
                         }
 
-                        final String playableUrl = VideoQualityResolver.applyQualityToVideoUrl(context, rawUrl);
                         Log.d(TAG_VIDEO, "Tentando reproduzir URL: " + playableUrl + " (rawUrl=" + rawUrl + ") | Dimensoes iniciais: " + w + "x" + h);
-
-                        if (playableUrl == null || playableUrl.trim().length() == 0) {
-                            Log.e(TAG_VIDEO, "URL do video veio vazia ou nula!");
-                            Toast.makeText(context, "URL de vídeo inválida", Toast.LENGTH_SHORT).show();
-                            return;
-                        }
 
                         final LinearLayout hud = getOrCreateDiscreetOverlay(containerMedia, videoPost);
                         if (hud != null) {
@@ -1123,7 +1134,32 @@ public class PostCardRenderer {
             videoPost.setLayoutParams(vp);
         }
     }
+    public void openVideoInExternalPlayer(String videoUrl) {
+        if (videoUrl == null || videoUrl.trim().length() == 0) {
+            Toast.makeText(context, "invalid url", Toast.LENGTH_SHORT).show();
+            return;
+        }
 
+        String resolvedUrl = VideoQualityResolver.applyQualityToVideoUrl(context, videoUrl);
+        Uri uri = Uri.parse(resolvedUrl);
+
+        Intent intent = new Intent(Intent.ACTION_VIEW);
+        intent.setDataAndType(uri, "video/*");
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+
+        // Em Android mais novo, ajuda a garantir permissão de leitura se algum provider for usado
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+        try {
+            Intent chooser = Intent.createChooser(intent, "Open video with");
+            if (!(context instanceof android.app.Activity)) {
+                chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
+            context.startActivity(chooser);
+        } catch (Exception e) {
+            Toast.makeText(context, "You dont have external players", Toast.LENGTH_SHORT).show();
+        }
+    }
     private void updateCarouselControls(int index, int total, TextView txtCount, Button btnPrev, Button btnNext) {
         if (total > 1) {
             if (txtCount != null) {

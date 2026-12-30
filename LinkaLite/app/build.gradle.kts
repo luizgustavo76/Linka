@@ -42,14 +42,8 @@ tasks.register("gerarResolucoesIcons") {
         val temAdvpng = comandoExiste("advpng")
         val temZopfli = comandoExiste("zopflipng")
 
-        // 1. Remove densidades redundantes (Android escala mdpi automaticamente desde a API 4)
-        listOf("drawable-ldpi", "drawable-hdpi", "drawable-xhdpi", "drawable-xxhdpi", "drawable-xxxhdpi")
-            .map { File(pastaRes, it) }
-            .filter { it.exists() }
-            .forEach { it.deleteRecursively() }
-
-        // 2. Gera apenas drawable-ldpi a partir dos PNGs soltos na raiz de app/
-        val destinoMdpi = File(pastaRes, "drawable-ldpi").apply { mkdirs() }
+        // 1. Base em mdpi (sem apagar pastas já existentes de res/)
+        val destinoMdpi = File(pastaRes, "drawable-mdpi").apply { mkdirs() }
         if (pastaOriginal.exists() && pastaOriginal.isDirectory) {
             pastaOriginal.listFiles()?.forEach { file ->
                 if (file.isFile && file.name.endsWith(".png", ignoreCase = true)) {
@@ -57,7 +51,7 @@ tasks.register("gerarResolucoesIcons") {
                     val arquivoDestino = File(destinoMdpi, file.name)
                     if (temConvert) {
                         ProcessBuilder("convert", file.absolutePath, "-strip", "-resize", dimensao, arquivoDestino.absolutePath)
-                            .inheritIO().start().waitFor()
+                        .inheritIO().start().waitFor()
                     } else {
                         file.copyTo(arquivoDestino, overwrite = true)
                     }
@@ -65,32 +59,32 @@ tasks.register("gerarResolucoesIcons") {
             }
         }
 
-        // 3. Espreme JPEGs dentro de src/main/res/
+        // 2. Espreme JPEGs dentro de src/main/res/
         if (temMogrify) {
             pastaRes.walkTopDown()
-                .filter { it.isFile && (it.extension.equals("jpg", true) || it.extension.equals("jpeg", true)) }
-                .forEach { jpg ->
-                    ProcessBuilder("mogrify", "-strip", "-resize", "320x320>", "-quality", "65", jpg.absolutePath)
-                        .inheritIO().start().waitFor()
-                }
+            .filter { it.isFile && (it.extension.equals("jpg", true) || it.extension.equals("jpeg", true)) }
+            .forEach { jpg ->
+                ProcessBuilder("mogrify", "-strip", "-resize", "640x640>", "-quality", "75", jpg.absolutePath)
+                .inheritIO().start().waitFor()
+            }
         }
 
-        // 4. Quantiza paleta (32 cores) e aplica Zopfli/AdvanceCOMP em todos os PNGs de res/
+        // 3. Quantiza paleta (64 cores — menos banding que 32) + Zopfli/AdvanceCOMP em res/
         pastaRes.walkTopDown()
-            .filter { it.isFile && it.extension.equals("png", ignoreCase = true) }
-            .forEach { png ->
-                if (temPngquant) {
-                    ProcessBuilder("pngquant", "32", "--force", "--ext", ".png", "--quality=40-65", "--skip-if-larger", png.absolutePath)
-                        .inheritIO().start().waitFor()
-                }
-                if (temAdvpng) {
-                    ProcessBuilder("advpng", "-z", "-4", png.absolutePath)
-                        .inheritIO().start().waitFor()
-                } else if (temZopfli) {
-                    ProcessBuilder("zopflipng", "-m", "-y", png.absolutePath, png.absolutePath)
-                        .inheritIO().start().waitFor()
-                }
+        .filter { it.isFile && it.extension.equals("png", ignoreCase = true) }
+        .forEach { png ->
+            if (temPngquant) {
+                ProcessBuilder("pngquant", "64", "--force", "--ext", ".png", "--quality=55-80", "--skip-if-larger", png.absolutePath)
+                .inheritIO().start().waitFor()
             }
+            if (temAdvpng) {
+                ProcessBuilder("advpng", "-z", "-4", png.absolutePath)
+                .inheritIO().start().waitFor()
+            } else if (temZopfli) {
+                ProcessBuilder("zopflipng", "-m", "-y", png.absolutePath, png.absolutePath)
+                .inheritIO().start().waitFor()
+            }
+        }
     }
 }
 
@@ -105,7 +99,7 @@ android {
     defaultConfig {
         applicationId = "com.LinkaProject.linkaLite"
         minSdk = 5
-        targetSdk = 10
+        targetSdk = 34
         versionCode = 3
         versionName = "3.0.1"
     }
@@ -144,13 +138,13 @@ android {
         getByName("release") {
             isMinifyEnabled = true
             isShrinkResources = true
-            isCrunchPngs = false
+            isCrunchPngs = true
             isDebuggable = false
             isJniDebuggable = false
             signingConfig = signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
+                          "proguard-rules.pro"
             )
         }
     }
@@ -197,64 +191,64 @@ tasks.register("espremerApkFinal") {
         val apkOriginal = File(apkDir, "app-release.apk")
         if (!apkOriginal.exists()) return@doLast
 
-        val tamanhoAntes = apkOriginal.length() / 1024
-        var apkAtual = apkOriginal
+            val tamanhoAntes = apkOriginal.length() / 1024
+            var apkAtual = apkOriginal
 
-        // 1. ReDex (se instalado)
-        if (comandoExiste("redex")) {
-            val apkRedex = File(apkDir, "app-release-redex.apk")
-            val status = ProcessBuilder("redex", apkAtual.absolutePath, "-o", apkRedex.absolutePath)
+            // 1. ReDex (se instalado)
+            if (comandoExiste("redex")) {
+                val apkRedex = File(apkDir, "app-release-redex.apk")
+                val status = ProcessBuilder("redex", apkAtual.absolutePath, "-o", apkRedex.absolutePath)
                 .inheritIO().start().waitFor()
-            if (status == 0 && apkRedex.exists()) apkAtual = apkRedex
-        }
-
-        // 2. Zopfli no ZIP inteiro + mantém resources.arsc sem compressão (Stored) para mmap no Android 2.x
-        if (comandoExiste("advzip")) {
-            ProcessBuilder("advzip", "-z", "-4", apkAtual.absolutePath)
-                .inheritIO().start().waitFor()
-            if (comandoExiste("zip")) {
-                ProcessBuilder("zip", "-0", "-q", apkAtual.absolutePath, "resources.arsc")
-                    .inheritIO().start().waitFor()
-            }
-        }
-
-        // 3. zipalign + assinatura V1/V2
-        val sdkDir = getAndroidSdkDir()
-        val latestBuildTools = sdkDir?.let { File(it, "build-tools") }
-            ?.listFiles()?.filter { it.isDirectory }?.maxByOrNull { it.name }
-
-        if (latestBuildTools != null) {
-            val zipalign = File(latestBuildTools, "zipalign")
-            val apksigner = File(latestBuildTools, "apksigner")
-            val apkAligned = File(apkDir, "app-release-aligned.apk")
-            val verName = android.defaultConfig.versionName ?: "release"
-            val apkFinal = File(apkDir, "LinkaLite-${verName}-ultra.apk")
-
-            if (zipalign.exists()) {
-                ProcessBuilder(zipalign.absolutePath, "-f", "-p", "4", apkAtual.absolutePath, apkAligned.absolutePath)
-                    .inheritIO().start().waitFor()
-                if (apkAligned.exists()) apkAtual = apkAligned
+                if (status == 0 && apkRedex.exists()) apkAtual = apkRedex
             }
 
-            if (apksigner.exists()) {
-                ProcessBuilder(
-                    apksigner.absolutePath, "sign",
-                    "--ks", file("chave-linka.jks").absolutePath,
-                    "--ks-key-alias", "linka_key",
-                    "--ks-pass", "pass:Luiz08102012",
-                    "--key-pass", "pass:Luiz08102012",
-                    "--v1-signing-enabled", "true",
-                    "--v2-signing-enabled", "true",
-                    "--out", apkFinal.absolutePath,
-                    apkAtual.absolutePath
-                ).inheritIO().start().waitFor()
-
-                if (apkFinal.exists()) {
-                    val tamanhoDepois = apkFinal.length() / 1024
-                    println("🔥 APK Final: ${apkFinal.name} | Antes: ${tamanhoAntes} KB -> Depois: ${tamanhoDepois} KB")
+            // 2. advzip + resources.arsc Stored (antes de assinar)
+            if (comandoExiste("advzip")) {
+                ProcessBuilder("advzip", "-z", "-4", apkAtual.absolutePath)
+                .inheritIO().start().waitFor()
+                if (comandoExiste("zip")) {
+                    ProcessBuilder("zip", "-0", "-q", apkAtual.absolutePath, "resources.arsc")
+                    .inheritIO().start().waitFor()
                 }
             }
-        }
+
+            // 3. zipalign + assinatura V1/V2
+            val sdkDir = getAndroidSdkDir()
+            val latestBuildTools = sdkDir?.let { File(it, "build-tools") }
+            ?.listFiles()?.filter { it.isDirectory }?.maxByOrNull { it.name }
+
+            if (latestBuildTools != null) {
+                val zipalign = File(latestBuildTools, "zipalign")
+                val apksigner = File(latestBuildTools, "apksigner")
+                val apkAligned = File(apkDir, "app-release-aligned.apk")
+                val verName = android.defaultConfig.versionName ?: "release"
+                val apkFinal = File(apkDir, "LinkaLite-${verName}-lean.apk")
+
+                if (zipalign.exists()) {
+                    ProcessBuilder(zipalign.absolutePath, "-f", "-p", "4", apkAtual.absolutePath, apkAligned.absolutePath)
+                    .inheritIO().start().waitFor()
+                    if (apkAligned.exists()) apkAtual = apkAligned
+                }
+
+                if (apksigner.exists()) {
+                    ProcessBuilder(
+                        apksigner.absolutePath, "sign",
+                        "--ks", file("chave-linka.jks").absolutePath,
+                                   "--ks-key-alias", "linka_key",
+                                   "--ks-pass", "pass:Luiz08102012",
+                                   "--key-pass", "pass:Luiz08102012",
+                                   "--v1-signing-enabled", "true",
+                                   "--v2-signing-enabled", "true",
+                                   "--out", apkFinal.absolutePath,
+                                   apkAtual.absolutePath
+                    ).inheritIO().start().waitFor()
+
+                    if (apkFinal.exists()) {
+                        val tamanhoDepois = apkFinal.length() / 1024
+                        println("APK Final: ${apkFinal.name} | Antes: ${tamanhoAntes} KB -> Depois: ${tamanhoDepois} KB")
+                    }
+                }
+            }
     }
 }
 
