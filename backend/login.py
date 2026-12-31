@@ -11,6 +11,7 @@ from flask import Blueprint, request, jsonify, current_app
 from werkzeug.security import generate_password_hash, check_password_hash
 import dotenv
 
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 env_path = os.path.join(BASE_DIR, "backend.env")
 if os.path.exists(env_path):
@@ -37,6 +38,7 @@ def create_db():
                 id SERIAL PRIMARY KEY,
                 username TEXT UNIQUE NOT NULL,
                 name TEXT,
+                entrance_date TEXT,
                 account_id TEXT UNIQUE,
                 password TEXT NOT NULL,
                 email TEXT UNIQUE NOT NULL
@@ -187,6 +189,9 @@ def _consultar_ban_tabela(conn, username, client_ip, device_uuid):
 @login_bp.route("/register", methods=["POST"])
 def register():
     try:
+        today = datetime.now()
+        day, month, year = today.day, today.month, today.year
+        full_date = f"{month}/{day}/{year}"
         dados = request.get_json(silent=True) or request.form or {}
         if not dados:
             return jsonify({"status": "data is missing"}), 400
@@ -222,8 +227,8 @@ def register():
             senha_com_hash = gerar_hash(password)
             account_id = token_hex(8)
             cur.execute(
-                "INSERT INTO login (username, password, email, name, account_id) VALUES (%s, %s, %s, %s, %s)",
-                (username, senha_com_hash, email, name, account_id)
+                "INSERT INTO login (username, password, email, name, account_id, entrance_date) VALUES (%s, %s, %s, %s, %s, %s)",
+                (username, senha_com_hash, email, name, account_id, full_date)
             )
 
             # 4. Cria o perfil base
