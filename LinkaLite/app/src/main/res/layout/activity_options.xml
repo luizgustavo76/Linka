@@ -4,34 +4,67 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#FFFFFF">
+    android:background="#F5F5F5">
 
-    <LinearLayout
+    <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:paddingLeft="12dp"
-        android:paddingRight="12dp"
-        android:paddingTop="10dp"
-        android:paddingBottom="10dp"
-        android:background="#FFFFFF">
+        android:paddingLeft="16dp"
+        android:paddingRight="16dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="6dp"
+        android:text="MEDIA"
+        android:textSize="12sp"
+        android:textColor="#666666" />
 
-        <CheckBox
-            android:id="@+id/btnExternalPlayer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Use an external player to play videos"
-            android:textColor="#222222" />
-        </LinearLayout>
+    <CheckBox
+        android:id="@+id/btnExternalPlayer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#FFFFFF"
+        android:paddingLeft="16dp"
+        android:paddingRight="16dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="14dp"
+        android:text="Use an external player to play videos"
+        android:textSize="15sp"
+        android:textColor="#222222" />
+    <CheckBox
+        android:id="@+id/btnAutomaticaPlay"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#FFFFFF"
+        android:paddingLeft="16dp"
+        android:paddingRight="16dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="14dp"
+        android:text="Videos in feed start automatic (Uses more Ram)"
+        android:textSize="15sp"
+        android:textColor="#222222" />
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#E0E0E0" />
 
-        <ListView
-            android:id="@+id/optionsListView"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:divider="#E8E8E8"
-            android:dividerHeight="1dp"
-            android:cacheColorHint="#E6E6E6" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingLeft="16dp"
+        android:paddingRight="16dp"
+        android:paddingTop="16dp"
+        android:paddingBottom="6dp"
+        android:text="NAVIGATION"
+        android:textSize="12sp"
+        android:textColor="#666666" />
 
-        </LinearLayout>
+    <ListView
+        android:id="@+id/optionsListView"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="#FFFFFF"
+        android:divider="#E8E8E8"
+        android:dividerHeight="1dp"
+        android:cacheColorHint="#FFFFFF" />
+
+    </LinearLayout>

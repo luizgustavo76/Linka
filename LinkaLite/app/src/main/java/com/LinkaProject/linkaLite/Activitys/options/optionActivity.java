@@ -18,12 +18,12 @@ public class optionActivity extends BaseActivity {
 
     private ListView optionsListView;
     private CheckBox btnExternalPlayer;
-
+    private CheckBox btnAutomaticPlay;
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_options);
-
+        btnAutomaticPlay = (Checkbox) findViewById(R.id.btnAutomaticPlay);
         btnExternalPlayer = (CheckBox) findViewById(R.id.btnExternalPlayer);
         optionsListView = (ListView) findViewById(R.id.optionsListView);
 
@@ -51,6 +51,17 @@ public class optionActivity extends BaseActivity {
                 public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
                     prefs.edit()
                             .putBoolean("external_player_default", isChecked)
+                            .apply();
+                }
+            });
+        }
+         if (btnAutomaticPlay != null) {
+            btnAutomaticPlay.setChecked(prefs.getBoolean("automatic_play_default", false));
+            btnAutomaticPlay.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                    prefs.edit()
+                            .putBoolean("automatic_play_default", isChecked)
                             .apply();
                 }
             });
