@@ -7,7 +7,9 @@ import android.widget.ImageButton;
 import android.widget.ListView;
 import android.widget.TextView;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -17,6 +19,8 @@ public class InboxActivity extends BaseActivity {
     private TextView tvInboxCount;
     private InboxAdapter adapter;
     private List<InboxItem> itemList;
+    private Set<String> seenRequestUsers;
+    private Set<Integer> seenNotificationIds;
     private String url = "";
     private String username = "";
 
@@ -35,6 +39,8 @@ public class InboxActivity extends BaseActivity {
         lvInbox = (ListView) findViewById(R.id.lvInbox);
         tvInboxCount = (TextView) findViewById(R.id.tvInboxCount);
         itemList = new ArrayList<InboxItem>();
+        seenRequestUsers = new HashSet<String>();
+        seenNotificationIds = new HashSet<Integer>();
 
         btnTopChat = (ImageButton) findViewById(R.id.btnTopChat);
         navHome = (ImageButton) findViewById(R.id.navHome);
@@ -52,7 +58,7 @@ public class InboxActivity extends BaseActivity {
             if (url.endsWith("/")) {
                 url = url.substring(0, url.length() - 1);
             }
-            username = fastLogin.getString("username");
+            username = fastLogin.getString("username").trim();
         } catch (JSONException e) {
             e.printStackTrace();
         }
@@ -61,24 +67,31 @@ public class InboxActivity extends BaseActivity {
             JSONObject payload = new JSONObject();
             payload.put("username", username);
 
-            // 1. Solicitações (/inbox) -> retorna {"inbox": [[receiver, remittee, message], ...]}
+            // 1. Pedidos de amizade continuam no /inbox
             String responseInbox = request.requestHTTP(url + "/inbox", "post", payload, InboxActivity.this);
             parseInboxRequests(responseInbox);
 
-            // 2. Notificações (/notifications) -> retorna [{"notifications": {"id": ..., "from_user": ..., "type": ..., "content": ...}}]
-            String responseNotifications = request.requestHTTP(url + "/notifications", "post", payload, InboxActivity.this);
-            parseNotifications(responseNotifications);
+            // 2. Novo inbox de notificações (/inbox-notifications), com fallback para /notifications
+            String responseInboxNotifs = request.requestHTTP(url + "/inbox-notifications", "post", payload, InboxActivity.this);
+            int beforeCount = itemList.size();
+            parseNotifications(responseInboxNotifs);
 
+            if (itemList.size() == beforeCount && isEmptyOrNull(responseInboxNotifs)) {
+                String responseLegacy = request.requestHTTP(url + "/notifications", "post", payload, InboxActivity.this);
+                parseNotifications(responseLegacy);
+            }
         } catch (Exception e) {
             e.printStackTrace();
         }
 
-        if (tvInboxCount != null) {
-            tvInboxCount.setText(String.valueOf(itemList.size()));
-        }
-
-        adapter = new InboxAdapter(this, itemList, url, username);
+        adapter = new InboxAdapter(this, itemList, url, username, new Runnable() {
+            @Override
+            public void run() {
+                updateInboxCount();
+            }
+        });
         lvInbox.setAdapter(adapter);
+        updateInboxCount();
 
         if (btnTopChat != null) {
             btnTopChat.setOnClickListener(new View.OnClickListener() {
@@ -131,8 +144,18 @@ public class InboxActivity extends BaseActivity {
         }
     }
 
+    private void updateInboxCount() {
+        if (tvInboxCount != null) {
+            tvInboxCount.setText(String.valueOf(itemList.size()));
+        }
+    }
+
+    private boolean isEmptyOrNull(String s) {
+        return s == null || s.trim().isEmpty() || "null".equalsIgnoreCase(s.trim());
+    }
+
     private void parseInboxRequests(String jsonStr) {
-        if (jsonStr == null || jsonStr.trim().length() == 0) return;
+        if (isEmptyOrNull(jsonStr)) return;
         try {
             JSONObject rootObject = new JSONObject(jsonStr);
             JSONArray inboxArray = rootObject.optJSONArray("inbox");
@@ -141,11 +164,11 @@ public class InboxActivity extends BaseActivity {
             for (int i = 0; i < inboxArray.length(); i++) {
                 JSONArray subArray = inboxArray.optJSONArray(i);
                 if (subArray != null && subArray.length() >= 2) {
-                    // Backend retorna [receiver, remittee, message]
-                    String sender = subArray.optString(1, "");
-                    String message = subArray.length() >= 3 ? subArray.optString(2, "") : "";
-                    if (sender != null && sender.trim().length() > 0 && !"null".equalsIgnoreCase(sender.trim())) {
-                        itemList.add(new InboxItem(-1, sender.trim(), message, "REQUEST", InboxItem.TYPE_REQUEST));
+                    String sender = subArray.optString(1, "").trim();
+                    String message = subArray.length() >= 3 ? subArray.optString(2, "").trim() : "";
+                    if (isEmptyOrNull(sender) || sender.equalsIgnoreCase(username)) continue;
+                    if (seenRequestUsers.add(sender.toLowerCase())) {
+                        itemList.add(new InboxItem(-1, sender, message, "REQUEST", "", InboxItem.TYPE_REQUEST));
                     }
                 }
             }
@@ -155,7 +178,7 @@ public class InboxActivity extends BaseActivity {
     }
 
     private void parseNotifications(String jsonStr) {
-        if (jsonStr == null || jsonStr.trim().length() == 0) return;
+        if (isEmptyOrNull(jsonStr)) return;
         try {
             String trimmed = jsonStr.trim();
             JSONArray notifArray = null;
@@ -165,6 +188,12 @@ public class InboxActivity extends BaseActivity {
             } else if (trimmed.startsWith("{")) {
                 JSONObject obj = new JSONObject(trimmed);
                 notifArray = obj.optJSONArray("notifications");
+                if (notifArray == null) {
+                    notifArray = obj.optJSONArray("items");
+                }
+                if (notifArray == null) {
+                    notifArray = obj.optJSONArray("inbox_notifications");
+                }
             }
 
             if (notifArray == null) return;
@@ -173,21 +202,51 @@ public class InboxActivity extends BaseActivity {
                 JSONObject itemObj = notifArray.optJSONObject(i);
                 if (itemObj == null) continue;
 
-                // Desembrulha {"notifications": {...}} se vier nesse formato; senão lê direto do item
                 JSONObject row = (itemObj.has("notifications") && !itemObj.isNull("notifications") && itemObj.optJSONObject("notifications") != null)
                         ? itemObj.optJSONObject("notifications")
                         : itemObj;
 
                 int notifId = row.optInt("id", -1);
-                String fromUser = row.optString("from_user", "");
-                String notifType = row.optString("type", "NOTIFY");
-                String content = row.optString("content", "");
+                if (notifId > 0 && !seenNotificationIds.add(notifId)) {
+                    continue;
+                }
 
-                if (fromUser == null || fromUser.trim().length() == 0 || "null".equalsIgnoreCase(fromUser.trim())) {
+                String fromUser = row.optString("from_user", "").trim();
+                if (isEmptyOrNull(fromUser)) {
+                    fromUser = row.optString("actor_username", "").trim();
+                }
+                if (isEmptyOrNull(fromUser)) {
+                    fromUser = row.optString("username", "").trim();
+                }
+
+                String notifType = row.optString("type", "").trim();
+                if (isEmptyOrNull(notifType)) {
+                    notifType = row.optString("action_type", "INBOX").trim();
+                }
+
+                String content = row.optString("content", "").trim();
+                if (isEmptyOrNull(content)) {
+                    content = row.optString("message", "").trim();
+                }
+
+                String actionUrl = row.optString("action_url", "").trim();
+                if (isEmptyOrNull(actionUrl)) {
+                    actionUrl = row.optString("url", "").trim();
+                }
+
+                // Evita lixo de auto-interação sem conteúdo útil
+                boolean isSelf = !isEmptyOrNull(fromUser) && !isEmptyOrNull(username) && fromUser.equalsIgnoreCase(username);
+                if (isSelf && isEmptyOrNull(content)) {
+                    continue;
+                }
+                if (isEmptyOrNull(fromUser) && isEmptyOrNull(content) && notifId <= 0) {
+                    continue;
+                }
+                if (isEmptyOrNull(fromUser)) {
                     fromUser = "Linka";
                 }
 
-                itemList.add(new InboxItem(notifId, fromUser.trim(), content, notifType, InboxItem.TYPE_NOTIFICATION));
+                itemList.add(new InboxItem(notifId, fromUser, content, notifType, actionUrl, InboxItem.TYPE_NOTIFICATION));
             }
         } catch (Exception e) {
             e.printStackTrace();

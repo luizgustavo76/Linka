@@ -8,17 +8,23 @@ public class InboxItem {
     private String username;
     private String message;
     private String notifType;
+    private String actionUrl;
     private int type;
 
     public InboxItem(String username, String message) {
-        this(-1, username, message, "REQUEST", TYPE_REQUEST);
+        this(-1, username, message, "REQUEST", "", TYPE_REQUEST);
     }
 
     public InboxItem(int id, String username, String message, String notifType, int type) {
+        this(id, username, message, notifType, "", type);
+    }
+
+    public InboxItem(int id, String username, String message, String notifType, String actionUrl, int type) {
         this.id = id;
         this.username = username;
         this.message = message;
         this.notifType = notifType;
+        this.actionUrl = actionUrl;
         this.type = type;
     }
 
@@ -36,6 +42,10 @@ public class InboxItem {
 
     public String getNotifType() {
         return notifType;
+    }
+
+    public String getActionUrl() {
+        return actionUrl;
     }
 
     public int getType() {
