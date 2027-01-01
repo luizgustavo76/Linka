@@ -16,7 +16,7 @@ import traceback
 import linkosModule
 import mentions_module
 from embed_extractor import extract_embed_from_text
-
+from inbox_notifications import register_action
 base_dir = os.path.dirname(os.path.abspath(__file__))
 json_path = os.path.join(base_dir, "backend.json")
 
@@ -604,6 +604,13 @@ def new_comment():
 
         conn = get_db()
         cur = conn.cursor()
+        try:
+            cur.execute("SELECT username FROM posts WHERE post_id = %s",(post_id))
+            op = cur.fetchone()
+            author = op["username"] if op else None
+            register_action(username, author, "comment", f"linka://comment/{post_id}")
+        except:
+            print("error in register comment in inbox")
         try:
             if replied_comment is not None:
                 cur.execute(
