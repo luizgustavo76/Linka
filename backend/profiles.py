@@ -63,6 +63,7 @@ def create_table():
                 followers INTEGER DEFAULT 0,
                 following INTEGER DEFAULT 0,
                 hex_banner TEXT,
+                dm_is_open INTEGER DEFAULT 1;
                 profile_banner_color TEXT DEFAULT '#FF5722',
                 dm_header_color TEXT
             )
@@ -75,10 +76,84 @@ def create_table():
         cur.close()
         conn.close()
 
+@profile_bp.route("/suggest-dm", methods=["POST"])
+def suggest_dm():
+    data = request.get_json(silent=True) or {}
+    username = (data.get("username") or "").strip()
+    current_user = getattr(g, "username", None)
 
-# ==========================================
-# ROTAS DO PERFIL
-# ==========================================
+    if not username or username != current_user:
+        return jsonify({"status": "forbidden"}), 403
+
+    days = data.get("days", 30)
+    try:
+        days = max(1, min(int(days), 365))
+    except (ValueError, TypeError):
+        days = 30
+
+    limit = data.get("limit", 20)
+    try:
+        limit = max(1, min(int(limit), 50))
+    except (ValueError, TypeError):
+        limit = 20
+
+    conn = None
+    cur = None
+    try:
+        conn = get_db()
+        cur = conn.cursor()
+
+        # Usa atividade recente em posts/comments/stars como proxy de "ativo"
+        # (não exige coluna last_active no banco).
+        cur.execute(
+            """
+            WITH recent_activity AS (
+                SELECT username, MAX(datetime) AS last_seen
+                FROM posts
+                WHERE username IS NOT NULL AND username <> ''
+                GROUP BY username
+
+                UNION ALL
+
+                SELECT c.username, MAX(p.datetime) AS last_seen
+                FROM comments c
+                INNER JOIN posts p ON p.id = c.post_id
+                WHERE c.username IS NOT NULL AND c.username <> ''
+                GROUP BY c.username
+            ),
+            aggregated AS (
+                SELECT username, MAX(last_seen) AS last_seen
+                FROM recent_activity
+                GROUP BY username
+            )
+            SELECT pr.username, a.last_seen
+            FROM profiles pr
+            INNER JOIN aggregated a ON a.username = pr.username
+            WHERE pr.dm_is_open = 1
+              AND pr.username <> %s
+              AND a.last_seen >= NOW() - (%s || ' days')::interval
+            ORDER BY a.last_seen DESC
+            LIMIT %s
+            """,
+            (username, days, limit),
+        )
+        rows = cur.fetchall()
+
+        suggestions = [
+            {
+                "username": row["username"],
+                "last_seen": str(row["last_seen"]) if row.get("last_seen") else None,
+            }
+            for row in rows
+        ]
+        return jsonify({"suggestions": suggestions}), 200
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+    finally:
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
 @profile_bp.route("/suggest-follow", methods=["POST"])
 def suggest_follow():
     data = request.get_json(silent=True) or {}
