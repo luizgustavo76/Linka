@@ -1,7 +1,6 @@
 import os
 import re
 import json
-import random
 import requests
 from PIL import ImageFile
 import psycopg2
@@ -17,9 +16,15 @@ import linkosModule
 import mentions_module
 from embed_extractor import extract_embed_from_text
 from inbox_notifications import register_action
-base_dir = os.path.dirname(os.path.abspath(__file__))
-json_path = os.path.join(base_dir, "backend.json")
 
+base_dir = os.path.dirname(os.path.abspath(__file__))
+env_path = os.path.join(base_dir, "backend.env")
+if os.path.exists(env_path):
+    load_dotenv(env_path)
+else:
+    load_dotenv("backend.env")
+
+json_path = os.path.join(base_dir, "backend.json")
 with open(json_path, "r") as f:
     modules_flags = json.load(f)
 
@@ -33,6 +38,7 @@ if root_flags.get("redis"):
     REDIS_URL = os.getenv("REDIS_URL")
     if REDIS_URL:
         r = redis_lib.Redis.from_url(REDIS_URL, decode_responses=True)
+
 if root_flags.get("twitter"):
     import twitter_federation.posts as twitter
 if root_flags.get("threads"):
@@ -45,11 +51,25 @@ if root_flags.get("mastodon-federation"):
     import mastodon_federation.posts as mastodon
 
 post_bp = Blueprint("post", __name__)
-load_dotenv("backend.env")
 DATABASE_URL = os.getenv("DATABASE_URL")
 MY_DOMINIO_PROXY = os.getenv("MY_DOMINIO_PROXY", "http://luiz.nekomist.ovh").rstrip("/")
 
 bg_executor = ThreadPoolExecutor(max_workers=5)
+
+
+def invalidate_home_feed_cache():
+    if not (root_flags.get("redis") and r):
+        return
+    try:
+        cursor = 0
+        while True:
+            cursor, keys = r.scan(cursor=cursor, match="feed:home:*", count=200)
+            if keys:
+                r.delete(*keys)
+            if cursor == 0:
+                break
+    except Exception:
+        pass
 
 
 def get_db():
@@ -137,41 +157,37 @@ def check_and_update_missing_dimensions():
     cur = conn.cursor()
     try:
         cur.execute("""
-            SELECT id, media 
-            FROM posts 
-            WHERE media IS NOT NULL 
-              AND media != '' 
+            SELECT id, media
+            FROM posts
+            WHERE media IS NOT NULL
+              AND media != ''
               AND (width IS NULL OR width = '' OR heigth IS NULL OR heigth = '')
         """)
         missing_posts = cur.fetchall()
 
         for post in missing_posts:
-            post_id = post["id"]
-            media_url = post["media"]
-            w, h = get_image_dimensions(media_url)
+            w, h = get_image_dimensions(post["media"])
             if w and h:
                 cur.execute(
                     "UPDATE posts SET width = %s, heigth = %s WHERE id = %s",
-                    (w, h, post_id)
+                    (w, h, post["id"])
                 )
 
         cur.execute("""
-            SELECT id, media_url 
-            FROM post_media 
-            WHERE media_url IS NOT NULL 
-              AND media_url != '' 
+            SELECT id, media_url
+            FROM post_media
+            WHERE media_url IS NOT NULL
+              AND media_url != ''
               AND (width IS NULL OR width = '' OR heigth IS NULL OR heigth = '')
         """)
         missing_media = cur.fetchall()
 
         for media in missing_media:
-            media_id = media["id"]
-            media_url = media["media_url"]
-            w, h = get_image_dimensions(media_url)
+            w, h = get_image_dimensions(media["media_url"])
             if w and h:
                 cur.execute(
                     "UPDATE post_media SET width = %s, heigth = %s WHERE id = %s",
-                    (w, h, media_id)
+                    (w, h, media["id"])
                 )
 
         conn.commit()
@@ -295,23 +311,18 @@ def get_relative_time(post_date):
 
     if seconds < 60:
         return "just now"
-    
     minutes = seconds // 60
     if minutes < 60:
         return f"{minutes} minutes ago"
-    
     hours = minutes // 60
     if hours < 24:
         return f"{hours} hours ago"
-    
     days = hours // 24
     if days < 30:
         return f"{days} days ago"
-    
     months = days // 30
     if months < 12:
         return f"{months} month ago" if months == 1 else f"{months} months ago"
-    
     years = days // 365
     return f"{years} year ago" if years == 1 else f"{years} years ago"
 
@@ -421,7 +432,7 @@ def view_profile_posts():
     if isinstance(username, list) and len(username) > 0:
         username = username[0]
     username = str(username).strip() if username else ""
-    
+
     conn = get_db()
     cur = conn.cursor()
     try:
@@ -464,6 +475,9 @@ def view_profile_posts():
 def view_post():
     data = request.get_json(silent=True) or {}
     post_id = data.get("post_id")
+    if post_id is None:
+        return jsonify({"error": "post_id is missing"}), 400
+
     conn = get_db()
     cur = conn.cursor()
     try:
@@ -474,7 +488,7 @@ def view_post():
             WHERE p.id = %s
         """, (post_id,))
         posts = cur.fetchall()
-        
+
         result = []
         for row in posts:
             res = dict(row)
@@ -482,7 +496,7 @@ def view_post():
                 res["datetime"] = str(res["datetime"])
             res["repost"] = build_repost_payload(res)
             result.append(res)
-            
+
         return jsonify(result), 200
     finally:
         cur.close()
@@ -495,11 +509,11 @@ def share_post_page(post_id):
     cur = conn.cursor()
     try:
         cur.execute("""
-            SELECT 
-                p.id, 
-                p.username, 
-                p.text_post, 
-                p.datetime, 
+            SELECT
+                p.id,
+                p.username,
+                p.text_post,
+                p.datetime,
                 p.media,
                 p.media_type,
                 p.thumbnail,
@@ -582,138 +596,145 @@ def new_comment():
     username = data.get("username")
     current_user = getattr(g, "username", None)
 
-    if username and username == current_user:
-        text_comment = data.get("text_comment") or data.get("text_post")
-        post_id = data.get("post_id")
-        raw_replied = data.get("replied_comment")
-        image = data.get("image")
-        width = data.get("width")
-        height = data.get("height")
-        if not text_comment or not post_id:
-            return jsonify({"status": "the informations is empty"}), 400
-
-        replied_comment = None
-        level_comment = 0
-
-        if raw_replied is not None and str(raw_replied).strip() != "" and str(raw_replied).strip().lower() != "null":
-            try:
-                replied_comment = int(raw_replied)
-                level_comment = 1
-            except (ValueError, TypeError):
-                return jsonify({"status": "invalid replied_comment"}), 400
-
-        conn = get_db()
-        cur = conn.cursor()
-        try:
-            cur.execute("SELECT username FROM posts WHERE post_id = %s",(post_id))
-            op = cur.fetchone()
-            author = op["username"] if op else None
-            register_action(username, author, "comment", f"linka://comment/{post_id}")
-        except:
-            print("error in register comment in inbox")
-        try:
-            if replied_comment is not None:
-                cur.execute(
-                    "SELECT id FROM comments WHERE id = %s AND post_id = %s",
-                    (replied_comment, post_id)
-                )
-                parent = cur.fetchone()
-                if not parent:
-                    return jsonify({"status": "parent comment not found"}), 404
-
-            cur.execute(
-                """
-                INSERT INTO comments
-                (image, width, height, text_comment, username, post_id, level_comment, replied_comment)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-                """,
-                (image, width, height, text_comment, username, post_id, level_comment, replied_comment)
-            )
-            cur.execute("SELECT username FROM posts WHERE id = %s", (post_id,))
-            op = cur.fetchone()
-            conn.commit()
-
-            linkosModule.add_linkos(username, 2)
-            post_owner = op["username"] if op else None
-            date = datetime.now()
-            if post_owner:
-                notificationsModule.CreateNotification(username, post_owner, date, "comment", text_comment)
-
-            if root_flags.get("redis") and r:
-                try:
-                    r.delete("feed:home:page_1")
-                except Exception:
-                    pass
-
-            return jsonify({"status": "the comment has been created with sucess!"}), 200
-        except Exception as e:
-            conn.rollback()
-            return jsonify({"status": "error", "message": str(e)}), 500
-        finally:
-            cur.close()
-            conn.close()
-    else:
+    if not username or username != current_user:
         return jsonify({"status": "forbidden"}), 403
+
+    text_comment = data.get("text_comment") or data.get("text_post")
+    post_id = data.get("post_id")
+    raw_replied = data.get("replied_comment")
+    image = data.get("image")
+    width = data.get("width")
+    height = data.get("height")
+    if not text_comment or not post_id:
+        return jsonify({"status": "the informations is empty"}), 400
+
+    replied_comment = None
+    level_comment = 0
+
+    if raw_replied is not None and str(raw_replied).strip() != "" and str(raw_replied).strip().lower() != "null":
+        try:
+            replied_comment = int(raw_replied)
+            level_comment = 1
+        except (ValueError, TypeError):
+            return jsonify({"status": "invalid replied_comment"}), 400
+
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        if replied_comment is not None:
+            cur.execute(
+                "SELECT id FROM comments WHERE id = %s AND post_id = %s",
+                (replied_comment, post_id)
+            )
+            parent = cur.fetchone()
+            if not parent:
+                return jsonify({"status": "parent comment not found"}), 404
+
+        cur.execute(
+            """
+            INSERT INTO comments
+            (image, width, height, text_comment, username, post_id, level_comment, replied_comment)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+            """,
+            (image, width, height, text_comment, username, post_id, level_comment, replied_comment)
+        )
+        cur.execute("SELECT username FROM posts WHERE id = %s", (post_id,))
+        op = cur.fetchone()
+        conn.commit()
+
+        post_owner = op["username"] if op else None
+        if post_owner and post_owner != username:
+            try:
+                register_action(username, post_owner, "comment", f"linka://comment/{post_id}")
+            except Exception as e:
+                print(f"error in register comment in inbox: {e}")
+
+            date = datetime.now()
+            notificationsModule.CreateNotification(username, post_owner, date, "comment", text_comment)
+
+        linkosModule.add_linkos(username, 2)
+        invalidate_home_feed_cache()
+
+        return jsonify({"status": "the comment has been created with sucess!"}), 200
+    except Exception as e:
+        conn.rollback()
+        return jsonify({"status": "error", "message": str(e)}), 500
+    finally:
+        cur.close()
+        conn.close()
 
 
 @post_bp.route("/edit-post", methods=["POST"])
 def edit_post():
     data = request.get_json(silent=True) or {}
     username = data.get("username")
-    if username == getattr(g, "username", None):
-        text_post = data.get("text_post")
-        post_id = data.get("post_id")
-        conn = get_db()
-        cur = conn.cursor()
-        try:
-            cur.execute("UPDATE posts SET text_post = %s WHERE id = %s", (text_post, post_id))
-            conn.commit()
-
-            if root_flags.get("redis") and r:
-                try:
-                    r.delete("feed:home:page_1")
-                except Exception:
-                    pass
-
-            return jsonify({"status": "the post has edited"}), 200
-        except Exception as e:
-            conn.rollback()
-            return jsonify({"status": "error", "message": str(e)}), 500
-        finally:
-            cur.close()
-            conn.close()
-    else:
+    current_user = getattr(g, "username", None)
+    if not username or username != current_user:
         return jsonify({"status": "forbidden"}), 403
+
+    text_post = data.get("text_post")
+    post_id = data.get("post_id")
+    if not post_id:
+        return jsonify({"status": "post_id is missing"}), 400
+
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            "UPDATE posts SET text_post = %s WHERE id = %s AND username = %s RETURNING id",
+            (text_post, post_id, username)
+        )
+        updated = cur.fetchone()
+        conn.commit()
+
+        if not updated:
+            return jsonify({"status": "post not found or not owned by user"}), 404
+
+        invalidate_home_feed_cache()
+        return jsonify({"status": "the post has edited"}), 200
+    except Exception as e:
+        conn.rollback()
+        return jsonify({"status": "error", "message": str(e)}), 500
+    finally:
+        cur.close()
+        conn.close()
 
 
 @post_bp.route("/delete-post", methods=["POST"])
 def delete_post():
     data = request.get_json(silent=True) or {}
     username = data.get("username")
-    if username == getattr(g, "username", None):
-        post_id = data.get("post_id")
-        conn = get_db()
-        cur = conn.cursor()
-        try:
-            cur.execute("DELETE FROM posts WHERE id = %s", (post_id,))
-            cur.execute("DELETE FROM post_media WHERE post_id = %s", (post_id,))
-            conn.commit()
-
-            if root_flags.get("redis") and r:
-                try:
-                    r.delete("feed:home:page_1")
-                except Exception:
-                    pass
-
-            return jsonify({"status": "the post has deleted"}), 200
-        except Exception as e:
-            conn.rollback()
-            return jsonify({"status": "error", "message": str(e)}), 500
-        finally:
-            cur.close()
-            conn.close()
-    else:
+    current_user = getattr(g, "username", None)
+    if not username or username != current_user:
         return jsonify({"status": "forbidden"}), 403
+
+    post_id = data.get("post_id")
+    if not post_id:
+        return jsonify({"status": "post_id is missing"}), 400
+
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            "DELETE FROM posts WHERE id = %s AND username = %s RETURNING id",
+            (post_id, username)
+        )
+        deleted = cur.fetchone()
+        if not deleted:
+            conn.rollback()
+            return jsonify({"status": "post not found or not owned by user"}), 404
+
+        cur.execute("DELETE FROM post_media WHERE post_id = %s", (post_id,))
+        conn.commit()
+
+        invalidate_home_feed_cache()
+        return jsonify({"status": "the post has deleted"}), 200
+    except Exception as e:
+        conn.rollback()
+        return jsonify({"status": "error", "message": str(e)}), 500
+    finally:
+        cur.close()
+        conn.close()
 
 
 @post_bp.route("/view-comments", methods=["POST"])
@@ -734,9 +755,8 @@ def view_comments():
         )
         rows = cur.fetchall()
 
-        comments = []
-        for row in rows:
-            comments.append({
+        comments = [
+            {
                 "username": row["username"],
                 "text_comment": row["text_comment"],
                 "post_id": row["post_id"],
@@ -746,7 +766,9 @@ def view_comments():
                 "image": row["image"] or "",
                 "width": row["width"] or "",
                 "height": row["height"] or ""
-            })
+            }
+            for row in rows
+        ]
         return jsonify({"comments": comments}), 200
     finally:
         cur.close()
@@ -768,22 +790,21 @@ def get_internal_feed_posts():
         """)
         posts = cur.fetchall()
 
-        lista_posts = []
-        for post in posts:
-            repost_obj = build_repost_payload(post)
-            lista_posts.append({
+        return [
+            {
                 "id": post["id"],
                 "username": post["username"],
                 "text_post": post["text_post"],
                 "datetime": str(post["datetime"]) if post["datetime"] else "",
-                "repost": repost_obj,
+                "repost": build_repost_payload(post),
                 "repost_id": post.get("repost_id"),
                 "repost_username": post.get("repost_username") or "",
                 "repost_text": post.get("repost_text") or "",
                 "repost_media_url": post.get("repost_media_url") or "",
                 "repost_avatar_url": post.get("repost_avatar_url") or ""
-            })
-        return lista_posts
+            }
+            for post in posts
+        ]
     finally:
         cur.close()
         conn.close()
@@ -804,24 +825,21 @@ def fetch_single_federation(node_url):
     if is_local_node:
         try:
             if path == "/feed":
-                return get_internal_feed_posts() 
+                return get_internal_feed_posts()
 
             elif path.startswith("/feed/threads"):
                 if root_flags.get("threads") and 'threads' in globals():
                     query_params = parse_qs(parsed.query)
-                    
                     if "/search" in path:
                         search_term = query_params.get("q", query_params.get("g", ["brasil"]))[0]
                         if hasattr(threads, "fetch_threads_search_fast"):
                             return threads.fetch_threads_search_fast(query=search_term, limit=20)
-                    else:
-                        if hasattr(threads, "fetch_threads_posts"):
-                            return threads.fetch_threads_posts(limit=20)
+                    elif hasattr(threads, "fetch_threads_posts"):
+                        return threads.fetch_threads_posts(limit=20)
 
             elif path.startswith("/feed/twitter"):
                 if (root_flags.get("twitter") or root_flags.get("twitter-federation")) and 'twitter' in globals():
                     query_params = parse_qs(parsed.query)
-                    
                     if "/search" in path:
                         search_term = query_params.get("q", query_params.get("g", ["android"]))[0]
                         if hasattr(twitter, "fetch_twitter_search_fast"):
@@ -891,14 +909,9 @@ def parse_datetime_flexible(dt_str):
         return datetime.min
     if isinstance(dt_str, (int, float)):
         return datetime.fromtimestamp(dt_str)
-    
+
     dt_clean = str(dt_str).replace('T', ' ').replace('Z', '')
-    
-    formats = [
-        '%Y-%m-%d %H:%M:%S',
-        '%Y-%m-%d %H:%M:%S.%f',
-        '%Y-%m-%d'
-    ]
+    formats = ['%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M:%S.%f', '%Y-%m-%d']
     for fmt in formats:
         try:
             return datetime.strptime(dt_clean, fmt)
@@ -954,7 +967,7 @@ def view_external_posts():
 
     with ThreadPoolExecutor(max_workers=20) as executor:
         futures = [executor.submit(fetch_single_federation, url) for url in urls]
-        
+
         for future in as_completed(futures):
             try:
                 result = future.result()
@@ -975,9 +988,7 @@ def view_external_posts():
                             continue
                         elif isinstance(filters, str) and filters.lower() in text.lower():
                             continue
-
                     aggregated_posts.append(post)
-
             except Exception as e:
                 print(f"DEBUG - Erro na thread: {e}")
 
@@ -1005,208 +1016,205 @@ def new_post():
 
         username = data.get("username")
         current_user = getattr(g, "username", None)
-        if username == current_user:
-            text_post = data.get("text_post", "")
-            media = data.get("media")
-            media_type = data.get("media_type")
-            datetime_post = data.get("datetime") or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            width = data.get("width", "")
-            heigth = data.get("heigth", "")
+        if not username or username != current_user:
+            return jsonify({"status": "forbidden"}), 403
 
-            repost = data.get("repost")
-            original_id = None
-            username_repost = None
-            text_post_repost = None
-            datetime_repost = None
-            media_url_repost = None
-            width_repost = ""
-            height_repost = ""
+        text_post = data.get("text_post", "")
+        media = data.get("media")
+        media_type = data.get("media_type")
+        datetime_post = data.get("datetime") or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        width = data.get("width", "")
+        heigth = data.get("heigth", "")
 
-            if isinstance(repost, dict) and repost:
-                original_id = repost.get("original_id")
-                username_repost = repost.get("username")
-                text_post_repost = repost.get("text_post")
-                datetime_repost = repost.get("datetime") or None
-                media_attachments_repost = repost.get("media_attachments")
-                if isinstance(media_attachments_repost, dict):
-                    width_repost = str(media_attachments_repost.get("width", ""))
-                    height_repost = str(media_attachments_repost.get("height", ""))
-                    media_url_repost = media_attachments_repost.get("media_url")
+        repost = data.get("repost")
+        original_id = None
+        username_repost = None
+        text_post_repost = None
+        datetime_repost = None
+        media_url_repost = None
+        width_repost = ""
+        height_repost = ""
 
-            poll_data = data.get("poll")
-            media_list_input = data.get("media_list") or data.get("media_attachments")
+        if isinstance(repost, dict) and repost:
+            original_id = repost.get("original_id")
+            username_repost = repost.get("username")
+            text_post_repost = repost.get("text_post")
+            datetime_repost = repost.get("datetime") or None
+            media_attachments_repost = repost.get("media_attachments")
+            if isinstance(media_attachments_repost, dict):
+                width_repost = str(media_attachments_repost.get("width", ""))
+                height_repost = str(media_attachments_repost.get("height", ""))
+                media_url_repost = media_attachments_repost.get("media_url")
+            if original_id and username_repost and username_repost != username:
+                try:
+                    register_action(username, username_repost, "repost", f"linka://post/{original_id}")
+                except Exception as e:
+                    print(f"error in register inbox: {e}")
 
-            match = re.search(r'\[IMAGE\]\s*(.*)', text_post)
-            if match:
-                media = match.group(1).strip()
-                media_type = "image"
+        poll_data = data.get("poll")
+        media_list_input = data.get("media_list") or data.get("media_attachments")
 
-            if not username:
-                return jsonify({"status": "username not send"}), 400
+        match = re.search(r'\[IMAGE\]\s*(.*)', text_post)
+        if match:
+            media = match.group(1).strip()
+            media_type = "image"
 
-            if not text_post and not media and not media_list_input and not original_id and not poll_data:
-                return jsonify({"status": "its not possible create a post with no cotent"}), 400
+        if not text_post and not media and not media_list_input and not original_id and not poll_data:
+            return jsonify({"status": "its not possible create a post with no cotent"}), 400
 
-            if "@" in text_post:
-                users_mention = re.findall(r'@([^\s]+)', text_post)
-                for user in users_mention:
-                    date = datetime.now()
-                    notificationsModule.CreateNotification(username, user, date, "mention", f"{username} mentioned you in a post")
-                    mentions_module.createMention(username, user, text_post, None, None, "post")
+        if "@" in text_post:
+            users_mention = re.findall(r'@([^\s]+)', text_post)
+            for user in users_mention:
+                date = datetime.now()
+                notificationsModule.CreateNotification(username, user, date, "mention", f"{username} mentioned you in a post")
+                mentions_module.createMention(username, user, text_post, None, None, "post")
 
-            main_media = media
-            main_thumb = data.get("thumbnail") or data.get("thumbnail_url") or ""
-            if not main_media and media_list_input and len(media_list_input) > 0:
-                first_item = media_list_input[0]
-                if isinstance(first_item, dict):
-                    main_media = first_item.get("media_url") or first_item.get("url")
-                    media_type = first_item.get("media_type", "image")
-                    width = first_item.get("width", "")
-                    heigth = first_item.get("heigth") or first_item.get("height", "")
-                    main_thumb = first_item.get("thumbnail") or first_item.get("thumbnail_url") or main_thumb
-                elif isinstance(first_item, str):
-                    main_media = first_item
+        main_media = media
+        main_thumb = data.get("thumbnail") or data.get("thumbnail_url") or ""
+        if not main_media and media_list_input and len(media_list_input) > 0:
+            first_item = media_list_input[0]
+            if isinstance(first_item, dict):
+                main_media = first_item.get("media_url") or first_item.get("url")
+                media_type = first_item.get("media_type", "image")
+                width = first_item.get("width", "")
+                heigth = first_item.get("heigth") or first_item.get("height", "")
+                main_thumb = first_item.get("thumbnail") or first_item.get("thumbnail_url") or main_thumb
+            elif isinstance(first_item, str):
+                main_media = first_item
 
-            if media_type == "video" or extract_video_uuid_from_url(main_media):
-                main_thumb = resolve_video_thumbnail_url(main_media, main_thumb)
+        if media_type == "video" or extract_video_uuid_from_url(main_media):
+            main_thumb = resolve_video_thumbnail_url(main_media, main_thumb)
 
-            conn = get_db()
-            cur = conn.cursor()
-            try:
-                repost_columns = [
-                    ("repost_id", "INTEGER"),
-                    ("repost_username", "TEXT"),
-                    ("repost_text", "TEXT"),
-                    ("repost_datetime", "TEXT"),
-                    ("repost_media_url", "TEXT"),
-                    ("repost_media_width", "TEXT"),
-                    ("repost_media_height", "TEXT")
-                ]
-                for col_name, col_type in repost_columns:
-                    cur.execute(f"ALTER TABLE posts ADD COLUMN IF NOT EXISTS {col_name} {col_type}")
+        conn = get_db()
+        cur = conn.cursor()
+        try:
+            repost_columns = [
+                ("repost_id", "INTEGER"),
+                ("repost_username", "TEXT"),
+                ("repost_text", "TEXT"),
+                ("repost_datetime", "TEXT"),
+                ("repost_media_url", "TEXT"),
+                ("repost_media_width", "TEXT"),
+                ("repost_media_height", "TEXT")
+            ]
+            for col_name, col_type in repost_columns:
+                cur.execute(f"ALTER TABLE posts ADD COLUMN IF NOT EXISTS {col_name} {col_type}")
 
-                cur.execute(
-                    """
-                    INSERT INTO posts(
-                        username, text_post, datetime, media, media_type, width, heigth, thumbnail,
-                        repost_id, repost_username, repost_text, repost_datetime,
-                        repost_media_url, repost_media_width, repost_media_height
-                    ) 
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) 
-                    RETURNING id
-                    """,
-                    (
-                        username, text_post, datetime_post, main_media, media_type,
-                        str(width or ""), str(heigth or ""), main_thumb or None,
-                        original_id, username_repost, text_post_repost, datetime_repost,
-                        media_url_repost, width_repost, height_repost
-                    )
+            cur.execute(
+                """
+                INSERT INTO posts(
+                    username, text_post, datetime, media, media_type, width, heigth, thumbnail,
+                    repost_id, repost_username, repost_text, repost_datetime,
+                    repost_media_url, repost_media_width, repost_media_height
                 )
-                post_id = cur.fetchone()["id"]
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                RETURNING id
+                """,
+                (
+                    username, text_post, datetime_post, main_media, media_type,
+                    str(width or ""), str(heigth or ""), main_thumb or None,
+                    original_id, username_repost, text_post_repost, datetime_repost,
+                    media_url_repost, width_repost, height_repost
+                )
+            )
+            post_id = cur.fetchone()["id"]
 
-                if isinstance(poll_data, dict):
-                    options = poll_data.get("options", [])
-                    if isinstance(options, list) and len(options) >= 2:
-                        cur.execute("""
-                            CREATE TABLE IF NOT EXISTS poll (
-                                id SERIAL PRIMARY KEY,
-                                post_id TEXT,
-                                title TEXT,
-                                expires_at TIMESTAMP
-                            )
-                        """)
-                        cur.execute("""
-                            CREATE TABLE IF NOT EXISTS poll_options (
-                                id SERIAL PRIMARY KEY,
-                                poll_id INTEGER REFERENCES poll(id) ON DELETE CASCADE,
-                                option_text TEXT,
-                                votes_count INTEGER DEFAULT 0
-                            )
-                        """)
-
-                        poll_title = poll_data.get("title") or text_post or "Poll"
-                        duration_hours = int(poll_data.get("duration_hours", 24))
-                        cur.execute(
-                            """
-                            INSERT INTO poll (post_id, title, username, expires_at)
-                            VALUES (%s, %s, %s, NOW() + (%s || ' hours')::interval)
-                            RETURNING id
-                            """,
-                            (str(post_id), poll_title, username, duration_hours)
+            if isinstance(poll_data, dict):
+                options = poll_data.get("options", [])
+                if isinstance(options, list) and len(options) >= 2:
+                    cur.execute("""
+                        CREATE TABLE IF NOT EXISTS poll (
+                            id SERIAL PRIMARY KEY,
+                            post_id TEXT,
+                            title TEXT,
+                            username TEXT,
+                            expires_at TIMESTAMP
                         )
-                        poll_id = cur.fetchone()["id"]
+                    """)
+                    cur.execute("""
+                        CREATE TABLE IF NOT EXISTS poll_options (
+                            id SERIAL PRIMARY KEY,
+                            poll_id INTEGER REFERENCES poll(id) ON DELETE CASCADE,
+                            option_text TEXT,
+                            votes_count INTEGER DEFAULT 0
+                        )
+                    """)
 
-                        for opt in options:
-                            opt_text = str(opt).strip()
-                            if opt_text:
-                                cur.execute(
-                                    """
-                                    INSERT INTO poll_options (poll_id, option_text, votes_count)
-                                    VALUES (%s, %s, 0)
-                                    """,
-                                    (poll_id, opt_text)
-                                )
+                    poll_title = poll_data.get("title") or text_post or "Poll"
+                    duration_hours = int(poll_data.get("duration_hours", 24))
+                    cur.execute(
+                        """
+                        INSERT INTO poll (post_id, title, username, expires_at)
+                        VALUES (%s, %s, %s, NOW() + (%s || ' hours')::interval)
+                        RETURNING id
+                        """,
+                        (str(post_id), poll_title, username, duration_hours)
+                    )
+                    poll_id = cur.fetchone()["id"]
 
-                background_media_items = []
-
-                if media_list_input and isinstance(media_list_input, list):
-                    for item in media_list_input:
-                        if isinstance(item, dict):
-                            m_url = item.get("media_url") or item.get("url")
-                            m_type = item.get("media_type", "image")
-                            m_w = str(item.get("width", ""))
-                            m_h = str(item.get("heigth", item.get("height", "")))
-                            m_thumb = item.get("thumbnail") or item.get("thumbnail_url") or ""
-                        else:
-                            m_url = str(item)
-                            m_type = "image"
-                            m_w = ""
-                            m_h = ""
-                            m_thumb = ""
-
-                        if m_type == "video" or extract_video_uuid_from_url(m_url):
-                            m_thumb = resolve_video_thumbnail_url(m_url, m_thumb)
-
-                        if m_url:
+                    for opt in options:
+                        opt_text = str(opt).strip()
+                        if opt_text:
                             cur.execute(
                                 """
-                                INSERT INTO post_media(post_id, media_url, media_type, width, heigth, thumbnail) 
-                                VALUES (%s, %s, %s, %s, %s, %s) 
-                                RETURNING id
+                                INSERT INTO poll_options (poll_id, option_text, votes_count)
+                                VALUES (%s, %s, 0)
                                 """,
-                                (post_id, m_url, m_type, m_w, m_h, m_thumb or None)
+                                (poll_id, opt_text)
                             )
-                            item_id = cur.fetchone()["id"]
-                            if (not m_w or not m_h) and m_type != "video":
-                                background_media_items.append({"id": item_id, "media_url": m_url})
 
-                conn.commit()
-            except Exception as e:
-                conn.rollback()
-                print("DB ERROR /new:", traceback.format_exc())
-                return jsonify({"status": "error", "message": str(e)}), 500
-            finally:
-                cur.close()
-                conn.close()
+            background_media_items = []
+            if media_list_input and isinstance(media_list_input, list):
+                for item in media_list_input:
+                    if isinstance(item, dict):
+                        m_url = item.get("media_url") or item.get("url")
+                        m_type = item.get("media_type", "image")
+                        m_w = str(item.get("width", ""))
+                        m_h = str(item.get("heigth", item.get("height", "")))
+                        m_thumb = item.get("thumbnail") or item.get("thumbnail_url") or ""
+                    else:
+                        m_url = str(item)
+                        m_type = "image"
+                        m_w = ""
+                        m_h = ""
+                        m_thumb = ""
 
-            if (main_media and media_type != "video" and (not width or not heigth)) or background_media_items:
-                bg_executor.submit(
-                    process_dimensions_in_background,
-                    post_id,
-                    main_media if (media_type != "video" and (not width or not heigth)) else None,
-                    background_media_items
-                )
+                    if m_type == "video" or extract_video_uuid_from_url(m_url):
+                        m_thumb = resolve_video_thumbnail_url(m_url, m_thumb)
 
-            if root_flags.get("redis") and r:
-                try:
-                    r.delete("feed:home:page_1")
-                except Exception:
-                    pass
+                    if m_url:
+                        cur.execute(
+                            """
+                            INSERT INTO post_media(post_id, media_url, media_type, width, heigth, thumbnail)
+                            VALUES (%s, %s, %s, %s, %s, %s)
+                            RETURNING id
+                            """,
+                            (post_id, m_url, m_type, m_w, m_h, m_thumb or None)
+                        )
+                        item_id = cur.fetchone()["id"]
+                        if (not m_w or not m_h) and m_type != "video":
+                            background_media_items.append({"id": item_id, "media_url": m_url})
 
-            linkosModule.add_linkos(username, "5")
-            return jsonify({"status": "post created with sucess", "post_id": post_id}), 200
-        else:
-            return jsonify({"status": "forbidden"}), 403
+            conn.commit()
+        except Exception as e:
+            conn.rollback()
+            print("DB ERROR /new:", traceback.format_exc())
+            return jsonify({"status": "error", "message": str(e)}), 500
+        finally:
+            cur.close()
+            conn.close()
+
+        if (main_media and media_type != "video" and (not width or not heigth)) or background_media_items:
+            bg_executor.submit(
+                process_dimensions_in_background,
+                post_id,
+                main_media if (media_type != "video" and (not width or not heigth)) else None,
+                background_media_items
+            )
+
+        invalidate_home_feed_cache()
+        linkosModule.add_linkos(username, "5")
+        return jsonify({"status": "post created with sucess", "post_id": post_id}), 200
     except Exception as e:
         print("ERROR /new:", traceback.format_exc())
         return jsonify({"status": "error", "message": str(e)}), 500
@@ -1214,44 +1222,39 @@ def new_post():
 
 @post_bp.route("/trending-feed", methods=["GET"])
 def trending_feed():
-    posts_id = []
-    posts = []
     conn = get_db()
     cur = conn.cursor()
     try:
         cur.execute("""
-            SELECT post_id, COUNT(id) as total_stars 
-            FROM stars 
-            GROUP BY post_id 
-            ORDER BY total_stars DESC;
+            WITH top_posts AS (
+                SELECT post_id, COUNT(id) AS total_stars
+                FROM stars
+                GROUP BY post_id
+                ORDER BY total_stars DESC
+            )
+            SELECT p.*, rm."ProfilePicture" AS repost_avatar_url, tp.total_stars
+            FROM top_posts tp
+            INNER JOIN posts p ON p.id = tp.post_id
+            LEFT JOIN profile rm ON p.repost_username = rm.username
+            ORDER BY tp.total_stars DESC, p.id DESC
         """)
-        result = cur.fetchall()
-        for row in result:
-            posts_id.append(row["post_id"])
-            
-        for i in posts_id:
-            cur.execute("""
-                SELECT p.*, rm."ProfilePicture" AS repost_avatar_url
-                FROM posts p
-                LEFT JOIN profile rm ON p.repost_username = rm.username
-                WHERE p.id = %s
-            """, (i,))
-            result = cur.fetchall()
-            for row in result:
-                repost_obj = build_repost_payload(row)
-                posts.append({
-                    "id": row["id"],
-                    "username": row["username"],
-                    "text_post": row["text_post"],
-                    "datetime": str(row["datetime"]) if row["datetime"] else "",
-                    "relative_datetime": get_relative_time(row["datetime"]),
-                    "repost": repost_obj,
-                    "repost_id": row.get("repost_id"),
-                    "repost_username": row.get("repost_username") or "",
-                    "repost_text": row.get("repost_text") or "",
-                    "repost_media_url": row.get("repost_media_url") or "",
-                    "repost_avatar_url": row.get("repost_avatar_url") or ""
-                })
+        rows = cur.fetchall()
+        posts = [
+            {
+                "id": row["id"],
+                "username": row["username"],
+                "text_post": row["text_post"],
+                "datetime": str(row["datetime"]) if row["datetime"] else "",
+                "relative_datetime": get_relative_time(row["datetime"]),
+                "repost": build_repost_payload(row),
+                "repost_id": row.get("repost_id"),
+                "repost_username": row.get("repost_username") or "",
+                "repost_text": row.get("repost_text") or "",
+                "repost_media_url": row.get("repost_media_url") or "",
+                "repost_avatar_url": row.get("repost_avatar_url") or ""
+            }
+            for row in rows
+        ]
         return jsonify(posts), 200
     finally:
         cur.close()
@@ -1262,8 +1265,6 @@ def trending_feed():
 def feed():
     current_user = getattr(g, "username", None) or (request.args.get("username") or "").strip()
 
-    # Por padrão mistura posts normais + posts das comunidades do usuário ("all").
-    # Opcionalmente aceita ?scope=feed ou ?scope=communities se quiser filtrar no futuro.
     scope = (request.args.get("scope") or "all").strip().lower()
     if scope not in ("feed", "communities", "all"):
         scope = "all"
@@ -1272,8 +1273,8 @@ def feed():
     has_limit_param = 'limit' in request.args
 
     if has_page_param or has_limit_param:
-        page = request.args.get('page', default=1, type=int)
-        limit = request.args.get('limit', default=20, type=int)
+        page = request.args.get('page', default=1, type=int) or 1
+        limit = request.args.get('limit', default=20, type=int) or 20
         if page < 1:
             page = 1
         if limit < 1:
@@ -1450,12 +1451,9 @@ def feed():
                 FROM post_media
                 WHERE post_id = ANY(%s)
             """, (regular_post_ids,))
-            all_media_rows = cur.fetchall()
-
-            for row in all_media_rows:
+            for row in cur.fetchall():
                 pid = row["post_id"]
-                if pid not in media_by_post:
-                    media_by_post[pid] = []
+                media_by_post.setdefault(pid, [])
                 m_url = row["media_url"]
                 m_type = row["media_type"] or "image"
                 thumb = resolve_video_thumbnail_url(m_url, row["thumbnail"] or "") if (m_type == "video" or extract_video_uuid_from_url(m_url)) else (row["thumbnail"] or "")
@@ -1469,7 +1467,6 @@ def feed():
                 })
 
         lista_posts = []
-
         for post in posts:
             is_community_post = post.get("source_type") == "community_post"
             post_id = post["id"]
@@ -1532,10 +1529,9 @@ def feed():
             has_media = len(media_list) > 0 and bool(media_list[0].get("media_url"))
             embed_obj = build_post_embed(text_content, has_media)
             repost_obj = build_repost_payload(post)
-
             dt_val = str(post["datetime"]) if post["datetime"] else ""
 
-            item_payload = {
+            lista_posts.append({
                 "id": post["id"],
                 "username": post["username"],
                 "text_post": text_content,
@@ -1571,8 +1567,7 @@ def feed():
                 "media_attachments": media_list,
                 "platform": "linka",
                 "origin_server": root_flags.get("url-server", "")
-            }
-            lista_posts.append(item_payload)
+            })
 
         payload_json = json.dumps(lista_posts, default=str)
 
@@ -1586,16 +1581,16 @@ def feed():
     finally:
         cur.close()
         conn.close()
+
+
 @post_bp.route("/star", methods=["POST"])
 def star():
     data = request.get_json(silent=True) or {}
-
     post_id = data.get("post_id")
     username = getattr(g, "username", None)
 
     if not username:
         return jsonify({"status": "forbidden"}), 403
-
     if not post_id:
         return jsonify({"status": "post_id is missing"}), 400
 
@@ -1616,29 +1611,28 @@ def star():
             conn.commit()
             return jsonify({"status": "removed"}), 200
 
-        else:
-            cur.execute(
-                "INSERT INTO stars(post_id, username) VALUES (%s, %s)",
-                (post_id, username)
+        cur.execute(
+            "INSERT INTO stars(post_id, username) VALUES (%s, %s)",
+            (post_id, username)
+        )
+
+        cur.execute("SELECT username FROM posts WHERE id = %s", (post_id,))
+        op = cur.fetchone()
+        post_owner = op["username"] if op else None
+
+        if post_owner and post_owner != username:
+            linkosModule.add_linkos(post_owner, "3")
+            date = datetime.now()
+            notificationsModule.CreateNotification(
+                username,
+                post_owner,
+                date,
+                "star",
+                f"{username} starred your post!"
             )
-            
-            cur.execute("SELECT username FROM posts WHERE id = %s", (post_id,))
-            op = cur.fetchone()
-            post_owner = op["username"] if op else None
-            
-            if post_owner:
-                linkosModule.add_linkos(post_owner, "3")
-                date = datetime.now()
-                notificationsModule.CreateNotification(
-                    username, 
-                    post_owner, 
-                    date, 
-                    "star", 
-                    f"{username} starred your post!"
-                )
-            
-            conn.commit()
-            return jsonify({"status": "added"}), 200
+
+        conn.commit()
+        return jsonify({"status": "added"}), 200
     except Exception as e:
         conn.rollback()
         return jsonify({"status": "error", "message": str(e)}), 500
@@ -1664,10 +1658,8 @@ def return_stars(post_id):
 @post_bp.route("/new-feed", methods=["POST"])
 def new_feed():
     data = request.get_json(silent=True) or {}
-    last_id = data.get("last_id", 0)
-
     try:
-        last_id = int(last_id)
+        last_id = int(data.get("last_id", 0))
     except (ValueError, TypeError):
         last_id = 0
 
@@ -1675,11 +1667,11 @@ def new_feed():
     cur = conn.cursor()
     try:
         cur.execute("""
-            SELECT 
-                p.id, 
-                p.username, 
-                p.text_post, 
-                p.datetime, 
+            SELECT
+                p.id,
+                p.username,
+                p.text_post,
+                p.datetime,
                 p.media,
                 p.media_type,
                 p.width,
@@ -1702,58 +1694,56 @@ def new_feed():
                      p.repost_media_url, p.repost_media_width, p.repost_media_height, rm."ProfilePicture"
             ORDER BY p.id ASC
         """, (last_id,))
-
         posts = cur.fetchall()
 
-        lista_posts = []
+        post_ids = [p["id"] for p in posts]
+        media_by_post = {}
+        if post_ids:
+            cur.execute(
+                "SELECT id, post_id, media_url, media_type, width, heigth, thumbnail FROM post_media WHERE post_id = ANY(%s) ORDER BY id ASC",
+                (post_ids,)
+            )
+            for row in cur.fetchall():
+                pid = row["post_id"]
+                media_by_post.setdefault(pid, [])
+                m_url = row["media_url"]
+                m_type = row["media_type"] or "image"
+                thumb = resolve_video_thumbnail_url(m_url, row["thumbnail"] or "") if (m_type == "video" or extract_video_uuid_from_url(m_url)) else (row["thumbnail"] or "")
+                media_by_post[pid].append({
+                    "media_url": m_url,
+                    "media_type": m_type,
+                    "width": row["width"] or "",
+                    "heigth": row["heigth"] or "",
+                    "thumbnail": thumb,
+                    "thumbnail_url": thumb
+                })
 
+        lista_posts = []
         for post in posts:
             post_id = post["id"]
             text_content = post["text_post"] or ""
             match = re.search(r'\[IMAGE\]\s*(.*)', text_content)
-            
             media_url = match.group(1).strip() if match else post["media"]
             media_type = "image" if match else post["media_type"]
-
             main_width = post["width"] or ""
             main_heigth = post["heigth"] or ""
             main_thumb = resolve_video_thumbnail_url(media_url, "") if (media_type == "video" or extract_video_uuid_from_url(media_url)) else ""
 
-            cur.execute("SELECT id, media_url, media_type, width, heigth, thumbnail FROM post_media WHERE post_id = %s", (post_id,))
-            media_rows = cur.fetchall()
-
-            media_list = []
-            if media_rows:
-                for row in media_rows:
-                    m_url = row["media_url"]
-                    m_type = row["media_type"] or "image"
-                    thumb = resolve_video_thumbnail_url(m_url, row["thumbnail"] or "") if (m_type == "video" or extract_video_uuid_from_url(m_url)) else (row["thumbnail"] or "")
-                    media_list.append({
-                        "media_url": m_url,
-                        "media_type": m_type,
-                        "width": row["width"] or "",
-                        "heigth": row["heigth"] or "",
-                        "thumbnail": thumb,
-                        "thumbnail_url": thumb
-                    })
-            else:
-                media_list = parse_media_list(media_url, media_type, main_width, main_heigth, default_thumb=main_thumb)
-
+            media_list = media_by_post.get(post_id) or parse_media_list(
+                media_url, media_type, main_width, main_heigth, default_thumb=main_thumb
+            )
             has_media = len(media_list) > 0 and bool(media_list[0].get("media_url"))
             embed_obj = build_post_embed(text_content, has_media)
-            repost_obj = build_repost_payload(post)
-
-            dt_val = str(post["datetime"]) if post["datetime"] else ""
 
             lista_posts.append({
                 "id": post["id"],
                 "username": post["username"],
                 "text_post": text_content,
-                "datetime": dt_val,
+                "datetime": str(post["datetime"]) if post["datetime"] else "",
                 "relative_datetime": get_relative_time(post["datetime"]),
                 "comment_count": post["comment_count"],
                 "embed": embed_obj,
-                "repost": repost_obj,
+                "repost": build_repost_payload(post),
                 "repost_id": post.get("repost_id"),
                 "repost_username": post.get("repost_username") or "",
                 "repost_text": post.get("repost_text") or "",
@@ -1795,8 +1785,8 @@ def friends_feed():
     has_limit_param = "limit" in request.args
 
     if has_page_param or has_limit_param:
-        page = request.args.get("page", default=1, type=int)
-        limit = request.args.get("limit", default=20, type=int)
+        page = request.args.get("page", default=1, type=int) or 1
+        limit = request.args.get("limit", default=20, type=int) or 20
         if page < 1:
             page = 1
         if limit < 1:
@@ -1874,7 +1864,7 @@ def friends_feed():
             ORDER BY p.id DESC
             {sql_pagination}
         """
-        
+
         cur.execute(query, query_params)
         posts = cur.fetchall()
 
@@ -1897,13 +1887,10 @@ def friends_feed():
             """,
             (post_ids,)
         )
-        all_media_rows = cur.fetchall()
-
         media_by_post = {}
-        for row in all_media_rows:
+        for row in cur.fetchall():
             pid = row["post_id"]
-            if pid not in media_by_post:
-                media_by_post[pid] = []
+            media_by_post.setdefault(pid, [])
             m_url = row["media_url"]
             m_type = row["media_type"] or "image"
             thumb = resolve_video_thumbnail_url(m_url, row["thumbnail"] or "") if (m_type == "video" or extract_video_uuid_from_url(m_url)) else (row["thumbnail"] or "")
@@ -1917,41 +1904,33 @@ def friends_feed():
             })
 
         lista_posts = []
-
         for post in posts:
             post_id = post["id"]
             text_content = post["text_post"] or ""
             match = re.search(r"\[IMAGE\]\s*(.*)", text_content)
-
             media_url = match.group(1).strip() if match else post["media"]
             media_type = "image" if match else post["media_type"]
             avatar_url = post["avatar_url"] or ""
-
             main_width = post["width"] or ""
             main_heigth = post["heigth"] or ""
             main_thumbnail = resolve_video_thumbnail_url(media_url, post["thumbnail"] or "") if (media_type == "video" or extract_video_uuid_from_url(media_url)) else (post["thumbnail"] or "")
 
-            if post_id in media_by_post:
-                media_list = media_by_post[post_id]
-            else:
-                media_list = parse_media_list(media_url, media_type, main_width, main_heigth, default_thumb=main_thumbnail)
-
+            media_list = media_by_post.get(post_id) or parse_media_list(
+                media_url, media_type, main_width, main_heigth, default_thumb=main_thumbnail
+            )
             has_media = len(media_list) > 0 and bool(media_list[0].get("media_url"))
             embed_obj = build_post_embed(text_content, has_media)
-            repost_obj = build_repost_payload(post)
-
-            dt_val = str(post["datetime"]) if post["datetime"] else ""
 
             lista_posts.append({
                 "id": post["id"],
                 "username": post["username"],
                 "text_post": text_content,
-                "datetime": dt_val,
+                "datetime": str(post["datetime"]) if post["datetime"] else "",
                 "avatar_url": avatar_url,
                 "relative_datetime": get_relative_time(post["datetime"]),
                 "comment_count": post["comment_count"],
                 "embed": embed_obj,
-                "repost": repost_obj,
+                "repost": build_repost_payload(post),
                 "repost_id": post.get("repost_id"),
                 "repost_username": post.get("repost_username") or "",
                 "repost_text": post.get("repost_text") or "",
@@ -1992,7 +1971,6 @@ def friends_feed():
 @post_bp.route("/has-star", methods=["POST"])
 def has_star():
     data = request.get_json(silent=True) or {}
-
     post_id = data.get("post_id")
     username = getattr(g, "username", None)
 
